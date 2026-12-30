@@ -13,6 +13,7 @@ import { officialSkillDesc, skillDescVi, skillVi } from '../src/localization';
 import { BAIJIA_SET_VI, mechanismLabelVi, targetPhraseVi } from '../src/localization/skill_detail';
 import { displayHeroName, displayMainSkillPrefix, displaySkillName } from './displayNames';
 import { t, tf, t as tUi } from './i18n';
+import { EXCLUSIVE_TRAIT_VI, FAMILY_VI, TRAIT_VI, TROOP_VI } from '../src/localization/troops';
 import { foldSearch } from './searchFold';
 // tUi：`hdTreasureSlotHtml` 内有局部变量 `t`（宝物对象），那里的文案一律用 tUi 查表
 import { BAIJIA_SKILL_META } from '../src/data/baijia';
@@ -792,8 +793,8 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
   const traits = (slot.secondaryTraits ?? []).filter(Boolean);
   const troopName = slot.secondaryTroop ?? TYPE_NAME[hero.troopType] ?? '兵种';
   const troopFamily = slot.secondaryTroop ? SECONDARY_TROOPS[slot.secondaryTroop]?.family : '';
-  const metaTip = `等级 ${slot.level} · ${troopName}${troopFamily ? `（${troopFamily}）` : ''}${
-    traits.length ? ` · 特性 ${traits.join('、')}` : ''
+  const metaTip = `${t('等级')} ${slot.level} · ${TROOP_VI[troopName] ?? t(troopName)}${troopFamily ? `（${FAMILY_VI[troopFamily] ?? troopFamily}）` : ''}${
+    traits.length ? ` · ${t('特性')} ${traits.map((x) => TRAIT_VI[x] ?? x).join('、')}` : ''
   }`;
   /** 北伐副本：槽位卡上标出副将（常规赛季 / 未佩戴 → 不画） */
   const season = h.season ?? 'classic';
@@ -826,7 +827,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
       <div class="slot-meta" title="${metaTip}">
         <span class="sm-lv">Lv.${slot.level}</span>
         <span class="sm-sep">·</span>
-        <span class="sm-troop">${troopName}${traits.length ? `<i>（${traits.join(' + ')}）</i>` : ''}</span>
+        <span class="sm-troop">${TROOP_VI[troopName] ?? t(troopName)}${traits.length ? `<i>（${traits.map((x) => TRAIT_VI[x] ?? x).join(' + ')}）</i>` : ''}</span>
         ${deputyHero ? `<span class="sm-deputy" title="副将「${displayHeroName(deputyHero.name)}」：主将四维 = 主将 70% + 副将 30%，副将主战法占主将第二战法格">副将 ${displayHeroName(deputyHero.name)}</span>` : ''}
       </div>
       <div class="hero-skills"></div>
@@ -1417,16 +1418,16 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
         const def = SECONDARY_TROOPS[t];
         const selected = t === cur;
         const exclusive = def.exclusiveTrait.length
-          ? def.exclusiveTrait.map((s) => `<li>${s}</li>`).join('')
+          ? def.exclusiveTrait.map((s) => `<li>${EXCLUSIVE_TRAIT_VI[s] ?? s}</li>`).join('')
           : `<li class="pending">${tUi('专属特性待补（占位）')}</li>`;
         return `
-        <div class="troop-card ${selected ? 'selected' : ''}" data-troop="${t}" title="${selected ? '当前兵种' : '点击转换为' + t}">
+        <div class="troop-card ${selected ? 'selected' : ''}" data-troop="${t}" title="${selected ? tUi('当前兵种') : tUi('点击转换为') + (TROOP_VI[t] ?? t)}">
           <div class="tc-head">
             <i class="tc-check">${selected ? '✓' : ''}</i>
-            <span class="tc-name">${t}</span>
-            ${def.exclusive ? '<span class="tc-exclusive">专属</span>' : ''}
+            <span class="tc-name">${TROOP_VI[t] ?? t}</span>
+            ${def.exclusive ? `<span class="tc-exclusive">${tUi('专属')}</span>` : ''}
           </div>
-          <div class="tc-family">${def.family}</div>
+          <div class="tc-family">${FAMILY_VI[def.family] ?? def.family}</div>
           <ul class="tc-traits">${exclusive}</ul>
         </div>`;
       })
@@ -1437,9 +1438,9 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     const traitSlots = Array.from({ length: TRAIT_SLOTS_MAX }, (_, i) => {
       const picked = learned[i];
       const chosen = picked
-        ? `<button class="trait-chip picked" data-slot="${i}" title="点击更换/清空">${picked}<i class="chip-x">×</i></button>`
+        ? `<button class="trait-chip picked" data-slot="${i}" title="点击更换/清空">${TRAIT_VI[picked] ?? picked}<i class="chip-x">×</i></button>`
         : `<button class="trait-chip empty" data-slot="${i}">+ ${t('选择特性')}</button>`;
-      return `<div class="trait-slot"><span class="ts-label">特性 ${i + 1}</span>${chosen}</div>`;
+      return `<div class="trait-slot"><span class="ts-label">${t('特性')} ${i + 1}</span>${chosen}</div>`;
     }).join('');
 
     const poolHtml = !cur
@@ -1447,7 +1448,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
       : `<div class="trait-pool">${pool
           .map((t) => {
             const used = learned.includes(t);
-            return `<button class="trait-option ${used ? 'used' : ''}" data-pick="${t}" ${used ? 'disabled' : ''}>${t}</button>`;
+            return `<button class="trait-option ${used ? 'used' : ''}" data-pick="${t}" ${used ? 'disabled' : ''}>${TRAIT_VI[t] ?? t}</button>`;
           })
           .join('')}</div>`;
 
@@ -2118,14 +2119,14 @@ function openPlacePicker(heroId: string, onPlace: (team: 'red' | 'blue', idx: nu
   modal.style.width = 'min(560px, 92vw)';
 
   let html = `
-    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(hero.id)}" alt="" onerror="this.style.display='none'" />将「${displayHeroName(hero.name)}」放入哪个位置？</h3><span class="m-close">×</span></div>
+    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(hero.id)}" alt="" onerror="this.style.display='none'" />${tf('将「{0}」放入哪个位置？', displayHeroName(hero.name))}</h3><span class="m-close">×</span></div>
     <div class="m-body">
   `;
   const pickSide = (team: 'red' | 'blue') => {
-    html += `<div style="margin: 10px 0 4px; font-size: 13px; color:${team === 'red' ? '#c74e3f' : '#5d8ac2'}; font-weight:600">${team === 'red' ? '红队' : '蓝队'}</div>`;
+    html += `<div style="margin: 10px 0 4px; font-size: 13px; color:${team === 'red' ? '#c74e3f' : '#5d8ac2'}; font-weight:600">${t(team === 'red' ? '红队' : '蓝队')}</div>`;
     const defs = team === 'red' ? RED_SLOTS : BLUE_SLOTS;
     for (const [label] of defs) {
-      html += `<button class="btn ghost place-btn" data-team="${team}" data-label="${label}" style="margin:2px;width:104px">${label}</button>`;
+      html += `<button class="btn ghost place-btn" data-team="${team}" data-label="${label}" style="margin:2px;width:104px">${t(label)}</button>`;
     }
   };
   pickSide('red');

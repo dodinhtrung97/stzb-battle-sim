@@ -128,6 +128,7 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '{0}回合准备': 'Chuẩn bị {0} lượt',
   '距离{0}': 'Khoảng cách {0}',
   '发动率{0}%': 'Tỷ lệ phát động {0}%',
+  '将「{0}」放入哪个位置？': 'Đưa «{0}» vào vị trí nào?',
   百家: 'Bách gia',
   自由属性分配: 'Phân bổ thuộc tính tự do',
   剩余: 'Còn lại',
