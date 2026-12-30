@@ -22,6 +22,14 @@ export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
   'XP周仓': 'Chu Thương', // user-confirmed (operator's name); not from a client screenshot
   李儒: 'Lý Nho', // user-confirmed (operator's name); not from a client screenshot
   华雄: 'Hoa Hùng', // user-confirmed (operator's name); not from a client screenshot
+  高顺: 'Cao Thuận', // user-confirmed (operator's name); not from a client screenshot
+  裴秀: 'Bùi Tú', // user-confirmed (operator's name); not from a client screenshot
+  'XP马良': 'Mã Lương', // user-confirmed (operator's name); not from a client screenshot
+  'SP太史慈': 'Thái Sử Từ SP', // user-confirmed (operator's name); not from a client screenshot
+  'XP程普': 'Trình Phổ', // user-confirmed (operator's name); not from a client screenshot
+  十常侍: 'Thập Thường Thị', // operator-provided name; not from a client screenshot
+  卞夫人: 'Biện Phu Nhân', // operator-provided name; not from a client screenshot
+  卫子夫: 'Vệ Phu Tử', // operator-provided name; not from a client screenshot
   沙摩柯: 'Sa Ma Kha', // user-confirmed (operator accepted the best-effort name); not from a client screenshot
   张飞: 'Trương Phi', // user-confirmed (operator accepted the best-effort name); not from a client screenshot
   祝融夫人: 'Chúc Dung', // user-confirmed (operator's name); not from a client screenshot
@@ -115,6 +123,7 @@ export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
   周瑜: 'Chu Du',
   卫瓘: 'Vệ Quán',
   周泰: 'Chu Thái',
+  妲己: 'Đát Kỷ',
 });
 
 export function heroVi(chineseName: string): string | undefined {
