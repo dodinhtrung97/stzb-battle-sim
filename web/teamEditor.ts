@@ -9,7 +9,7 @@ import { bindScrollCollapse, isMobileUI } from './mobileUi';
 import type { HeroJson } from './heroes';
 import pinyinJson from './data/pinyin.json';
 import { SKILL_REGISTRY } from '../src/data/skills';
-import { skillDescVi, skillVi } from '../src/localization';
+import { officialSkillDesc, skillDescVi, skillVi } from '../src/localization';
 import { BAIJIA_SKILL_META } from '../src/data/baijia';
 import { mechanismNamesOf } from '../src/data/mechanisms';
 import { TREASURES, TREASURES_BY_ID, AFFIXES } from '../src/data/treasures';
@@ -2045,6 +2045,7 @@ export function openSkillDetail(skillId: string): void {
   const tagText = meta?.setName ?? gradeLabel(grade);
   const info = SKILL_DESCS[skillId];
   const descVi = skillDescVi(skillId);
+  const descOfficial = officialSkillDesc(skillId);
   // 机制标签：效果机制名（数据层登记；攻城属性不实装，已在挂载侧剔除）
   const mechNames = mechanismNamesOf(skillId);
   const mechTags = mechNames.length
@@ -2065,7 +2066,7 @@ export function openSkillDetail(skillId: string): void {
         </div>
       </div>
       <div class="sd-desc">
-        <div class="sd-desc-title">满级效果</div>
+        <div class="sd-desc-title">满级效果 <span class="vi-desc-status">${descOfficial ? 'Bản dịch chính thức' : 'Bản dịch tạm'}</span></div>
         <p>${descVi?.desc ?? info?.desc ?? '（暂无官方描述）'}</p>
         ${info?.desc1 && info.desc1 !== info.desc ? `<div class="sd-desc-title lv1">1级效果</div><p>${descVi?.desc1 ?? info.desc1}</p>` : ''}
         ${mechTags}
