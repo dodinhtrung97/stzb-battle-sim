@@ -20,6 +20,7 @@ import { SECONDARY_TROOPS } from '../src/engine/secondaryTroop';
 import { openPresetUploadDialog, type PresetScanSaveInput } from './presetUpload';
 import type { SlotState } from './teamEditor';
 import { displayHeroName, displaySkillName } from './displayNames';
+import { t } from './i18n';
 
 /** 面板动作结果：`error` 有值 = 失败（面板内提示），`presetId` = 新建/覆盖后的预设（自动选中） */
 export interface PresetActionResult {
@@ -70,10 +71,10 @@ const TAB_LABEL: Record<PresetTab, string> = { hot: '热门预设', mine: '我�
 
 const POS_LABEL = ['大营', '中军', '前锋'];
 const FREE_LABEL: Array<[keyof SlotState['freePoints'], string]> = [
-  ['attack', '攻击'],
-  ['defense', '防御'],
-  ['strategy', '谋略'],
-  ['speed', '速度'],
+  ['attack', t('攻击')],
+  ['defense', t('防御')],
+  ['strategy', t('谋略')],
+  ['speed', t('速度')],
 ];
 const TYPE_NAME: Record<string, string> = { cavalry: '骑兵', infantry: '步兵', archer: '弓兵' };
 

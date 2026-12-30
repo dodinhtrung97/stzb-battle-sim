@@ -695,7 +695,7 @@ export function openTroopBonusPanel(teamLabel: string, slots: SlotState[], seaso
 
 // ─── 部队加成弹窗（率土手游复刻）图标与属性格 ───
 
-const STAT_CN: Record<string, string> = { attack: '攻击', strategy: '谋略', defense: '防御', speed: '速度' };
+const STAT_CN: Record<string, string> = { attack: t('攻击'), strategy: t('谋略'), defense: t('防御'), speed: t('速度') };
 
 /** 属性小图标（内联 SVG 线条风，currentColor） */
 const BM_STAT_ICONS: Record<string, string> = {
@@ -1033,7 +1033,7 @@ interface DetailOpts {
 }
 
 const STAT_NAMES: Array<[keyof SlotState['freePoints'], string]> = [
-  ['attack', '攻击'], ['defense', '防御'], ['strategy', '谋略'], ['speed', '速度'],
+  ['attack', t('攻击')], ['defense', t('防御')], ['strategy', t('谋略')], ['speed', t('速度')],
 ];
 
 export function openHeroDetail(heroId: string, opts: DetailOpts): void {
@@ -1265,8 +1265,8 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
   const hdChenshouSlotHtml = (): string => {
     const cs = slot.chenshou;
     if (!cs) {
-      return `<div class="hd-cs empty" ${editable ? 'data-cs-open="1"' : ''} title="${editable ? '点击使用陈寿特性（一名武将仅能使用一种）' : '放入阵容后可使用陈寿特性'}">
-        <span class="cs-plus">＋</span><span class="cs-tip">陈寿特性</span>
+      return `<div class="hd-cs empty" ${editable ? 'data-cs-open="1"' : ''} title="${editable ? t('点击使用陈寿特性（一名武将仅能使用一种）') : t('放入阵容后可使用陈寿特性')}">
+        <span class="cs-plus">＋</span><span class="cs-tip">${t('陈寿特性')}</span>
       </div>`;
     }
     const def = CHENSHOU_BY_ID[cs.featureId];
@@ -1276,7 +1276,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
       <span class="cs-name">${def.shortName}</span>
       <span class="cs-val">${chenshouValueText(def, cs)}</span>
       ${def.combat ? '' : '<span class="cs-flag">非战斗</span>'}
-      ${editable ? '<span class="cs-remove" title="清除陈寿特性">×</span>' : ''}
+      ${editable ? `<span class="cs-remove" title="${t('清除陈寿特性')}">×</span>` : ''}
     </div>`;
   };
 
@@ -1559,7 +1559,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     const csSlot = body.querySelector('[data-cs-open]') as HTMLElement | null;
     csSlot?.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).classList.contains('cs-remove')) return;
-      if (!editable) { showNotice('放入阵容后可使用陈寿特性'); return; }
+      if (!editable) { showNotice(t('放入阵容后可使用陈寿特性')); return; }
       openChenshouPicker({
         team: placed!.team,
         idx: placed!.idx,
@@ -1781,7 +1781,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     } else if (opts.pool) {
       const b = document.createElement('button');
       b.className = 'btn btn-place';
-      b.textContent = '放入阵容';
+      b.textContent = t('放入阵容');
       b.onclick = () => openPlacePicker(heroId, (team, idx) => { h.onPickHero(team, idx, heroId); close(); });
       foot.appendChild(b);
     }
@@ -1789,13 +1789,13 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
       const rm = document.createElement('button');
       rm.className = 'btn beige rm-hero';
       rm.style.marginRight = '10px';
-      rm.textContent = '移除武将';
+      rm.textContent = t('移除武将');
       rm.onclick = () => { h.onRemoveHero(placed!.team, placed!.idx); close(); };
       foot.appendChild(rm);
     }
     const done = document.createElement('button');
     done.className = 'btn done beige';
-    done.textContent = '完成';
+    done.textContent = t('完成');
     done.onclick = close;
     foot.appendChild(done);
   };
@@ -1930,12 +1930,12 @@ export function openDeputyDetail(opts: {
     const rm = document.createElement('button');
     rm.className = 'btn beige';
     rm.style.marginRight = '10px';
-    rm.textContent = '卸下副将';
+    rm.textContent = t('卸下副将');
     rm.onclick = () => { h.onSetDeputy?.(opts.team, opts.idx, undefined); close(); };
     foot.appendChild(rm);
     const done = document.createElement('button');
     done.className = 'btn done beige';
-    done.textContent = '完成';
+    done.textContent = t('完成');
     done.onclick = close;
     foot.appendChild(done);
 
@@ -2893,7 +2893,7 @@ export function openChenshouPicker(opts: {
         <div class="cs-alloc">${(['attack', 'defense', 'strategy', 'speed'] as const)
           .map(
             (k) => `<div class="cs-alloc-row">
-              <span class="cs-alloc-k">${{ attack: '攻击', defense: '防御', strategy: '谋略', speed: '速度' }[k]}</span>
+              <span class="cs-alloc-k">${{ attack: t('攻击'), defense: t('防御'), strategy: t('谋略'), speed: t('速度') }[k]}</span>
               <button class="cs-alloc-btn" data-cs-dec="${k}">−</button>
               <b class="cs-alloc-v">${alloc[k]}</b>
               <button class="cs-alloc-btn" data-cs-inc="${k}">＋</button>

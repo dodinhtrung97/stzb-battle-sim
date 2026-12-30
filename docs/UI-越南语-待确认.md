@@ -23,6 +23,14 @@
 | 赛季 | Mùa | season | 暂定 |
 | 常规赛季 | Mùa thường | regular season | 暂定 |
 | 随机种子 | Hạt giống ngẫu nhiên | random seed | 暂定 |
+| 攻击 | Công | attack (stat) | 已确认（术语表） |
+| 防御 | Thủ | defense (stat) | 已确认（术语表） |
+| 谋略 | Mưu | strategy (stat) | 已确认（术语表） |
+| 速度 | Tốc | speed (stat) | 已确认（术语表） |
+| 放入阵容 | Đưa vào đội | put into lineup | 暂定 |
+| 移除武将 | Gỡ tướng | remove general | 暂定 |
+| 卸下副将 | Gỡ phó tướng | unequip deputy | 暂定 |
+| 陈寿特性 | Đặc tính Trần Thọ | Chen Shou trait (season feature) | 暂定，需定人名译法 |
 | 自动 | Tự động | automatic | 暂定 |
 | 最大回合 | Số lượt tối đa | maximum rounds | 暂定 |
 | 8（固定） | 8 (cố định) | 8 (fixed) | 暂定 |
