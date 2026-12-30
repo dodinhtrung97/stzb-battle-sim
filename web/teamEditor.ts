@@ -478,11 +478,11 @@ function heroCardHtml(hero: HeroJson, level = 40, offlineNote?: string, adjusted
         <img class="fac" data-faction="${hero.faction}" alt="${hero.faction}" src="${factionIconSrc(hero.faction)}" />
         <div class="n">${displayHeroName(hero.name)}${tag}</div>
         ${sp ? '<div class="sp-badge">SP</div>' : ''}
-        ${adjusted ? '<div class="adjust-badge">调整</div>' : ''}
+        ${adjusted ? `<div class="adjust-badge">${t('调整')}</div>` : ''}
         <div class="stars">★★★★★</div>
         <div class="bar">
           <span class="lv"><i>Lv.</i>${level}</span>
-          <span class="troop" title="兵种">${TYPE_CHAR[hero.troopType] ?? '?'}</span>
+          <span class="troop" title="兵种">${t(TYPE_CHAR[hero.troopType] ?? '?')}</span>
         </div>
       </div>`;
 }
@@ -672,7 +672,7 @@ export function openTroopBonusPanel(teamLabel: string, slots: SlotState[], seaso
         </section>`;
 
   // 兵种徽章用单字（骑/步/弓），与武将卡底部兵种位、筛选栏用字一致；不用图案/图标
-  const troopBadge = mainTroop ? TYPE_CHAR[mainTroop] ?? '—' : '—';
+  const troopBadge = mainTroop ? t(TYPE_CHAR[mainTroop] ?? '—') : '—';
 
   const mask = document.createElement('div');
   mask.className = 'modal-mask';
@@ -812,7 +812,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
         <div class="hero-stars" title="红度 ${slot.redness}/5">${rednessStars(slot.redness)}</div>
         <div class="card-bar">
           <span class="lv"><i>Lv.</i>${slot.level}</span>
-          <span class="troop" title="${slot.secondaryTroop ? `二级兵种：${slot.secondaryTroop}` : TYPE_NAME[hero.troopType] ?? '兵种'}">${slot.secondaryTroop ?? TYPE_CHAR[hero.troopType] ?? '?'}</span>
+          <span class="troop" title="${slot.secondaryTroop ? `二级兵种：${slot.secondaryTroop}` : t(TYPE_NAME[hero.troopType] ?? '兵种')}">${t(slot.secondaryTroop ?? TYPE_CHAR[hero.troopType] ?? '?')}</span>
         </div>
       </div>
     </div>
@@ -1150,7 +1150,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
 
     return `
       <div class="hd-meta-row">
-        <span class="hd-meta"><i>${t('兵种')}</i>${TYPE_NAME[hero.troopType] ?? TYPE_CHAR[hero.troopType] ?? '?'}</span>
+        <span class="hd-meta"><i>${t('兵种')}</i>${t(TYPE_NAME[hero.troopType] ?? TYPE_CHAR[hero.troopType] ?? '?')}</span>
         <span class="hd-meta"><i>${t('攻击距离')}</i>${hero.attackRange}</span>
       </div>
       <div class="hd-level-row" title="等级 40~50，属性随成长率更新；携带兵力 = 等级×100 + 5000 + 红度×200">
@@ -1452,12 +1452,12 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
 
     return `
       <div class="hd-troop">
-        <div class="hd-troop-title">${t('兵种转换')}<span class="ht-hint">${t('基础兵种')} · ${TYPE_NAME[hero.troopType] ?? ''}${cur ? ` → <b>${cur}</b>` : ''}</span></div>
+        <div class="hd-troop-title">${t('兵种转换')}<span class="ht-hint">${t('基础兵种')} · ${t(TYPE_NAME[hero.troopType] ?? '')}${cur ? ` → <b>${cur}</b>` : ''}</span></div>
         <div class="troop-cards">${cards}</div>
         <div class="hd-troop-title">${t('通用特性')}<span class="ht-hint">${tf('每个高级兵种 {0} 栏，选自本兵系特性池', TRAIT_SLOTS_MAX)}</span></div>
         <div class="trait-slots">${traitSlots}</div>
         ${poolHtml}
-        ${cur ? `<div class="ht-reset"><button class="troop-reset" data-reset="1">${tf('转回基础兵种（{0}）', TYPE_NAME[hero.troopType] ?? '')}</button></div>` : ''}
+        ${cur ? `<div class="ht-reset"><button class="troop-reset" data-reset="1">${tf('转回基础兵种（{0}）', t(TYPE_NAME[hero.troopType] ?? ''))}</button></div>` : ''}
       </div>`;
   };
 
@@ -1901,7 +1901,7 @@ export function openDeputyDetail(opts: {
         </aside>
         <div class="hd-main">
           <div class="hd-meta-row">
-            <span class="hd-meta"><i>兵种</i>${TYPE_NAME[hero.troopType] ?? TYPE_CHAR[hero.troopType] ?? '?'}</span>
+            <span class="hd-meta"><i>兵种</i>${t(TYPE_NAME[hero.troopType] ?? TYPE_CHAR[hero.troopType] ?? '?')}</span>
             <span class="hd-meta"><i>攻击距离</i>${hero.attackRange}</span>
             <span class="hd-meta"><i>等级</i>跟随主将 Lv.${level}</span>
           </div>
@@ -2227,7 +2227,7 @@ export function openHeroPicker(team: 'red' | 'blue', slotIndex: number, h: Edito
   // 搜索框放在页面顶部固定栏里（.m-head）——它不随武将网格滚动，翻到第 N 屏也能直接改搜索词
   modal.innerHTML = `
     <div class="m-head">
-      <h3>选择武将</h3>
+      <h3>${t('选择武将')}</h3>
       <div class="pick-toolbar"><input type="text" placeholder="${t('搜索武将名 / 拼音 / 势力 / SP…')}" /></div>
       <span class="m-close">×</span>
     </div>

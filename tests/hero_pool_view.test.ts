@@ -102,14 +102,14 @@ describe('武将池筛选/搜索跨重渲染保持', () => {
     tag(first.pool, '骑').click();
     const weiCav = cards(first.pool);
     expect(weiCav.length).toBeGreaterThan(0);
-    expect(weiCav.every((c) => factionOf(c) === '魏' && troopOf(c) === '骑')).toBe(true);
+    expect(weiCav.every((c) => factionOf(c) === '魏' && troopOf(c) === 'Kỵ')).toBe(true);
     expect(weiCav.some((c) => nameOf(c) === displayHeroName('张辽'))).toBe(true); // 魏骑代表（按越南语名）
 
     // 拖拽入队 → refresh 重建池子
     const again = mount();
     expect(onTags(again.pool).sort()).toEqual(['骑', '魏']); // 高亮恢复
     expect(cards(again.pool).length).toBe(weiCav.length);
-    expect(cards(again.pool).every((c) => factionOf(c) === '魏' && troopOf(c) === '骑')).toBe(true);
+    expect(cards(again.pool).every((c) => factionOf(c) === '魏' && troopOf(c) === 'Kỵ')).toBe(true);
   });
 
   it('搜索词（越南语）跨重渲染保持（并继续与筛选取交集）', () => {
@@ -174,7 +174,7 @@ describe('武将池筛选/搜索跨重渲染保持', () => {
     expect(visible.slice(0, ADJUSTED_HEROES_202612.length).map((c) => c.dataset.heroId)).toEqual([
       ...ADJUSTED_HEROES_202612,
     ]);
-    const badged = visible.filter((c) => c.querySelector('.adjust-badge')?.textContent === '调整');
+    const badged = visible.filter((c) => c.querySelector('.adjust-badge')?.textContent === 'Buffed');
     expect(badged.map((c) => c.dataset.heroId)).toEqual([...ADJUSTED_HEROES_202612]);
   });
 

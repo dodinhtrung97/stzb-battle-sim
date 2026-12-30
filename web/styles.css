@@ -1245,7 +1245,7 @@ main {
   background: var(--color-surface-2);
 }
 /* 搜索框放进页面顶部固定栏时（选择武将）占满标题与关闭键之间的空间 */
-.modal .m-head .pick-toolbar { flex: 1; margin: 0; min-width: 0; }
+.modal .m-head .pick-toolbar { flex: 1; margin: 0; margin-left: 10px; min-width: 0; }
 .modal .m-head .pick-toolbar input[type="text"] { width: 100%; }
 .modal .m-head h3 {
   font-size: 15px;
@@ -1332,8 +1332,10 @@ main {
   border-color: var(--gold);
   font-weight: 600;
 }
+.hero-filter .filter-tag { padding: 2px 10px; }
 .hero-filter .hf-reset {
-  margin-left: auto;
+  margin-left: 10px;
+  white-space: nowrap;
   padding: 2px 12px;
   font-size: 11.5px;
   letter-spacing: 1px;

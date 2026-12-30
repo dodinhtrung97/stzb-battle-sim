@@ -20,6 +20,7 @@ import {
 } from './advisor/memory';
 import { BOX_KEY, clearBoxStore, loadBoxStore } from './advisor/box';
 import { showNotice } from './notice';
+import { t, tf, t as tr } from './i18n';
 
 export const SETTINGS_KEY = 'dsh-advisor-settings-v1';
 /** 跑批缓存键（`web/advisor/cache.ts` 的默认 storageKey） */
@@ -140,54 +141,54 @@ function buildModal(): HTMLElement {
   mask.className = 'modal-mask';
   mask.id = 'advisor-settings-modal';
   mask.innerHTML = `
-    <div class="modal" role="dialog" aria-modal="true" aria-label="设置">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="${t('设置')}">
       <div class="m-head">
-        <h3>设置</h3>
+        <h3>${t('设置')}</h3>
         <button type="button" class="m-close" data-set-close aria-label="关闭">×</button>
       </div>
       <div class="m-body">
         <div class="set-group">
-          <div class="set-gh">① 模型接入</div>
+          <div class="set-gh">${t('① 模型接入')}</div>
           <div class="set-fields">
-            <label class="set-field wide">接口地址<input id="adv-base" type="text" /></label>
-            <label class="set-field">模型<input id="adv-model" type="text" /></label>
-            <label class="set-field">密钥<input id="adv-key" type="password" placeholder="sk-..." /></label>
+            <label class="set-field wide">${t('接口地址')}<input id="adv-base" type="text" /></label>
+            <label class="set-field">${t('模型')}<input id="adv-model" type="text" /></label>
+            <label class="set-field">${t('密钥')}<input id="adv-key" type="password" placeholder="sk-..." /></label>
           </div>
-          <p class="set-hint">密钥只存在本机浏览器里，直连厂商；本页不发往任何服务器。</p>
+          <p class="set-hint">${t('密钥只存在本机浏览器里，直连厂商；本页不发往任何服务器。')}</p>
         </div>
         <div class="set-group">
-          <div class="set-gh">② 额度与确认</div>
+          <div class="set-gh">${t('② 额度与确认')}</div>
           <div class="set-fields">
-            <label class="set-field">调用次数上限<input id="adv-maxcalls" type="number" min="1" max="500" /></label>
-            <label class="set-field">场次上限<input id="adv-maxbattles" type="number" min="100" step="1000" /></label>
-            <label class="set-field">词元上限<input id="adv-maxtokens" type="number" min="1000" step="10000" /></label>
-            <label class="set-field">超过多少场先问<input id="adv-askfrom" type="number" min="1" step="500" /></label>
+            <label class="set-field">${t('调用次数上限')}<input id="adv-maxcalls" type="number" min="1" max="500" /></label>
+            <label class="set-field">${t('场次上限')}<input id="adv-maxbattles" type="number" min="100" step="1000" /></label>
+            <label class="set-field">${t('词元上限')}<input id="adv-maxtokens" type="number" min="1000" step="10000" /></label>
+            <label class="set-field">${t('超过多少场先问')}<input id="adv-askfrom" type="number" min="1" step="500" /></label>
           </div>
-          <label class="set-chk"><input id="adv-ask" type="checkbox" /> <span>长搜索先问我（报价 + 确认后才跑）</span></label>
+          <label class="set-chk"><input id="adv-ask" type="checkbox" /> <span>${t('长搜索先问我（报价 + 确认后才跑）')}</span></label>
         </div>
         <div class="set-group">
-          <div class="set-gh">③ 我的 box</div>
-          <label class="set-chk"><input id="set-strict" type="checkbox" /> <span>严格按我的 box 推荐（与「我的 box」面板同一个开关，只有一份状态）：**配将搜索**只在你有的将法里选；方案里出现没有的将法会被标出来、不能一键应用（比较 / 测算不受它限制）</span></label>
+          <div class="set-gh">${t('③ 我的 box')}</div>
+          <label class="set-chk"><input id="set-strict" type="checkbox" /> <span>${t('严格按我的 box 推荐（与「我的 box」面板同一个开关，只有一份状态）：**配将搜索**只在你有的将法里选；方案里出现没有的将法会被标出来、不能一键应用（比较 / 测算不受它限制）')}</span></label>
         </div>
         <div class="set-group">
-          <div class="set-gh">④ 数据</div>
+          <div class="set-gh">${t('④ 数据')}</div>
           <div class="set-row">
-            <button type="button" class="btn ghost set-clear" data-clear="cache">清空跑批缓存</button>
-            <button type="button" class="btn ghost set-clear" data-clear="session">清空当前会话</button>
-            <button type="button" class="btn ghost set-clear" data-clear="profile">清空偏好档案</button>
-            <button type="button" class="btn ghost set-clear" data-clear="box">清空我的 box</button>
+            <button type="button" class="btn ghost set-clear" data-clear="cache">${t('清空跑批缓存')}</button>
+            <button type="button" class="btn ghost set-clear" data-clear="session">${t('清空当前会话')}</button>
+            <button type="button" class="btn ghost set-clear" data-clear="profile">${t('清空偏好档案')}</button>
+            <button type="button" class="btn ghost set-clear" data-clear="box">${t('清空我的 box')}</button>
           </div>
-          <p class="set-hint">键名：<code>${CACHE_KEY}</code> / <code>${SESSION_KEY}</code> / <code>${PROFILE_KEY}</code> / <code>${BOX_KEY}</code></p>
+          <p class="set-hint">${t('键名：')}<code>${CACHE_KEY}</code> / <code>${SESSION_KEY}</code> / <code>${PROFILE_KEY}</code> / <code>${BOX_KEY}</code></p>
         </div>
         <div class="set-group">
-          <div class="set-gh">⑤ 调试</div>
-          <label class="set-chk"><input id="set-fake" type="checkbox" /> <span>干跑（不联网、不花 token，链路完全一样）</span></label>
+          <div class="set-gh">${t('⑤ 调试')}</div>
+          <label class="set-chk"><input id="set-fake" type="checkbox" /> <span>${t('干跑（不联网、不花 token，链路完全一样）')}</span></label>
         </div>
       </div>
       <div class="m-foot">
-        <span class="set-hint">改动即时生效并落盘</span>
+        <span class="set-hint">${t('改动即时生效并落盘')}</span>
         <span style="flex:1 1 auto"></span>
-        <button type="button" class="btn beige" data-set-close>完成</button>
+        <button type="button" class="btn beige" data-set-close>${t('完成')}</button>
       </div>
     </div>`;
   document.body.appendChild(mask);
@@ -249,16 +250,16 @@ function buildModal(): HTMLElement {
         } catch {
           /* 忽略 */
         }
-        showNotice('已清空跑批缓存');
+        showNotice(tr('已清空跑批缓存'));
       } else if (kind === 'session') {
         clearSession(store);
-        showNotice('已清空当前会话（刷新后从空白开始）');
+        showNotice(tr('已清空当前会话（刷新后从空白开始）'));
       } else if (kind === 'profile') {
         clearProfile(store);
-        showNotice('已清空偏好档案');
+        showNotice(tr('已清空偏好档案'));
       } else if (kind === 'box') {
         clearBoxStore(store);
-        showNotice(`已清空我的 box（当前 ${loadBoxStore(store).profiles.length} 个档案）`);
+        showNotice(tf('已清空我的 box（当前 {0} 个档案）', loadBoxStore(store).profiles.length));
       }
       return;
     }

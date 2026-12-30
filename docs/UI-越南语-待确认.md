@@ -164,3 +164,83 @@
 - 新增 `web/searchFold.ts` `foldSearch`：小写 + 去空白 + 去声调 / 变音（đ→d），「luu」「Lưu」命中同一批武将。预设搜索（`web/presetStore.ts`）同用此归一化。
 - 注意：搜索只能找到**已有越南语名**的武将。按数据文件统计，170 个武将里 **72 个有越南语名、98 个仍只有中文名**；没有越南语名的武将，搜越南语找不到，只能靠拼音。
 - 测试：`tests/hero_pool_view.test.ts` 的两条旧断言（依赖中文名「张」「张辽」）改为越南语口径，并新增「声调无关」「中文名不再命中」两条。
+
+## 第九批：设置弹窗 `web/settings.ts`（直译，暂定）
+
+用户口径：这一页直译即可。已写入 `UI_TEXT_VI`，按字面译，未做术语定稿：
+
+| 中文 | 越南语（直译） | 英文直译 |
+|---|---|---|
+| 设置 | Cài đặt | settings |
+| ① 模型接入 / ② 额度与确认 / ③ 我的 box / ④ 数据 / ⑤ 调试 | Kết nối mô hình / Hạn mức và xác nhận / Acc của tôi / Dữ liệu / Gỡ lỗi | model access / quota & confirmation / my box / data / debug |
+| 接口地址 / 模型 / 密钥 | Địa chỉ API / Model / Secret | endpoint URL / model / key |
+| 调用次数上限 / 场次上限 / 词元上限 / 超过多少场先问 | Giới hạn số lần gọi / Giới hạn số trận / Giới hạn token / Hỏi trước khi vượt số trận | call limit / battle limit / token limit / ask beyond N battles |
+| 清空跑批缓存 / 当前会话 / 偏好档案 / 我的 box | Xóa bộ nhớ đệm chạy lô / phiên hiện tại / hồ sơ sở thích / Acc của tôi | clear batch cache / current session / preference profile / my box |
+| 干跑（不联网…） | Chạy thử (không kết nối mạng, …) | dry run (no network, no tokens) |
+
+「Box」「token」保留英文原词。「干跑」译作「Chạy thử」，如需改为其它词请告知。
+
+## 第十批：武将选择弹窗标题（2026-12-30，暂定）
+
+| 中文 | 越南语（暂定） | 英文直译 |
+|---|---|---|
+| 选择武将 | Chọn tướng | select general (picker dialog title) |
+
+仍为中文、需定：武将卡上的中文名（如「十常侍」「XP关兴&」「颜良&文丑」「华雄」「小乔&大乔」）——这些武将在 `HERO_VI` 里还没有越南语名，要补名称表才会显示越南语。
+
+## 第十一批：兵种字样（2026-12-30，用户定）
+
+| 中文 | 越南语（用户定） |
+|---|---|
+| 骑 | Kỵ |
+| 步 | Bộ |
+| 弓 | Cung |
+
+已应用到：武将卡底部兵种字、槽位兵种字、池内兵种筛选（原 `TYPE_CHAR` 显示处统一经 `t()`）。
+
+## 第十二批：用户定词（2026-12-30）
+
+| 中文 | 越南语（用户定） | 说明 |
+|---|---|---|
+| 骑兵 / 步兵 / 弓兵 | Kỵ Binh / Bộ Binh / Cung Binh | 兵种全称（详情、槽位提示、兵种转换） |
+| 我方士气 / 敌方士气 | Sĩ khí phe ta / Sĩ khí phe địch | 底栏士气输入框标签 |
+| 汉 / 魏 / 蜀 / 吴 / 群 / 晋 | Hán / Ngụy / Thục / Ngô / Hùng / Tấn | 势力名，用户确认无需再改 |
+
+已应用：全称经 `t()` 显示（`TYPE_NAME`）。
+
+## 第十三批：北伐副本（2026-12-30，用户定）
+
+| 中文 | 越南语（用户定） |
+|---|---|
+| 北伐副本 | Bắc Phạt Hưng Hán |
+
+已应用：赛季下拉的选项名。仍为中文的（含「副将」的通知与提示）等副将相关词确认后一起改。
+
+## 第十四批：副将（2026-12-30，用户定）
+
+| 中文 | 越南语（用户定） |
+|---|---|
+| 副将 | Phó tướng |
+
+已应用：仅单词「副将」本身。含「副将」的整句仍为中文（`web/main.ts` 的北伐副本佩戴提示、「副将主战法占用第二战法格」、赛季切换通知等），待决定句式后再译。
+
+## 第十五批：调整（2026-12-30，用户定）
+
+| 中文 | 越南语（用户定） |
+|---|---|
+| 调整 | Buffed |
+
+已应用：武将卡角标（原为写死的中文，现经 `t()`）。
+
+## 第十六批：顶栏与设置悬停提示（直译，暂定）
+
+| 中文（title） | 越南语（直译，暂定） |
+|---|---|
+| 预设：热门队伍一键上场，也能保存、搜索自己的预设 | Team có sẵn: đưa team meta vào trận, cũng có thể lưu và tìm các team có sẵn của riêng bạn |
+| AI配将：和配将台同一页… | AI xếp tướng: cùng một trang với feature xếp tướng, chuyển qua lại không bị gián đoạn |
+| 更多：伤害测试 / 教程 / 公告 | Thêm: thử sát thương / hướng dẫn / thông báo |
+| 更新公告：每个版本的更新改动都在这里 | Thông báo cập nhật: mọi thay đổi của từng phiên bản đều nằm ở đây |
+| 设置（模型 / 额度 / 数据）——API key 只在这里 | Cài đặt (mô hình / hạn mức / dữ liệu) — API key chỉ nhập ở đây |
+| 赛季模式…（赛季下拉的悬停说明） | Chế độ mùa: … tướng chính / phó tướng / chiến pháp chính … （见下方待定） |
+
+**待定词（直译里用到，需确认）**：「主将」→ tướng chính（main general）；「引擎现状」→ hiện trạng động cơ（engine behaviour）。
