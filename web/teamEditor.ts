@@ -1102,7 +1102,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     const mainSkill = hero.mainSkillId && SKILL_REGISTRY[hero.mainSkillId] ? hero.mainSkillId : null;
     const mainSkillEl = mainSkill
       ? skillSlotHtml(mainSkill, true, `${displaySkillName(mainSkill)}（${t('主战法')}）`)
-      : `<div class="skill-slot-row main disabled"><span class="tip">${t('主战法未实现')}</span></div>`;
+      : `<div class="skill-slot-row main disabled" data-badge="${t('主战法')}"><span class="tip">${t('主战法未实现')}</span></div>`;
 
     const season = h.season ?? 'classic';
     const deputy = season === 'beifa' ? slot.deputy : undefined;
@@ -1145,7 +1145,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
           <span class="sslot-rm" data-rm="${sid}" title="卸下战法">−</span>
           ${skillIconHtml(sid)}
           <span class="sslot-name">${displayName}</span>
-          <span class="sslot-type">${SKILL_TYPE_NAME[sk.type]}</span>
+          <span class="sslot-type">${t(SKILL_TYPE_NAME[sk.type])}</span>
         </div>`;
     }).join('');
 
@@ -1503,10 +1503,10 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     const sk = SKILL_REGISTRY[sid];
     const displayName = displaySkillName(sid, sk.name);
     return `
-      <div class="skill-slot-row ${main ? 'main' : ''}" data-skill="${sid}" title="${tip}">
+      <div class="skill-slot-row ${main ? 'main' : ''}" ${main ? `data-badge="${t('主战法')}"` : ''} data-skill="${sid}" title="${tip}">
         ${skillIconHtml(sid)}
         <span class="sslot-name">${main ? displayMainSkillPrefix() : ''}${displayName}</span>
-        <span class="sslot-type">${SKILL_TYPE_NAME[sk.type]}</span>
+        <span class="sslot-type">${t(SKILL_TYPE_NAME[sk.type])}</span>
       </div>`;
   };
 
@@ -1911,10 +1911,10 @@ export function openDeputyDetail(opts: {
             <div class="skills-title">副将主战法</div>
             <div class="skills-row">
               ${sid
-                ? `<div class="skill-slot-row main" data-dskill="${sid}" title="点击查看「${displaySkillName(sid)}」详情">
-                     ${skillIconHtml(sid)}<span class="sslot-name">${displaySkillName(sid)}</span><span class="sslot-type">${SKILL_TYPE_NAME[SKILL_REGISTRY[sid].type]}</span>
+                ? `<div class="skill-slot-row main" data-badge="${t('主战法')}" data-dskill="${sid}" title="点击查看「${displaySkillName(sid)}」详情">
+                     ${skillIconHtml(sid)}<span class="sslot-name">${displaySkillName(sid)}</span><span class="sslot-type">${t(SKILL_TYPE_NAME[SKILL_REGISTRY[sid].type])}</span>
                    </div>`
-                : `<div class="skill-slot-row main disabled"><span class="sslot-name">主战法未实装</span></div>`}
+                : `<div class="skill-slot-row main disabled"><span class="sslot-name">${t('主战法未实装')}</span></div>`}
             </div>
           </div>
           <div class="pt-wrap">

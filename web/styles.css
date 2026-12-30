@@ -2892,7 +2892,7 @@ main {
 .skill-slot-row.main { border-color: var(--line-strong); cursor: default; }
 .skill-slot-row.main:hover { border-color: var(--line-strong); }
 .skill-slot-row.main::before {
-  content: '主战法';
+  content: attr(data-badge);
   position: absolute;
   top: -1px;
   right: -1px;
