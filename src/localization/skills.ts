@@ -1,107 +1,3 @@
-/**
- * Vietnamese display names for engine status keys.
- * Engine keys remain English so save data, events, tests, and mechanics stay stable.
- */
-export const STATUS_VI: Readonly<Record<string, string>> = Object.freeze({
-  confusion: 'Hỗn loạn',
-  rampage: 'Nóng giận',
-  cowardice: 'Khiếp chiến',
-  hesitation: 'Do dự',
-  evasion: 'Lẩn tránh',
-  evade_chance: 'Xác suất lẩn tránh',
-  hurt_control: 'Phán định khi bị thương',
-  combo: 'Liên kích',
-  insight: 'Thấu thị',
-  cowardice_immune: 'Miễn nhiễm khiếp chiến',
-  control_extend: 'Gia hạn khống chế',
-  control_immune: 'Miễn nhiễm khống chế',
-  no_retaliate: 'Không phản kích',
-  taunt: 'Khiêu khích',
-  siege: 'Vây khốn',
-  control_spread: 'Lan truyền khống chế',
-
-  attack_buff: 'Tăng tấn công',
-  defense_buff: 'Tăng phòng thủ',
-  strategy_buff: 'Tăng mưu lược',
-  speed_buff: 'Tăng tốc độ',
-  damage_reduce: 'Giảm sát thương',
-  damage_boost: 'Tăng/giảm sát thương',
-  heal_boost: 'Tăng hiệu quả hồi phục',
-  trigger_boost: 'Tăng tỷ lệ phát động',
-  morale_boost: 'Tăng/giảm sĩ khí',
-  ignore_def: 'Bỏ qua phòng thủ',
-  range_buff: 'Tăng tầm đánh',
-  skill_range_buff: 'Tăng tầm chiến pháp',
-  priority: 'Ưu tiên hành động',
-  repeat_strategy: 'Phát động lại',
-  retaliate: 'Phản kích khi bị thương',
-  pending_stacks: 'Tầng chờ phát động',
-  ignore_evasion: 'Bỏ qua lẩn tránh',
-  avoid_charge: 'Tránh công kích',
-  strategy_flux: 'Dao động sát thương mưu lược',
-  damage_share: 'Chia sẻ sát thương',
-
-  sorcery: 'Yêu thuật',
-  burning: 'Thiêu đốt',
-  panic: 'Hoảng loạn',
-  unrest: 'Dao động',
-  curse: 'Yêu thuật',
-  ignite: 'Cháy',
-  split: 'Chia quân',
-  jump_prep: 'Bỏ qua chuẩn bị',
-  first_aid: 'Cấp cứu',
-  rest: 'Hồi phục',
-  hurt_stack: 'Tích tầng khi bị thương',
-  hurt_evade_once: 'Tránh né lần bị thương đầu tiên',
-  cover: 'Hộ vệ',
-  counter: 'Phản kích',
-
-  treasure_basic_count: 'Tích tầng đếm công kích thường',
-  treasure_basic_next: 'Tăng sát thương mưu lược lần tiếp theo',
-  treasure_basic_purge: 'Loại bỏ tăng ích công kích thường',
-  heal_out_boost: 'Tăng hiệu quả hồi phục khi gây hồi',
-  heal_trigger_reduce: 'Giảm sát thương khi kích hoạt hồi phục',
-  treasure_after_main: 'Tăng sát thương sau chủ chiến pháp',
-  treasure_ally_active_heal: 'Hồi phục khi đồng minh phát động chủ động',
-  treasure_control_amplify: 'Tăng sát thương mục tiêu bị khống chế',
-  dot_tick_heal: 'Hồi phục khi DoT kích hoạt',
-  treasure_prepare_skip: 'Bỏ qua chuẩn bị lần thứ N',
-  no_attack: 'Không thể công kích thường',
-  heal_low_troops: 'Hồi phục tăng khi binh lực thấp',
-  treasure_extra_pursuit_target: 'Mục tiêu truy kích thêm lần đầu',
-  treasure_basic_sweep: 'Quét ngang công kích thường lần đầu',
-  treasure_strike_count: 'Đếm sát thương công kích',
-});
-
-export function statusVi(type: string): string | undefined {
-  return STATUS_VI[type];
-}
-
-/** Vietnamese general names confirmed by the user. Chinese source names remain the lookup keys. */
-export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
-  文鸯: 'Văn Ương',
-  孙权: 'Tôn Quyền',
-  吕蒙: 'Lữ Mông',
-  乐进: 'Nhạc Tiến',
-  赵云: 'Triệu Vân',
-  魏延: 'Ngụy Diên',
-  关羽: 'Quan Vũ',
-  马超: 'Mã Siêu',
-  于禁: 'Vu Cấm',
-  吕布: 'Lữ Bố',
-  郭嘉: 'Quách Gia',
-  庞统: 'Bàng Thống',
-  陆逊: 'Lục Tốn',
-  曹仁: 'Tào Nhân',
-  张机: 'Trương Cơ',
-  司马炎: 'Tư Mã Viêm',
-  刘备: 'Lưu Bị',
-  曹操: 'Tào Tháo',
-  张姬: 'Trương Cơ',
-  羊祜: 'Dương Hỗ',
-  马谡: 'Mã Tắc',
-});
-
 /** Vietnamese skill names confirmed by the user. Source skill ids remain the lookup keys. */
 export const SKILL_VI: Readonly<Record<string, string>> = Object.freeze({
   shengqi_hengling: 'Thịnh Khí',
@@ -137,6 +33,9 @@ export const SKILL_VI: Readonly<Record<string, string>> = Object.freeze({
   taoyuanjieyi: 'Kết Nghĩa',
   birui_zhiqi: 'Tránh Mới Trị Khí',
   gongqi_bubei: 'Tấn Công Bất Ngờ',
+  dongru_leizhen: 'Động Như Lôi Sấm',
+  qiaoyin_huandie: 'Xảo Âm Hoán Điệp',
+  jinguo_zhanzhen: 'Chiến Trận',
 });
 
 /** Provisional Vietnamese descriptions. Official screenshots replace entries individually. */
@@ -184,20 +83,20 @@ export const SKILL_DESC_VI: Readonly<Record<string, { desc: string; desc1: strin
   "huangyi_liuli": { desc: "Trong trận chiến, khi quân ta bị sát thương, có xác suất 50.0% hồi phục nhất định (Hồi phục 68.0%, theo mưu lược), sau khi hiệu quả hiệu lực 3 lần, xác suất hiệu lực tăng 5.0%, có thể cộng dồn.", desc1: "Trong trận chiến, khi quân ta bị sát thương, có xác suất 50.0% hồi phục nhất định (Hồi phục 34.0%, theo mưu lược), sau khi hiệu quả hiệu lực 3 lần, xác suất hiệu lực tăng 2.5%, có thể cộng dồn." },
   "xiandao_qixing": { desc: "Tấn công 1 đơn vị địch (Sát thương 275.0%), khiến địch giảm tốc 28.0, duy trì 2 lượt.", desc1: "Tấn công 1 đơn vị địch (Sát thương 137.5%), khiến địch giảm tốc 14.0, duy trì 2 lượt." },
   "juyi_zhubao": { desc: "Tấn công một lần vào nhóm địch (tỷ lệ sát thương 150.0%), đồng thời giảm toàn bộ thuộc tính của chúng 5.0% (chịu ảnh hưởng bởi Thuộc tính Công). Khi nhóm địch nhận sát thương trong 2 lượt tiếp theo, mỗi lần đều có tỷ lệ 50.0% rơi vào một trong các trạng thái: Khiếp Chiến, Do Dự, Hỗn Loạn hoặc Nóng Giận, kéo dài 1 lượt.", desc1: "Tấn công một lần vào nhóm địch (tỷ lệ sát thương 75.0%), đồng thời giảm toàn bộ thuộc tính của chúng 2.5% (chịu ảnh hưởng bởi Thuộc tính Công). Khi nhóm địch nhận sát thương trong 2 lượt tiếp theo, mỗi lần đều có tỷ lệ 50.0% rơi vào một trong các trạng thái: Khiếp Chiến, Do Dự, Hỗn Loạn hoặc Nóng Giận, kéo dài 1 lượt." },
-  "dongru_leizhen": { desc: "Tăng tỷ lệ kích hoạt chiến thuật truy đuổi nhóm của quân đội chúng tôi lên 100,0% và tăng 40,0% sát thương của chiến thuật truy đuổi (bị ảnh hưởng bởi thuộc tính tốc độ), kéo dài trong 1 hiệp.", desc1: "Tăng tỷ lệ kích hoạt chiến thuật truy đuổi nhóm của quân đội chúng tôi lên 100.0% và tăng 40.0% sát thương của chiến thuật truy đuổi (bị ảnh hưởng bởi thuộc tính tốc độ), kéo dài trong 1 hiệp." },
+  "dongru_leizhen": { desc: "Tỉ lệ phát động Truy Kích nhóm phe ta tăng 100,0%, sát thương Truy Kích tăng 40,0% (Theo Tốc), duy trì 1 lượt", desc1: "Tỉ lệ phát động Truy Kích nhóm phe ta tăng 100,0%, sát thương Truy Kích tăng 40,0% (Theo Tốc), duy trì 1 lượt" },
   "hubao_dujun": { desc: "Ở vòng đầu tiên sau khi trận chiến bắt đầu, sát thương của các đòn tấn công của nhóm chúng ta sẽ tăng thêm 50,0% (bị ảnh hưởng bởi thuộc tính tấn công). Hiệu ứng này sẽ giảm đi 1/8 mỗi vòng.", desc1: "Ở vòng đầu tiên sau khi trận chiến bắt đầu, sát thương của các đòn tấn công của nhóm chúng ta sẽ tăng thêm 25.0% (bị ảnh hưởng bởi thuộc tính tấn công). Hiệu ứng này sẽ giảm đi 1/8 mỗi vòng." },
   "lingming_fuchen": { desc: "Trong 3 hiệp đầu tiên sau khi trận chiến bắt đầu, mỗi hiệp sẽ tăng sát thương do các cuộc tấn công của kỵ binh và bộ binh nhóm chúng ta gây ra thêm 6,0%. Hiệu ứng này có thể cộng dồn 3 lần và kéo dài đến hết trận đấu. Từ hiệp thứ 4 sẽ chuyển sang trạng thái chia quân (tỷ lệ sát thương 50,0%, bị ảnh hưởng bởi thuộc tính tốc độ), kéo dài cho đến khi kết thúc trận chiến.", desc1: "Trong 3 hiệp đầu tiên sau khi trận chiến bắt đầu, mỗi hiệp sẽ tăng sát thương do các cuộc tấn công của kỵ binh và bộ binh nhóm chúng ta gây ra thêm 3.0%. Hiệu ứng này có thể cộng dồn 3 lần và kéo dài đến hết trận đấu. Từ hiệp thứ 4 sẽ chuyển sang trạng thái chia quân (tỷ lệ sát thương 25.0%, bị ảnh hưởng bởi thuộc tính tốc độ), kéo dài cho đến khi kết thúc trận chiến." },
   "huai_ju_yiqin": { desc: "Vào đầu mỗi vòng, hãy giảm 10,0 điểm thuộc tính tấn công, phòng thủ và chiến lược của bản thân bạn và tất cả các đơn vị đồng minh ngoại trừ trại, đồng thời tăng các thuộc tính tấn công, phòng thủ và chiến lược của trại của chúng tôi thêm 20,0 điểm cho đến cuối vòng.", desc1: "Vào đầu mỗi vòng, hãy giảm 5.0 điểm thuộc tính tấn công, phòng thủ và chiến lược của bản thân bạn và tất cả các đơn vị đồng minh ngoại trừ trại, đồng thời tăng các thuộc tính tấn công, phòng thủ và chiến lược của trại của chúng tôi thêm 10.0 điểm cho đến cuối vòng." },
   "diling_huiguang": { desc: "Bắt đầu từ hiệp thứ 3 sau khi trận chiến bắt đầu, với cái giá là không thể phục hồi quân, khoảng cách tấn công tăng thêm 1 và quân bị chia (tỷ lệ sát thương 50,0%, bị ảnh hưởng bởi thuộc tính chiến lược). Đồng thời, nhóm địch đang hoảng loạn và mỗi hiệp sẽ mất một lượng quân nhất định (tỷ lệ sát thương 69,0%, bị ảnh hưởng bởi thuộc tính chiến lược). Điều này kéo dài cho đến khi kết thúc trận chiến. Thiệt hại do hiệu ứng hoảng loạn gây ra sẽ được bỏ qua và tránh được.", desc1: "Bắt đầu từ hiệp thứ 3 sau khi trận chiến bắt đầu, với cái giá là không thể phục hồi quân, khoảng cách tấn công tăng thêm 1 và quân bị chia (tỷ lệ sát thương 25.0%, bị ảnh hưởng bởi thuộc tính chiến lược). Đồng thời, nhóm địch đang hoảng loạn và mỗi hiệp sẽ mất một lượng quân nhất định (tỷ lệ sát thương 34.5%, bị ảnh hưởng bởi thuộc tính chiến lược). Điều này kéo dài cho đến khi kết thúc trận chiến. Thiệt hại do hiệu ứng hoảng loạn gây ra sẽ được bỏ qua và tránh được." },
   "lieying_shouxian": { desc: "Tăng các thuộc tính tấn công, phòng thủ, tốc độ và chiến lược của tất cả quân đội của chúng tôi thêm 29,2 (bị ảnh hưởng bởi thuộc tính chiến lược) trong 2 hiệp. Đồng thời, khi tất cả quân đồng minh nhận 3 vết thương tiếp theo, có 50,0% cơ hội chuyển sang trạng thái né tránh và miễn nhiễm với sát thương. Nếu sĩ khí của bạn cao, mục tiêu của trạng thái né tránh sẽ trở thành tất cả quân đội của chúng ta.", desc1: "Tăng các thuộc tính tấn công, phòng thủ, tốc độ và chiến lược của tất cả quân đội của chúng tôi thêm 14.6 (bị ảnh hưởng bởi thuộc tính chiến lược) trong 2 hiệp. Đồng thời, khi tất cả quân đồng minh nhận 3 vết thương tiếp theo, có 50.0% cơ hội chuyển sang trạng thái né tránh và miễn nhiễm với sát thương. Nếu sĩ khí của bạn cao, mục tiêu của trạng thái né tránh sẽ trở thành tất cả quân đội của chúng ta." },
   "jiufa_zhongyuan": { desc: "Sau khi tung ra chiến thuật chủ động, nó sẽ phát động đòn tấn công (tỷ lệ sát thương 90,0%) và tấn công chiến lược (tỷ lệ sát thương 90,0%, bị ảnh hưởng bởi thuộc tính chiến lược) vào nhóm kẻ thù. Nó có thể được phóng tổng cộng chín lần trong trận chiến này; khi bắt đầu mỗi hiệp, tất cả sát thương do chính nó gây ra sẽ tăng thêm 5,0% (bị ảnh hưởng bởi thuộc tính chiến lược), có thể cộng dồn và kéo dài cho đến khi kết thúc trận chiến.", desc1: "Sau khi tung ra chiến thuật chủ động, nó sẽ phát động đòn tấn công (tỷ lệ sát thương 45.0%) và tấn công chiến lược (tỷ lệ sát thương 45.0%, bị ảnh hưởng bởi thuộc tính chiến lược) vào nhóm kẻ thù. Nó có thể được phóng tổng cộng chín lần trong trận chiến này; khi bắt đầu mỗi hiệp, tất cả sát thương do chính nó gây ra sẽ tăng thêm 2.5% (bị ảnh hưởng bởi thuộc tính chiến lược), có thể cộng dồn và kéo dài cho đến khi kết thúc trận chiến." },
-  "qiaoyin_huandie": { desc: "Khởi động một cuộc tấn công chiến lược vào nhóm kẻ thù (tỷ lệ sát thương 176,0%, bị ảnh hưởng bởi thuộc tính chiến lược) và đặt nó vào trạng thái cháy. Khi sức mạnh của mục tiêu cao hơn 50% sức mạnh ban đầu, nó sẽ nhận được đòn tấn công chiến lược (tỷ lệ sát thương 86,0%, bị ảnh hưởng bởi thuộc tính chiến lược), kéo dài trong 1 hiệp. ; Đồng thời, nhóm quân của chúng ta sẽ phục hồi một sức mạnh nhất định (tỷ lệ phục hồi 161,0%, bị ảnh hưởng bởi thuộc tính chiến lược) và đưa nó vào trạng thái nghỉ ngơi. Khi sức mạnh quân mục tiêu thấp hơn 50% sức mạnh ban đầu, nó sẽ khôi phục một sức mạnh nhất định (tỷ lệ hồi phục 82,0%, bị ảnh hưởng bởi thuộc tính chiến lược), kéo dài trong 1 hiệp", desc1: "Khởi động một cuộc tấn công chiến lược vào nhóm kẻ thù (tỷ lệ sát thương 88.0%, bị ảnh hưởng bởi thuộc tính chiến lược) và đặt nó vào trạng thái cháy. Khi sức mạnh của mục tiêu cao hơn 50% sức mạnh ban đầu, nó sẽ nhận được đòn tấn công chiến lược (tỷ lệ sát thương 43.0%, bị ảnh hưởng bởi thuộc tính chiến lược), kéo dài trong 1 hiệp. ; Đồng thời, nhóm quân của chúng ta sẽ phục hồi một sức mạnh nhất định (tỷ lệ phục hồi 80.5%, bị ảnh hưởng bởi thuộc tính chiến lược) và đưa nó vào trạng thái nghỉ ngơi. Khi sức mạnh quân mục tiêu thấp hơn 50% sức mạnh ban đầu, nó sẽ khôi phục một sức mạnh nhất định (tỷ lệ hồi phục 41.0%, bị ảnh hưởng bởi thuộc tính chiến lược), kéo dài trong 1 hiệp" },
+  "qiaoyin_huandie": { desc: "Phát động 1 lần Mưu Công cho nhóm địch (Sát thương 176,0%, theo mưu lược) và khiến địch vào trạng thái Cháy, khi Lính của mục tiêu cao hơn 50% Lính ban đầu sẽ bị 1 lần sát thương Mưu Công (Sát thương 86,0%, theo mưu lược), duy trì 1 lượt. Đồng thời giúp nhóm phe ta hồi phục số Lính nhất định (Hồi phục 161,0%, theo mưu lược) và vào trạng thái C hình Ẩn, khi của mục tiêu thấp hơn 50% Lính ban đầu sẽ hồi phục số Lính nhất định (Hồi phục 82,0%, theo mưu lược), duy trì 1 lượt", desc1: "Phát động 1 lần Mưu Công cho nhóm địch (Sát thương 88,0%, theo mưu lược) và khiến địch vào trạng thái Cháy, khi Lính của mục tiêu cao hơn 50% Lính ban đầu sẽ bị 1 lần sát thương Mưu Công (Sát thương 43,0%, theo mưu lược), duy trì 1 lượt. Đồng thời giúp nhóm phe ta hồi phục số Lính nhất định (Hồi phục 80,5%, theo mưu lược) và vào trạng thái C hình Ẩn, khi của mục tiêu thấp hơn 50% Lính ban đầu sẽ hồi phục số Lính nhất định (Hồi phục 41,0%, theo mưu lược), duy trì 1 lượt" },
   "weiwu_zhi_ze": { desc: "Làm cho nhóm quân của chúng ta miễn nhiễm với sự hèn nhát, tăng 15,0% sát thương gây ra bởi các đòn tấn công thông thường và chiến thuật truy đuổi (bị ảnh hưởng bởi thuộc tính chiến lược) và có 100,0% cơ hội thực hiện hai đòn tấn công thông thường mỗi hiệp, kéo dài trong 2 hiệp.", desc1: "Làm cho nhóm quân của chúng ta miễn nhiễm với sự hèn nhát, tăng 7.5% sát thương gây ra bởi các đòn tấn công thông thường và chiến thuật truy đuổi (bị ảnh hưởng bởi thuộc tính chiến lược) và có 50.0% cơ hội thực hiện hai đòn tấn công thông thường mỗi hiệp, kéo dài trong 2 hiệp." },
   "qiangshi": { desc: "Giảm sát thương của nhóm địch khi tấn công đi 48,0% (bị ảnh hưởng bởi thuộc tính chiến lược) và khiến nhóm đó rơi vào trạng thái do dự, không thể kích hoạt chiến thuật chủ động, kéo dài 2 hiệp.", desc1: "Giảm sát thương của nhóm địch khi tấn công đi 24.0% (bị ảnh hưởng bởi thuộc tính chiến lược) và khiến nhóm đó rơi vào trạng thái do dự, không thể kích hoạt chiến thuật chủ động, kéo dài 2 hiệp." },
   "nulang_fadi": { desc: "Sau đòn đánh thường, tiến hành tấn công vào mục tiêu (tỷ lệ sát thương 240,0%). Mỗi khi chiến thuật này được kích hoạt, tỷ lệ kích hoạt của nó sẽ tăng 10,0% và có thể được áp dụng.", desc1: "Sau đòn đánh thường, tiến hành tấn công vào mục tiêu (tỷ lệ sát thương 120.0%). Mỗi khi chiến thuật này được kích hoạt, tỷ lệ kích hoạt của nó sẽ tăng 10.0% và có thể được áp dụng." },
   "zhuge_jinnang": { desc: "Giảm sát thương của tất cả quân đội của chúng tôi khi nhận các đòn tấn công chiến lược đi 35,0% (bị ảnh hưởng bởi thuộc tính chiến lược) và tăng sát thương của tất cả quân đội của chúng tôi khi thực hiện các cuộc tấn công và tấn công chiến lược lên 14,0% (bị ảnh hưởng bởi thuộc tính chiến lược) và chiếm thế thượng phong trong 2 hiệp. Nếu mục tiêu đã có hiệu ứng của Lời khuyên của Gia Cát khi kích hoạt, một lượng quân bổ sung nhất định sẽ được phục hồi cho mục tiêu (tỷ lệ hồi phục 150,0%)", desc1: "Giảm sát thương của tất cả quân đội của chúng tôi khi nhận các đòn tấn công chiến lược đi 17.5% (bị ảnh hưởng bởi thuộc tính chiến lược) và tăng sát thương của tất cả quân đội của chúng tôi khi thực hiện các cuộc tấn công và tấn công chiến lược lên 7.0% (bị ảnh hưởng bởi thuộc tính chiến lược) và chiếm thế thượng phong trong 2 hiệp. Nếu mục tiêu đã có hiệu ứng của Lời khuyên của Gia Cát khi kích hoạt, một lượng quân bổ sung nhất định sẽ được phục hồi cho mục tiêu (tỷ lệ hồi phục 75.0%)" },
   "budong_rushan": { desc: "Trong trận chiến, tất cả thuộc tính của bản thân đều tăng thêm 100,0. Khi bản thân ở giữa hoặc ở phía trước, mọi tác động có hại sẽ bị loại bỏ trong quá trình hành động.", desc1: "Trong trận chiến, tất cả thuộc tính của bản thân đều tăng thêm 50.0. Khi bản thân ở giữa hoặc ở phía trước, mọi tác động có hại sẽ bị loại bỏ trong quá trình hành động." },
-  "jinguo_zhanzhen": { desc: "Tăng sát thương tấn công do chính nó gây ra thêm 40,0% và thực hiện các cuộc tấn công chiến thuật chủ động chống lại nhóm kẻ thù (tỷ lệ sát thương 120,0%), nhưng không thể thực hiện các đòn tấn công thông thường.", desc1: "Tăng sát thương tấn công do chính nó gây ra thêm 20.0% và thực hiện các cuộc tấn công chiến thuật chủ động chống lại nhóm kẻ thù (tỷ lệ sát thương 60.0%), nhưng không thể thực hiện các đòn tấn công thông thường." },
+  "jinguo_zhanzhen": { desc: "Tăng sát thương tấn công tấn công do chính nó gây ra thêm 40.0% và thực hiện các cuộc tấn công chủ động chống lại nhóm kẻ thù (tỷ lệ sát thương 120.0%), nhưng không thể thực hiện các đòn tấn công thường.", desc1: "Tăng sát thương tấn công tấn công do chính nó gây ra thêm 20.0% và thực hiện các cuộc tấn công chủ động chống lại nhóm kẻ thù (tỷ lệ sát thương 60.0%), nhưng không thể thực hiện các đòn tấn công thường." },
   "bailou_duwu": { desc: "Trong 3 hiệp đầu tiên sau khi trận chiến bắt đầu, sát thương từ các đòn tấn công và tấn công chiến lược của nhóm địch sẽ giảm 26,0% (bị ảnh hưởng bởi thuộc tính chiến lược). Sau khi hiệu ứng này kết thúc, kẻ địch sẽ nổi điên và tấn công bừa bãi, kéo dài 2 lượt.", desc1: "Trong 3 hiệp đầu tiên sau khi trận chiến bắt đầu, sát thương từ các đòn tấn công và tấn công chiến lược của nhóm địch sẽ giảm 13.0% (bị ảnh hưởng bởi thuộc tính chiến lược). Sau khi hiệu ứng này kết thúc, kẻ địch sẽ nổi điên và tấn công bừa bãi, kéo dài 2 lượt." },
   "hanyun_kuangye": { desc: "Sau khi trận chiến bắt đầu, khi tất cả kẻ thù tấn công hoặc tấn công một cách chiến lược, có 40,0% cơ hội giảm 30,0% sát thương (bị ảnh hưởng bởi thuộc tính chiến lược). Mỗi hiệp khi Vương Chiêu Quân ra tay, cơ hội giảm sát thương cho toàn bộ kẻ địch sẽ tăng thêm 3,0% và cơ hội giảm sát thương cho các tướng không phải quân Hán sẽ tăng thêm 3,0% mỗi hiệp.", desc1: "Sau khi trận chiến bắt đầu, khi tất cả kẻ thù tấn công hoặc tấn công một cách chiến lược, có 40.0% cơ hội giảm 15.0% sát thương (bị ảnh hưởng bởi thuộc tính chiến lược). Mỗi hiệp khi Vương Chiêu Quân ra tay, cơ hội giảm sát thương cho toàn bộ kẻ địch sẽ tăng thêm 3.0% và cơ hội giảm sát thương cho các tướng không phải quân Hán sẽ tăng thêm 3.0% mỗi hiệp." },
   "shuangyan": { desc: "Khiến nhóm địch nổi điên và có 100,0% cơ hội giảm khoảng cách tấn công của chúng đi 1, kéo dài trong 2 lượt.", desc1: "Khiến nhóm địch nổi điên và có 50.0% cơ hội giảm khoảng cách tấn công của chúng đi 1, kéo dài trong 2 lượt." },
@@ -571,14 +470,10 @@ export const OFFICIAL_SKILL_DESC_IDS: ReadonlySet<string> = new Set([
   'jiangmen_hunv',
   'qianmou_yuanji',
   'xinzhan_weishang',
+  'dongru_leizhen',
+  'qiaoyin_huandie',
+  'jinguo_zhanzhen',
 ]);
-
-/** Status terms confirmed from official Vietnamese client screenshots or exact official client text. */
-export const OFFICIAL_STATUS_IDS: ReadonlySet<string> = new Set([]);
-
-export function heroVi(chineseName: string): string | undefined {
-  return HERO_VI[chineseName];
-}
 
 export function skillVi(sourceSkillId: string): string | undefined {
   return SKILL_VI[sourceSkillId];
@@ -590,8 +485,4 @@ export function skillDescVi(sourceSkillId: string): { desc: string; desc1: strin
 
 export function officialSkillDesc(sourceSkillId: string): boolean {
   return OFFICIAL_SKILL_DESC_IDS.has(sourceSkillId);
-}
-
-export function officialStatus(sourceKey: string): boolean {
-  return OFFICIAL_STATUS_IDS.has(sourceKey);
 }

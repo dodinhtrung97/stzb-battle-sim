@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const localization = fs.readFileSync(path.join(root, 'src', 'localization.ts'), 'utf8');
+const localization = ['status_effects', 'general_names', 'skills']
+  .map((file) => fs.readFileSync(path.join(root, 'src', 'localization', `${file}.ts`), 'utf8'))
+  .join('\n');
 const skillDesc = JSON.parse(fs.readFileSync(path.join(root, 'web', 'data', 'skill_desc.json'), 'utf8'));
 const heroes = JSON.parse(fs.readFileSync(path.join(root, 'web', 'data', 'heroes.json'), 'utf8'));
 const actionSource = fs.readFileSync(path.join(root, 'src', 'engine', 'action.ts'), 'utf8');

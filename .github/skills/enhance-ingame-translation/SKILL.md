@@ -63,13 +63,11 @@ Use this skill for Vietnamese localisation of Infinite Borders domain terms.
 
 ## Resume across chats
 
-The persistent status is `src/localization.ts`:
-- `SKILL_VI`
-- `HERO_VI`
-- `SKILL_DESC_VI`
-- `OFFICIAL_SKILL_DESC_IDS`
-- `STATUS_VI`
-- `OFFICIAL_STATUS_IDS`
+The persistent status is the `src/localization/` module:
+- `src/localization/skills.ts`: `SKILL_VI`, `SKILL_DESC_VI`, `OFFICIAL_SKILL_DESC_IDS`
+- `src/localization/general_names.ts`: `HERO_VI`
+- `src/localization/status_effects.ts`: `STATUS_VI`, `OFFICIAL_STATUS_IDS`
+- `src/localization/index.ts`: compatibility re-exports for existing imports
 
 In a new chat, run the startup script and continue from the first unresolved item. Do not rely on previous chat context.
 
