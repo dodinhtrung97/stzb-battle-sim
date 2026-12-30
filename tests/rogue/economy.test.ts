@@ -33,8 +33,8 @@ describe('玉符参数表', () => {
     expect(targetWinRate(12)).toBeLessThan(targetWinRate(1));
   });
 
-  it('初始品级是 D/C/B，合计 166', () => {
-    expect(skillsOfGrades(grades, ECONOMY.freeGrades)).toHaveLength(166);
+  it('初始品级是 D/C/B，合计 167（形兵列阵 2026-12 改为 B 级后 +1）', () => {
+    expect(skillsOfGrades(grades, ECONOMY.freeGrades)).toHaveLength(167);
   });
 
   it('扣费不足返回 null，成功不改原钱包', () => {

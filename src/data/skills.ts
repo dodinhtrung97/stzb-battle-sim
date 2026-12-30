@@ -3492,14 +3492,19 @@ export const SKILL_REGISTRY: Record<string, Skill> = {
     ],
   },
   /**
-   * 形兵列阵（通用·指挥 A）：距离 2，目标「我军全体」。
-   * 官方：战斗中，我方出战 3 名武将兵系均不相同时，前锋受到的所有伤害下降 25%，中军获得先手状态，
-   *   中军的主动、追击主战法发动率提升 5%，大营攻击距离 +1，大营的伤害提升 50%。
-   * 口径：① 「3 名武将兵系均不相同」= `teamTroopDistinct`（既有条件，同「形兵之极」）；
-   *   ② 四档不同效果按**站位**分发 = 段级 `positions`（万军取首同款）；
-   *   ③ 「中军获得先手」= `priority` 状态（诸葛锦囊先例）；「大营攻击距离 +1」= `range_buff`（帝临回光先例）；
-   *   ④ 「发动率提升 5%」= `trigger_boost`（率土口径：与基础发动率**直接相加**）；
-   *   ⑤ 官方全文未写「受某属性影响」→ 全部固定值，无缩放段。
+   * 形兵列阵（通用·指挥 B，XP 标记）：距离 2，目标「我军全体」。
+   * 客户端截图（2026-12，Lv1 >> Lv10，越南文客户端）原文：战斗中，我方出战 3 名武将兵系均不相同时，
+   *   前锋在战斗前 4 回合受到的所有伤害降低 25.0% >> 50.0%；大营的主动、追击主战法发动率提升 5.0% >> 10.0%；
+   *   中军每回合首次造成的所有伤害提高 20.0% >> 40.0%。
+   * 口径（与 形兵之极 同构，复用既有机制）：
+   *   ① 「3 名武将兵系均不相同」= `teamTroopDistinct`；
+   *   ② 四档不同效果按**站位**分发 = 段级 `positions`；
+   *   ③ 前 4 回合前锋受伤 −50% = `damage_reduce{ rate:0.5, duration:4 }`（同形兵之极）；
+   *   ④ 大营主战法主动 / 追击发动率 +10% = `trigger_boost`（`mainSkillOnly` + `skillTypes:['active','pursuit']` + `positions:['大营']`，
+   *      同形兵之极口径）；
+   *   ⑤ 中军每回合首次伤害 +40% = `roundStartRepeat` 每回合重挂 `damage_boost`（`charges:1, duration:1`）。
+   *   ⑥ 截图「trước khi chiến đấu 4 lượt」按「战斗前 4 回合」理解（同形兵之极的窗口）。
+   *   ⑦ 截图无「受某属性影响」→ 全部固定值，无缩放段。
    */
   xingbing_liezhen: {
     id: 'xingbing_liezhen',
@@ -3511,38 +3516,36 @@ export const SKILL_REGISTRY: Record<string, Skill> = {
     targetMode: 'all',
     targetSide: 'ally',
     teamTroopDistinct: true,
-    // 注：'priority' 属 StatusType、不在 EffectTag；tags 只登记冲突判定维
-    tags: ['damage_reduce', 'range_buff', 'damage_boost'],
+    tags: ['trigger_boost', 'damage_reduce', 'damage_boost'],
     output: [
-      // 前锋：受到的所有伤害下降 25%
+      // 前锋：战斗前 4 回合受到的所有伤害降低 50%
       {
         kind: 'inflict_status',
-        status: { type: 'damage_reduce', rate: 0.25, duration: 999 },
+        status: { type: 'damage_reduce', rate: 0.5, duration: 4 },
         targetSide: 'ally',
         positions: ['前锋'],
       },
-      // 中军：先手 + 主动、追击主战法发动率提升 5%
-      { kind: 'inflict_status', status: { type: 'priority', duration: 999 }, targetSide: 'ally', positions: ['中军'] },
+      // 大营：主战法主动、追击发动率提升 10%
       {
         kind: 'inflict_status',
-        status: { type: 'trigger_boost', rate: 0.05, duration: 999, skillTypes: ['active', 'pursuit'] },
-        targetSide: 'ally',
-        positions: ['中军'],
-      },
-      // 大营：攻击距离 +1、伤害提升 50%
-      {
-        kind: 'inflict_status',
-        status: { type: 'range_buff', amount: 1, duration: 999 },
-        targetSide: 'ally',
-        positions: ['大营'],
-      },
-      {
-        kind: 'inflict_status',
-        status: { type: 'damage_boost', rate: 0.5, duration: 999, direction: 'caused' },
+        status: { type: 'trigger_boost', rate: 0.1, duration: 999, skillTypes: ['active', 'pursuit'], mainSkillOnly: true },
         targetSide: 'ally',
         positions: ['大营'],
       },
     ],
+    // 中军：每回合首次造成的所有伤害提高 40%
+    roundStartRepeat: {
+      startRound: 1,
+      endRound: 8,
+      output: [
+        {
+          kind: 'inflict_status',
+          targetSide: 'ally',
+          positions: ['中军'],
+          status: { type: 'damage_boost', rate: 0.4, duration: 1, direction: 'caused', charges: 1 },
+        },
+      ],
+    },
   },
   /**
    * 未雨绸缪（通用·主动 A）：距离 1，发动率 45%，无准备，目标「自己」。
