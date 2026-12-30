@@ -318,7 +318,7 @@ const SKILL_TYPE_TAGS: Array<[string, string]> = [
 /** 品级 + 类别筛选栏 HTML（两行各单选） */
 function skillFilterHtml(): string {
   const chip = (dim: 'grade' | 'type', v: string, label: string, on: boolean) =>
-    `<span class="tagf${on ? ' on' : ''}" data-dim="${dim}" data-v="${v}">${label}</span>`;
+    `<span class="tagf${on ? ' on' : ''}" data-dim="${dim}" data-v="${v}">${t(label)}</span>`;
   return `
     <div class="skill-filter">
       <div class="filter-row" data-dim="grade">
@@ -1517,7 +1517,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
 
   const slotLabel = (team: 'red' | 'blue', idx: number): string => {
     const defs = team === 'red' ? RED_SLOTS : BLUE_SLOTS;
-    return `${team === 'red' ? '红队' : '蓝队'}·${defs[idx][0]}`;
+    return `${t(team === 'red' ? '红队' : '蓝队')}·${t(defs[idx][0])}`;
   };
 
   const bindBodyEvents = () => {
@@ -1781,7 +1781,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     if (opts.target) {
       const b = document.createElement('button');
       b.className = 'btn btn-place';
-      b.textContent = `放入：${slotLabel(opts.target.team, opts.target.idx)}`;
+      b.textContent = tf('放入：{0}', slotLabel(opts.target.team, opts.target.idx));
       b.onclick = () => { h.onPickHero(opts.target!.team, opts.target!.idx, heroId); close(); };
       foot.appendChild(b);
     } else if (opts.pool) {
@@ -2163,9 +2163,9 @@ function openSkillPicker(team: 'red' | 'blue', slotIndex: number, slot: SlotStat
   modal.className = 'modal page-modal skill-pick-modal';
   modal.innerHTML = `
     <div class="m-head">
-      <h3>装配战法（${getHeroById(slot.heroId!)!.name}）</h3>
+      <h3>${tf('装配战法（{0}）', displayHeroName(getHeroById(slot.heroId!)!.name))}</h3>
       <div class="pick-toolbar">
-        <input type="text" placeholder="搜索战法名…" />
+        <input type="text" placeholder="${t('搜索战法名…')}" />
       </div>
       <span class="m-close">×</span>
     </div>
@@ -2194,7 +2194,7 @@ function openSkillPicker(team: 'red' | 'blue', slotIndex: number, slot: SlotStat
       const item = document.createElement('div');
       item.className = 'skill-pick-item' + (used.has(id) ? ' used' : '');
       const tags = s.tags.length ? ` · ${s.tags.join(',')}` : '';
-      const tagText = BAIJIA_SKILL_META[id]?.setName ?? gradeLabel(skillGrade(id));
+      const tagText = t(BAIJIA_SKILL_META[id]?.setName ?? gradeLabel(skillGrade(id)));
       item.innerHTML = `
         <div class="pick-line">
           ${skillIconHtml(id, 34)}

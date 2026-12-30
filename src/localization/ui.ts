@@ -104,6 +104,9 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   速度: 'Tốc',
   // 详情页按钮 / 陈寿特性槽（暂定）
   放入阵容: 'Đưa vào đội',
+  '放入：{0}': 'Đưa vào: {0}',
+  '装配战法（{0}）': 'Trang bị chiến pháp（{0}）',
+  '搜索战法名…': 'Tìm tên chiến pháp…',
   移除武将: 'Gỡ tướng',
   卸下副将: 'Gỡ phó tướng',
   陈寿特性: 'Đặc tính Trần Thọ',
