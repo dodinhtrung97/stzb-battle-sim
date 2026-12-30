@@ -1,5 +1,13 @@
 /** Vietnamese general names confirmed by the user. Chinese source names remain the lookup keys. */
 export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
+  XP程昱: 'Trình Dục',
+  刘徽: 'Lưu Huy',
+  XP周瑜: 'Chu Du',
+  XP献帝: 'Hiến Đế',
+  陈宫: 'Trần Cung',
+  XP孙权: 'Tôn Quyền XP',
+  田丰: 'Điền Phong',
+  董卓: 'Đổng Trác S2',
   文鸯: 'Văn Ương',
   鲁肃: 'Lỗ Túc',
   沮授: 'Thư Thụ',
@@ -51,6 +59,9 @@ export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
   黄盖: 'Hoàng Cái',
   法正: 'Pháp Chính',
   许褚: 'Hứa Chử',
+  曹彰: 'Tào Chương',
+  甄洛: 'Chân Lạc',
+  刘秀: 'Lưu Tú',
 });
 
 export function heroVi(chineseName: string): string | undefined {
