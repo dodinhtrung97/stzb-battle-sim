@@ -60,3 +60,6 @@ __pycache__/
 
 # 主站 UI 重构的设计稿预览（html / png / jpg：设计过程产物，决策结论进 docs/）
 /design-demos/
+
+# Claude Code 本地技能副本（.github/skills 为源，不入库）
+/.claude/
