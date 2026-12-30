@@ -1,8 +1,8 @@
-# Shuaitu Simulator (率土模拟器)
+# Infinite Border Simulator
 
 > **Vietnamese localisation of [ybytlai78-dev/stzb-battle-sim](https://github.com/ybytlai78-dev/stzb-battle-sim)**, the original project this repository is forked from. This fork adds the Vietnamese localisation of the simulator's in-game text; the battle engine and data come from the upstream project.
 
-> A web-based turn-based battle simulator in the style of 《率土之滨》 (Shuaitu Zhi Bin / *Land of Honor*): build your own teams, run 8 full rounds, and check every single damage instance line by line. Same seed, same battle, every time.
+> A web-based turn-based battle simulator for *Infinite Border*: build your own teams, run 8 full rounds, and check every single damage instance line by line. Same seed, same battle, every time.
 
 **▶ [Try it online](https://ybytlai78-dev.github.io/stzb-battle-sim/)** No install · No sign-up · Opens directly in a mobile browser ｜ **⬇ [Android APK](https://github.com/ybytlai78-dev/stzb-battle-sim/releases/latest)** Officially signed APK
 
@@ -13,9 +13,9 @@
 ## Disclaimer & Licence: Unofficial work, assets belong to NetEase, code under MIT
 
 > [!IMPORTANT]
-> **Unofficial work** — This project is an unofficial technical research and study work made by players. It has no relationship with **NetEase Inc. and its affiliates** (the developer and operator of 《率土之滨》), and it is not authorised, endorsed or sponsored by them. It is not the game client, a private server or a cheat tool, it provides no game service, and it does not pretend to be the official client.
+> **Unofficial work** — This project is an unofficial technical research and study work made by players. It has no relationship with **NetEase Inc. and its affiliates** (the developer and operator of *Infinite Border*), and it is not authorised, endorsed or sponsored by them. It is not the game client, a private server or a cheat tool, it provides no game service, and it does not pretend to be the official client.
 >
-> **Assets belong to NetEase** — The name, generals, portraits, logos, skill text and values of 《率土之滨》 are owned by NetEase Inc. and its affiliates, and **are not covered by this project's MIT licence**. This repository honestly includes some of these assets (portraits `public/portraits/`, logo `public/rate-logo.png`, data and text `web/data/*.json`). They serve only the functional demonstration of this project: do not redistribute them separately, and do not use them to train models or build datasets.
+> **Assets belong to NetEase** — The name, generals, portraits, logos, skill text and values of *Infinite Border* are owned by NetEase Inc. and its affiliates, and **are not covered by this project's MIT licence**. This repository honestly includes some of these assets (portraits `public/portraits/`, logo `public/rate-logo.png`, data and text `web/data/*.json`). They serve only the functional demonstration of this project: do not redistribute them separately, and do not use them to train models or build datasets.
 >
 > **Code under MIT** — Code written by this project itself (`src/` `web/` `tests/` `scripts/`) is released under the [MIT Licence](LICENSE) and may be freely used, modified and distributed.
 >
@@ -31,7 +31,7 @@ The full terms, asset list and source register are in **[NOTICE.md](NOTICE.md)**
 
 ## What is this
 
-A **web-based battle inference tool**. It reconstructs the turn-based battle rules of 《率土之滨》 — turn order, skill triggers, damage formulas, statuses and conflicts — as a deterministic engine: set up your teams, press one button, and it runs and gives an 8-round battle report you can check line by line.
+A **web-based battle inference tool**. It reconstructs the turn-based battle rules of *Infinite Border* — turn order, skill triggers, damage formulas, statuses and conflicts — as a deterministic engine: set up your teams, press one button, and it runs and gives an 8-round battle report you can check line by line.
 
 No download and no sign-up: open the web page and use it. If you want it on your phone there is also an Android installation package.
 
@@ -70,7 +70,7 @@ The opponent is an adjustable training target, used for single-point numerical v
 | Method | Description |
 |--------|-------------|
 | **Web version (recommended)** | <https://ybytlai78-dev.github.io/stzb-battle-sim/> — no install, no sign-up. On a phone browser you can "Add to Home Screen"; once opened the first time it works offline |
-| **Android package** | Download the APK from [Releases](https://github.com/ybytlai78-dev/stzb-battle-sim/releases/latest) (current Android package **2.16** / site version **1.31**, officially signed). On first install you must allow "install unknown apps" in system settings; after installing it appears on the desktop as "战斗模拟器" (Battle Simulator) |
+| **Android package** | Download the APK from [Releases](https://github.com/ybytlai78-dev/stzb-battle-sim/releases/latest) (current Android package **2.16** / site version **1.31**, officially signed). On first install you must allow "install unknown apps" in system settings; after installing, the app appears on the home screen under its launcher name |
 
 ---
 
