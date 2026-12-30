@@ -563,7 +563,6 @@ export const SKILL_MECHANISMS: Readonly<Record<string, Readonly<Record<number, n
   shanji: { 122: 1, 301: 1, 532: 1 },
   shefu: { 301: 1 },
   shenbing_tianjiang: { 521: 3, 523: 3 },
-  shenfeng_poqiao: { 203: 1, 301: 1 },
   shengbing_qiuzhan: { 122: 2, 152: 1 },
   shengdi_yiqiang: { 122: 4, 402: 1 },
   shengdong_jixi: { 302: 1, 305: 1 },

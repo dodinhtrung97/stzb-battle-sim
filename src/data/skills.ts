@@ -3492,31 +3492,6 @@ export const SKILL_REGISTRY: Record<string, Skill> = {
     ],
   },
   /**
-   * 神锋破巧（通用·主动 S）：距离 5，发动率 30%，无准备，目标「敌军单体」。
-   * 官方：对敌军单体发动一次猛攻（伤害率 400.0%），并使其谋略属性降低 50%，持续 1 回合。
-   * 口径：① 「猛攻」= 攻击伤害 400%（术语表：率土只有攻击伤害 / 谋略伤害两类）；
-   *   ② 「谋略属性降低 50%」= `strategy_buff` **百分比负值**（`amount: -50, percent: true`）；
-   *   ③ 官方全文未写「受某属性影响」→ 无缩放段。
-   */
-  shenfeng_poqiao: {
-    id: 'shenfeng_poqiao',
-    name: '神锋破巧',
-    type: 'active',
-    prepare: false,
-    range: 5,
-    triggerRate: 0.3,
-    targetMode: 'random_single',
-    targetSide: 'enemy',
-    tags: ['damage', 'debuff_strategy'],
-    output: [
-      { kind: 'physical_damage', rate: 400 },
-      {
-        kind: 'inflict_status',
-        status: { type: 'strategy_buff', amount: -50, percent: true, duration: 1 },
-      },
-    ],
-  },
-  /**
    * 形兵列阵（通用·指挥 A）：距离 2，目标「我军全体」。
    * 官方：战斗中，我方出战 3 名武将兵系均不相同时，前锋受到的所有伤害下降 25%，中军获得先手状态，
    *   中军的主动、追击主战法发动率提升 5%，大营攻击距离 +1，大营的伤害提升 50%。
