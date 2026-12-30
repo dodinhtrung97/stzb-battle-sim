@@ -15,6 +15,7 @@ import type { General } from '../src/engine/types';
 import type { BattleReport } from '../src/engine/types';
 import { freePointBudget, getHeroById, heroIdOf } from './heroes';
 import { SKILL_REGISTRY } from '../src/data/skills';
+import { displayHeroName, displaySkillName } from './displayNames';
 import {
   buildGeneralForSlot,
   deputyBudget,
@@ -139,7 +140,7 @@ function saveHistory(): void {
 
 function recordBattle(report: BattleReport, my: General[], enemy: General[]): void {
   const names = (team: General[]) =>
-    ['大营', '中军', '前锋'].map((p) => team.find((g) => g.position === p)?.name ?? '');
+    ['大营', '中军', '前锋'].map((p) => displayHeroName(team.find((g) => g.position === p)?.name ?? ''));
   history.unshift({
     id: `${Date.now()}_${Math.floor(Math.random() * 100000)}`,
     ts: Date.now(),
@@ -184,7 +185,7 @@ function presetTeamError(slots: SlotState[]): string | null {
   const acc: SlotState[] = [];
   for (const s of slots) {
     if (!s.heroId) continue;
-    const name = getHeroById(s.heroId)?.name ?? s.heroId;
+    const name = displayHeroName(getHeroById(s.heroId)?.name ?? s.heroId);
     if (seen.has(s.heroId)) return `队内重复武将（${name}）`;
     seen.add(s.heroId);
     const conflict = mutualConflict(acc, s.heroId);
@@ -326,7 +327,7 @@ const handlers: EditorHandlers = {
     if (fromTeam !== toTeam) {
       const destRest = state[toTeam].filter((_, i) => i !== toIdx);
       if (destRest.some((s) => s.heroId === from.heroId)) {
-        showNotice(`「${getHeroById(from.heroId)?.name ?? from.heroId}」已在${SIDE_LABEL[toTeam]}上阵（同一队伍不能重复武将）`);
+        showNotice(`「${displayHeroName(getHeroById(from.heroId)?.name ?? from.heroId)}」已在${SIDE_LABEL[toTeam]}上阵（同一队伍不能重复武将）`);
         return;
       }
       const c1 = mutualConflict(destRest, from.heroId);
@@ -337,7 +338,7 @@ const handlers: EditorHandlers = {
       if (to.heroId) {
         const srcRest = state[fromTeam].filter((_, i) => i !== fromIdx);
         if (srcRest.some((s) => s.heroId === to.heroId)) {
-          showNotice(`「${getHeroById(to.heroId)?.name ?? to.heroId}」已在${SIDE_LABEL[fromTeam]}上阵（同一队伍不能重复武将）`);
+          showNotice(`「${displayHeroName(getHeroById(to.heroId)?.name ?? to.heroId)}」已在${SIDE_LABEL[fromTeam]}上阵（同一队伍不能重复武将）`);
           return;
         }
         const c2 = mutualConflict(srcRest, to.heroId);
@@ -462,7 +463,7 @@ const handlers: EditorHandlers = {
       (s, i) => i !== idx && (s.heroId === deputy.heroId || s.deputy?.heroId === deputy.heroId)
     );
     if (dup) {
-      showNotice(`「${getHeroById(deputy.heroId)?.name ?? deputy.heroId}」已在${SIDE_LABEL[team]}（同一队伍不能重复武将）`);
+      showNotice(`「${displayHeroName(getHeroById(deputy.heroId)?.name ?? deputy.heroId)}」已在${SIDE_LABEL[team]}（同一队伍不能重复武将）`);
       return;
     }
     slot.deputy = deputy;
@@ -471,7 +472,7 @@ const handlers: EditorHandlers = {
     const dropped = slot.extraSkillIds.slice(limit);
     slot.extraSkillIds = slot.extraSkillIds.slice(0, limit);
     if (dropped.length) {
-      const names = dropped.map((id) => SKILL_REGISTRY[id]?.name ?? id).join('、');
+      const names = dropped.map((id) => displaySkillName(id)).join('、');
       showNotice(`副将主战法占用第二战法格，已卸下「${names}」`);
     }
     refresh();

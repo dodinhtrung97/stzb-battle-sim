@@ -10,6 +10,7 @@ import { SKILL_REGISTRY } from '../src/data/skills';
 import { avatarSrc, heroIdOf } from './heroes';
 import { RESULT_GLYPH } from './resultGlyph';
 import { skillVi, statusVi } from '../src/localization';
+import { displayHeroName, displaySkillName } from './displayNames';
 
 /** 事件流渲染附加上下文：组头兵力与红蓝分色（不改事件字符串口径） */
 interface RenderEvCtx {
@@ -59,6 +60,10 @@ function escapeHtml(s: string): string {
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function eventSkillName(ev: { skillId?: string; skillName?: string }): string {
+  return ev.skillId ? displaySkillName(ev.skillId, ev.skillName) : ev.skillName ?? '';
 }
 
 /**
@@ -140,11 +145,11 @@ export function createBattleView(report: BattleReport, opts: BattleViewOpts = {}
   const nameById = new Map<string, string>();
   const heroIdById = new Map<string, string>();
   for (const g of report.myTeam) {
-    nameById.set(g.id, g.name);
+    nameById.set(g.id, displayHeroName(g.name));
     heroIdById.set(g.id, heroIdOf(g));
   }
   for (const g of report.enemyTeam) {
-    nameById.set(g.id, g.name);
+    nameById.set(g.id, displayHeroName(g.name));
     heroIdById.set(g.id, heroIdOf(g));
   }
   const nm = (id: string) => nameById.get(id) ?? id;
@@ -683,14 +688,14 @@ function renderEvents(
             ev.targetId && ev.targetId !== ev.unitId
               ? `【${nm(ev.targetId)}】来自【${nm(ev.unitId)}】的`
               : `【${nm(ev.unitId)}】`;
-          add(ev.success ? 'good' : 'dim', `${who}【${ev.skillName}】当前生效几率为${ev.rate}%`);
+          add(ev.success ? 'good' : 'dim', `${who}【${ev.skillId ? displaySkillName(ev.skillId, ev.skillName) : ev.skillName}】当前生效几率为${ev.rate}%`);
         } else {
           const s = SKILL_REGISTRY[ev.skillId];
           const tr = s && (s.type === 'active' || s.type === 'pursuit') ? s.triggerRate : undefined;
           const trNum = tr == null ? undefined : Array.isArray(tr) ? tr[0] : tr;
           const base = trNum != null ? `（基础发动率 ${Math.round(trNum * 100)}%）` : '';
           add(ev.success ? 'good' : 'dim',
-            `战法「${ev.skillName}」判定：${ev.success ? '发动' : '未发动'} <span class="sub">${base}</span>`);
+            `战法「${eventSkillName(ev)}」判定：${ev.success ? '发动' : '未发动'} <span class="sub">${base}</span>`);
         }
         break;
       }
@@ -703,7 +708,8 @@ function renderEvents(
       case 'skill_cast': {
         // 再次发动（未雨绸缪）：同一战法在同一行动里第二次出现，不标注会被读成「重复发动了两次」
         // 链式战法：显示「父战法·子战法」（河内世泽·火辎），否则子战法在战报里看不出是谁放出来的
-        const name = ev.subSkill ? `${ev.skillName}·${ev.subSkill}` : ev.skillName;
+        const skillName = eventSkillName(ev);
+        const name = ev.subSkill ? `${skillName}·${ev.subSkill}` : skillName;
         add(
           'status',
           ev.recastBy
@@ -722,7 +728,7 @@ function renderEvents(
             ? ''
             : `<span class="dmg-rate">（伤害率 ${ev.damageRate.toFixed(1)}%）</span>`;
           add(cls,
-            `【${nm(ev.sourceId)}】【${ev.skillName}】的效果使【${nm(ev.targetId)}】损失了<b>${ev.damage.toLocaleString()}</b>兵力${afterSuffix(ev.afterTroops)}` + rateText);
+            `【${nm(ev.sourceId)}】【${ev.skillId ? displaySkillName(ev.skillId, ev.skillName) : ev.skillName}】的效果使【${nm(ev.targetId)}】损失了<b>${ev.damage.toLocaleString()}</b>兵力${afterSuffix(ev.afterTroops)}` + rateText);
           break;
         }
         appendDamageModifierLine(group, ev.modifiers, popupApi);
@@ -746,7 +752,7 @@ function renderEvents(
       }
       case 'stored_effect_expired': {
         const kind = ev.damageType === 'strategy' ? '策略攻击伤害效果' : '攻击伤害效果';
-        add('dim', `【${nm(ev.unitId)}】的来自【${nm(ev.sourceId)}】【${ev.skillName}】的${kind}消失了`);
+        add('dim', `【${nm(ev.unitId)}】的来自【${nm(ev.sourceId)}】【${eventSkillName(ev)}】的${kind}消失了`);
         break;
       }
       case 'attack_hit': {
@@ -836,7 +842,7 @@ function renderEvents(
       }
       case 'seal_settle':
         // 玉玺结转（僭号天子）：口径与 src/engine/report.ts 一致
-        add('status', `【${nm(ev.unitId)}】【${ev.skillName}】玉玺结转：上一回合承担 ${ev.carried.toLocaleString()}，按 ${Math.round(ev.ratio * 100)}% 使其损失 ${ev.damage.toLocaleString()} 兵力（剩余 ${ev.afterTroops.toLocaleString()}）`);
+        add('status', `【${nm(ev.unitId)}】【${eventSkillName(ev)}】玉玺结转：上一回合承担 ${ev.carried.toLocaleString()}，按 ${Math.round(ev.ratio * 100)}% 使其损失 ${ev.damage.toLocaleString()} 兵力（剩余 ${ev.afterTroops.toLocaleString()}）`);
         break;
       case 'siege_blocked':
         add('conflict', `✘ 「${nm(ev.unitId)}」受围困影响，无法回复兵力`);
@@ -851,7 +857,7 @@ function renderEvents(
       case 'split_damage': {
         appendDamageModifierLine(group, ev.modifiers, popupApi);
         // 标注来源战法（三军齐出 / 长兵方阵…）：分兵伤害计入该战法统计
-        const splitSrc = ev.skillId ? skillVi(ev.skillId) ?? SKILL_REGISTRY[ev.skillId]?.name : undefined;
+        const splitSrc = ev.skillId ? displaySkillName(ev.skillId) : undefined;
         add('dmg-phy', `分兵溅射「${nm(ev.targetId)}」造成 <b>${ev.damage.toLocaleString()}</b>${afterSuffix(ev.afterTroops)}${splitSrc ? `（${splitSrc}）` : ''}`);
         break;
       }
@@ -859,21 +865,21 @@ function renderEvents(
         add(
           'status',
           ev.skippedTurns
-            ? `${nm(ev.unitId)} 开始准备「${ev.skillName}」（跳过 ${ev.skippedTurns} 回合准备，仍需 ${ev.remaining ?? 1} 回合）`
-            : `${nm(ev.unitId)} 开始准备「${ev.skillName}」`
+            ? `${nm(ev.unitId)} 开始准备「${eventSkillName(ev)}」（跳过 ${ev.skippedTurns} 回合准备，仍需 ${ev.remaining ?? 1} 回合）`
+            : `${nm(ev.unitId)} 开始准备「${eventSkillName(ev)}」`
         );
         break;
       case 'prepare_skip':
         add(
           'good',
           ev.turns
-            ? `${nm(ev.unitId)} 跳过 ${ev.turns} 回合准备，直接发动「${ev.skillName}」`
-            : `${nm(ev.unitId)} 跳过准备，直接发动「${ev.skillName}」`
+            ? `${nm(ev.unitId)} 跳过 ${ev.turns} 回合准备，直接发动「${eventSkillName(ev)}」`
+            : `${nm(ev.unitId)} 跳过准备，直接发动「${eventSkillName(ev)}」`
         );
         break;
       case 'prepare_end':
         // 只标「准备完成」：紧接着的 skill_cast 才是「发动」那一次，避免同一回合两行「发动」被读成两次发动
-        add('status', `${nm(ev.unitId)} 准备完成「${ev.skillName}」`);
+        add('status', `${nm(ev.unitId)} 准备完成「${eventSkillName(ev)}」`);
         break;
       case 'unit_dead':
         add('dead', `${nm(ev.unitId)} 阵亡`);

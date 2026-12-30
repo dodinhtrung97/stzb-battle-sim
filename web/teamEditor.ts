@@ -10,6 +10,7 @@ import type { HeroJson } from './heroes';
 import pinyinJson from './data/pinyin.json';
 import { SKILL_REGISTRY } from '../src/data/skills';
 import { officialSkillDesc, skillDescVi, skillVi } from '../src/localization';
+import { displayHeroName, displayMainSkillPrefix, displaySkillName } from './displayNames';
 import { BAIJIA_SKILL_META } from '../src/data/baijia';
 import { mechanismNamesOf } from '../src/data/mechanisms';
 import { TREASURES, TREASURES_BY_ID, AFFIXES } from '../src/data/treasures';
@@ -449,7 +450,7 @@ export function mutualConflict(team: SlotState[], heroId: string): string | null
 
 /** 主战法显示名（未实装 / 无主战法时给可读占位）。**只用于卡片 title 悬浮提示，不画进卡面** */
 export function heroMainSkillName(hero: HeroJson): string {
-  return hero.mainSkillId ? (skillVi(hero.mainSkillId) ?? SKILL_REGISTRY[hero.mainSkillId]?.name ?? hero.mainSkillName) : hero.mainSkillName || '（无主战法）';
+  return hero.mainSkillId ? displaySkillName(hero.mainSkillId, hero.mainSkillName) : hero.mainSkillName || '（无主战法）';
 }
 
 /** 武将卡内部内容（.art 画像 / .frame 卡框 / .plate 覆盖信息——由调用方包 .hero-card）。
@@ -468,7 +469,7 @@ function heroCardHtml(hero: HeroJson, level = 40, offlineNote?: string, adjusted
       <div class="frame" style="background-image:url('${frame}')"></div>
       <div class="plate">
         <img class="fac" data-faction="${hero.faction}" alt="${hero.faction}" src="${factionIconSrc(hero.faction)}" />
-        <div class="n">${hero.name}${tag}</div>
+        <div class="n">${displayHeroName(hero.name)}${tag}</div>
         ${sp ? '<div class="sp-badge">SP</div>' : ''}
         ${adjusted ? '<div class="adjust-badge">调整</div>' : ''}
         <div class="stars">★★★★★</div>
@@ -799,7 +800,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
       <div class="frame" style="background-image:url('${cardFrameSrc()}')"></div>
       <div class="plate">
         <img class="fac" data-faction="${hero.faction}" alt="${hero.faction}" src="${factionIconSrc(hero.faction)}" />
-        <div class="hero-name">${hero.name}</div>
+        <div class="hero-name">${displayHeroName(hero.name)}</div>
         ${hero.tags.includes('sp') ? '<div class="sp-badge">SP</div>' : ''}
         <div class="hero-stars" title="红度 ${slot.redness}/5">${rednessStars(slot.redness)}</div>
         <div class="card-bar">
@@ -818,7 +819,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
         <span class="sm-lv">Lv.${slot.level}</span>
         <span class="sm-sep">·</span>
         <span class="sm-troop">${troopName}${traits.length ? `<i>（${traits.join(' + ')}）</i>` : ''}</span>
-        ${deputyHero ? `<span class="sm-deputy" title="副将「${deputyHero.name}」：主将四维 = 主将 70% + 副将 30%，副将主战法占主将第二战法格">副将 ${deputyHero.name}</span>` : ''}
+        ${deputyHero ? `<span class="sm-deputy" title="副将「${displayHeroName(deputyHero.name)}」：主将四维 = 主将 70% + 副将 30%，副将主战法占主将第二战法格">副将 ${displayHeroName(deputyHero.name)}</span>` : ''}
       </div>
       <div class="hero-skills"></div>
     </div>
@@ -833,7 +834,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
       const grade = skillGrade(x.id).toLowerCase();
       const item = document.createElement('div');
       item.className = `slot-skill grade-${grade}${x.main ? ' main' : ''}${x.deputy ? ' deputy' : ''}`;
-      const displayName = skillVi(x.id) ?? s.name;
+      const displayName = displaySkillName(x.id, s.name);
       item.title = x.deputy ? `副将主战法：${displayName}` : displayName;
       const plate = gradePlate(grade);
       item.innerHTML = `${skillIconHtml(x.id, 'css')}<span class="slot-skill-name${plate ? ' has-plate' : ''}"${plate ? ` style="background-image:url('${plate}')"` : ''}>${displayName}</span>`;
@@ -1035,7 +1036,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
   const modal = document.createElement('div');
   modal.className = 'modal page-modal hero-detail-modal';
   modal.innerHTML = `
-    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(heroId)}" alt="" onerror="this.style.display='none'" />武将详情 · ${hero.name}</h3><div class="hd-tabs-slot"></div><span class="m-close">×</span></div>
+    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(heroId)}" alt="" onerror="this.style.display='none'" />武将详情 · ${displayHeroName(hero.name)}</h3><div class="hd-tabs-slot"></div><span class="m-close">×</span></div>
     <div class="m-body hd-body"></div>
     <div class="m-foot hd-foot"></div>
   `;
@@ -1092,7 +1093,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
 
     const mainSkill = hero.mainSkillId && SKILL_REGISTRY[hero.mainSkillId] ? hero.mainSkillId : null;
     const mainSkillEl = mainSkill
-      ? skillSlotHtml(mainSkill, true, `${skillVi(mainSkill) ?? SKILL_REGISTRY[mainSkill].name}（主战法）`)
+      ? skillSlotHtml(mainSkill, true, `${displaySkillName(mainSkill)}（主战法）`)
       : `<div class="skill-slot-row main disabled"><span class="tip">主战法未实现</span></div>`;
 
     const season = h.season ?? 'classic';
@@ -1108,15 +1109,15 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
         if (deputySkill) {
           const dsk = SKILL_REGISTRY[deputySkill];
           return `
-            <div class="skill-slot-row deputy" data-deputy-open="1" title="副将「${deputyHero?.name ?? ''}」的主战法「${dsk.name}」占此格（点击查看副将详情）">
+            <div class="skill-slot-row deputy" data-deputy-open="1" title="副将「${displayHeroName(deputyHero?.name ?? '')}」的主战法「${displaySkillName(dsk.id, dsk.name)}」占此格（点击查看副将详情）">
               ${skillIconHtml(deputySkill)}
-              <span class="sslot-name">${dsk.name}</span>
+              <span class="sslot-name">${displaySkillName(deputySkill, dsk.name)}</span>
               <span class="sslot-type">副将</span>
             </div>`;
         }
         return `
-          <div class="skill-slot-row deputy disabled" data-deputy-open="1" title="副将「${deputyHero?.name ?? ''}」的主战法未实装（点击查看副将详情）">
-            <span class="sslot-name">${deputyHero?.name ?? '副将'}</span>
+          <div class="skill-slot-row deputy disabled" data-deputy-open="1" title="副将「${displayHeroName(deputyHero?.name ?? '')}」的主战法未实装（点击查看副将详情）">
+            <span class="sslot-name">${displayHeroName(deputyHero?.name ?? '副将')}</span>
             <span class="sslot-type">战法未实装</span>
           </div>`;
       }
@@ -1130,11 +1131,12 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
           </div>`;
       }
       const sk = SKILL_REGISTRY[sid];
+      const displayName = displaySkillName(sid, sk.name);
       return `
-        <div class="skill-slot-row equipped" data-skill="${sid}" data-slot="${i}" title="点击查看「${sk.name}」详情">
+        <div class="skill-slot-row equipped" data-skill="${sid}" data-slot="${i}" title="点击查看「${displayName}」详情">
           <span class="sslot-rm" data-rm="${sid}" title="卸下战法">−</span>
           ${skillIconHtml(sid)}
-          <span class="sslot-name">${sk.name}</span>
+          <span class="sslot-name">${displayName}</span>
           <span class="sslot-type">${SKILL_TYPE_NAME[sk.type]}</span>
         </div>`;
     }).join('');
@@ -1202,7 +1204,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
         <div class="hd-veil"></div>
         <div class="hd-side-labels">
           <span class="faction-badge ${FACTION_CLS[hero.faction] ?? ''}">${hero.faction}</span>
-          <span class="hd-side-name">${hero.name}${sp ? '<span class="sp-tag">SP</span>' : ''}${isFemale(heroId) ? '<span class="hd-female">女</span>' : ''}</span>
+          <span class="hd-side-name">${displayHeroName(hero.name)}${sp ? '<span class="sp-tag">SP</span>' : ''}${isFemale(heroId) ? '<span class="hd-female">女</span>' : ''}</span>
           <span class="hd-stars" title="红度 ${slot.redness}/5（每红 +10 自由属性点）">${rednessStars(slot.redness)}</span>
         </div>
       </div>`;
@@ -1491,10 +1493,11 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
 
   const skillSlotHtml = (sid: string, main: boolean, tip: string): string => {
     const sk = SKILL_REGISTRY[sid];
+    const displayName = displaySkillName(sid, sk.name);
     return `
       <div class="skill-slot-row ${main ? 'main' : ''}" data-skill="${sid}" title="${tip}">
         ${skillIconHtml(sid)}
-        <span class="sslot-name">${main ? '主·' : ''}${sk.name}</span>
+        <span class="sslot-name">${main ? displayMainSkillPrefix() : ''}${displayName}</span>
         <span class="sslot-type">${SKILL_TYPE_NAME[sk.type]}</span>
       </div>`;
   };
@@ -1819,7 +1822,7 @@ export function openDeputyDetail(opts: {
   const modal = document.createElement('div');
   modal.className = 'modal page-modal hero-detail-modal deputy-detail-modal';
   modal.innerHTML = `
-    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(deputy.heroId)}" alt="" onerror="this.style.display='none'" />副将详情 · ${hero.name}</h3><span class="m-close">×</span></div>
+    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(deputy.heroId)}" alt="" onerror="this.style.display='none'" />副将详情 · ${displayHeroName(hero.name)}</h3><span class="m-close">×</span></div>
     <div class="m-body hd-body"></div>
     <div class="m-foot hd-foot"></div>
   `;
@@ -1879,12 +1882,12 @@ export function openDeputyDetail(opts: {
         <aside class="hd-side">
           <div class="hd-side-labels">
             <span class="faction-badge ${FACTION_CLS[hero.faction] ?? ''}">${hero.faction}</span>
-            <span class="hd-side-name">${hero.name}</span>
+            <span class="hd-side-name">${displayHeroName(hero.name)}</span>
             <span class="hd-deputy-badge">副将</span>
           </div>
           <div class="hd-side-col">
             <div class="hd-portrait">
-              <img src="${portraitSrc(deputy.heroId)}" alt="${hero.name}" onerror="this.style.display='none'" />
+              <img src="${portraitSrc(deputy.heroId)}" alt="${displayHeroName(hero.name)}" onerror="this.style.display='none'" />
               <div class="hd-stars" title="副将红度固定 0（官方副将不进阶）">${rednessStars(0)}</div>
             </div>
           </div>
@@ -1900,8 +1903,8 @@ export function openDeputyDetail(opts: {
             <div class="skills-title">副将主战法</div>
             <div class="skills-row">
               ${sid
-                ? `<div class="skill-slot-row main" data-dskill="${sid}" title="点击查看「${skillVi(sid) ?? SKILL_REGISTRY[sid].name}」详情">
-                     ${skillIconHtml(sid)}<span class="sslot-name">${skillVi(sid) ?? SKILL_REGISTRY[sid].name}</span><span class="sslot-type">${SKILL_TYPE_NAME[SKILL_REGISTRY[sid].type]}</span>
+                ? `<div class="skill-slot-row main" data-dskill="${sid}" title="点击查看「${displaySkillName(sid)}」详情">
+                     ${skillIconHtml(sid)}<span class="sslot-name">${displaySkillName(sid)}</span><span class="sslot-type">${SKILL_TYPE_NAME[SKILL_REGISTRY[sid].type]}</span>
                    </div>`
                 : `<div class="skill-slot-row main disabled"><span class="sslot-name">主战法未实装</span></div>`}
             </div>
@@ -2107,7 +2110,7 @@ function openPlacePicker(heroId: string, onPlace: (team: 'red' | 'blue', idx: nu
   modal.style.width = 'min(560px, 92vw)';
 
   let html = `
-    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(hero.id)}" alt="" onerror="this.style.display='none'" />将「${hero.name}」放入哪个位置？</h3><span class="m-close">×</span></div>
+    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(hero.id)}" alt="" onerror="this.style.display='none'" />将「${displayHeroName(hero.name)}」放入哪个位置？</h3><span class="m-close">×</span></div>
     <div class="m-body">
   `;
   const pickSide = (team: 'red' | 'blue') => {

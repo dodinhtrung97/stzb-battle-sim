@@ -19,6 +19,7 @@ import { TREASURES_BY_ID, AFFIXES } from '../src/data/treasures';
 import { SECONDARY_TROOPS } from '../src/engine/secondaryTroop';
 import { openPresetUploadDialog, type PresetScanSaveInput } from './presetUpload';
 import type { SlotState } from './teamEditor';
+import { displayHeroName, displaySkillName } from './displayNames';
 
 /** 面板动作结果：`error` 有值 = 失败（面板内提示），`presetId` = 新建/覆盖后的预设（自动选中） */
 export interface PresetActionResult {
@@ -86,7 +87,7 @@ export function fmtTime(ts: number): string {
 
 /** 槽位一行摘要（三将名，用「、」连接；空槽标「空缺」） */
 export function slotsSummary(slots: SlotState[]): string {
-  const names = slots.map((s) => (s.heroId ? getHeroById(s.heroId)?.name ?? s.heroId : '空缺'));
+  const names = slots.map((s) => (s.heroId ? displayHeroName(getHeroById(s.heroId)?.name ?? s.heroId) : '空缺'));
   const filled = names.filter((n) => n !== '空缺');
   return filled.length ? filled.join('、') : '空缺';
 }
@@ -97,11 +98,11 @@ function skillNames(slot: SlotState): Array<{ name: string; main: boolean; grade
   const out: Array<{ name: string; main: boolean; grade: string }> = [];
   if (slot.heroId && hero?.mainSkillId) {
     const s = SKILL_REGISTRY[hero.mainSkillId];
-    out.push({ name: s?.name ?? hero.mainSkillName ?? '（主战法）', main: true, grade: skillGrade(hero.mainSkillId) });
+    out.push({ name: displaySkillName(hero.mainSkillId, s?.name ?? hero.mainSkillName ?? '（主战法）'), main: true, grade: skillGrade(hero.mainSkillId) });
   }
   for (const id of slot.extraSkillIds) {
     const s = SKILL_REGISTRY[id];
-    if (s) out.push({ name: s.name, main: false, grade: skillGrade(id) });
+    if (s) out.push({ name: displaySkillName(id, s.name), main: false, grade: skillGrade(id) });
   }
   return out;
 }
@@ -150,7 +151,7 @@ export function slotDetailHtml(slot: SlotState, i: number): string {
       <img class="pd-av" src="${avatarSrc(hero.id)}" alt="" onerror="this.style.display='none'" />
       <div class="pd-slot-main">
         <div class="pd-hero-line">
-          <span class="pd-hero-name">${hero.name}</span>
+          <span class="pd-hero-name">${displayHeroName(hero.name)}</span>
           <span class="pd-lv">Lv.${slot.level}</span>
           <span class="pd-red" title="红度 ${slot.redness}/5">${rednessStars(slot.redness)}</span>
           <span class="pd-troop">${troopText(slot, hero.troopType)}</span>
@@ -267,7 +268,7 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
   const countBox = modal.querySelector('.preset-count') as HTMLElement;
   const search = modal.querySelector('.preset-search') as HTMLInputElement;
 
-  const heroNameOf = (id: string): string => getHeroById(id)?.name ?? '';
+  const heroNameOf = (id: string): string => displayHeroName(getHeroById(id)?.name ?? '');
 
   /** 内置热门（固定层）；未注入 = 空 */
   const hots = (): TeamPreset[] => deps.getHotPresets?.() ?? [];

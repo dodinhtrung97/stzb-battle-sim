@@ -22,6 +22,7 @@ import { ensureUniqueUnitIds, runBattle } from '../src/engine/combat';
 import type { BattleEvent, BattleReport, General } from '../src/engine/types';
 import { SKILL_REGISTRY } from '../src/data/skills';
 import type { Side } from '../src/engine/types';
+import { displaySkillName } from './displayNames';
 
 export interface SimEnv {
   maxRounds: number;
@@ -290,7 +291,7 @@ export function collectRun(report: BattleReport, myIds: Set<string>): RunRaw {
           addMineDamage(ev.damage);
           addUnitRoundDamage(owner, ev.damage);
         } else acc.enemyDamage += ev.damage;
-        if (ev.skillId) skill(ev.skillId, name(owner), SKILL_REGISTRY[ev.skillId]?.name ?? ev.skillId).damage += ev.damage;
+        if (ev.skillId) skill(ev.skillId, name(owner), displaySkillName(ev.skillId)).damage += ev.damage;
         if (mine && ev.skillId) addMineSkillDamage(ev.skillId, ev.damage);
         break;
       }

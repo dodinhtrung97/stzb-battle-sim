@@ -17,6 +17,7 @@ import {
 import { avatarSrc, portraitSrc, getHeroById, heroIdOf, rednessStars, skillGrade, TROOP_CHAR, factionIconSrc, cardFrameSrc } from './heroes';
 import { RESULT_GLYPH } from './resultGlyph';
 import { currentSkin } from './skins';
+import { displayHeroName, displaySkillName } from './displayNames';
 
 /** 统计视图用的占位单位（只取 general / side，兵力与状态不参与汇总） */
 function unitsFromReport(report: BattleReport): UnitState[] {
@@ -216,7 +217,7 @@ function columnOrder(g: General): Array<{ label: string; skillId: string | null 
   );
   for (let i = 0; i < 2; i++) {
     const sid = extra[i] ?? null;
-    cols.push({ label: sid ? SKILL_REGISTRY[sid]?.name ?? '' : '—', skillId: sid });
+    cols.push({ label: sid ? displaySkillName(sid) : '—', skillId: sid });
   }
   return cols;
 }
@@ -303,7 +304,7 @@ function skillRowHtml(g: General, stats: UnitDetailedStats | undefined): string 
     }
     const s = stats?.skills.find((x) => x.skillId === c.skillId);
     return skillCellHtml(
-      SKILL_REGISTRY[c.skillId]?.name ?? c.label,
+      displaySkillName(c.skillId, c.label),
       s?.castCount ?? 0,
       s?.damage ?? 0,
       s?.healAmount ?? 0,
@@ -517,7 +518,7 @@ export function createStatsView(report: BattleReport): HTMLElement {
     </div>`;
   paintMain();
   // 点击战法格的杀伤数字 → 弹「通过该战法造成杀伤的武将」
-  bindSkillKillerPopups(root, (id) => getHeroById(id)?.name ?? byId.get(id)?.name ?? id);
+  bindSkillKillerPopups(root, (id) => displayHeroName(getHeroById(id)?.name ?? byId.get(id)?.name ?? id));
 
   root.querySelectorAll<HTMLButtonElement>('[data-stats]').forEach((btn) => {
     btn.addEventListener('click', () => {

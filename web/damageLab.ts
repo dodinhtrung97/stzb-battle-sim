@@ -22,6 +22,7 @@ import {
 import { cloneSlots } from './presetStore';
 import { slotDetailHtml } from './presetPanel';
 import { createBattleView, type BattleViewOpts } from './battleView';
+import { displayHeroName, displaySkillName } from './displayNames';
 import { createBattleSummary, createStatsView, type SummaryOpts } from './battleSummary';
 import { SKILL_REGISTRY } from '../src/data/skills';
 
@@ -646,8 +647,8 @@ function renderDamageAnalysis(container: HTMLElement): void {
     card.innerHTML = `
       <div class="sc-head">
         <img class="sc-avatar" src="${avatarSrc(heroIdOf(g))}" alt="" onerror="this.style.display='none'" />
-        <span>${g.name}</span><span class="sc-pos">${g.position ?? '前锋'} · Lv${g.level ?? 40}</span>
-        <span class="sc-main-skill">${mainId ? (SKILL_REGISTRY[mainId]?.name ?? '') : '无主战法'}</span>
+        <span>${displayHeroName(g.name)}</span><span class="sc-pos">${g.position ?? '前锋'} · Lv${g.level ?? 40}</span>
+        <span class="sc-main-skill">${mainId ? displaySkillName(mainId) : '无主战法'}</span>
       </div>
       <div class="sc-body">
         <div class="sc-pie">${pieSvg(parts)}</div>
@@ -684,7 +685,7 @@ function renderDamageAnalysis(container: HTMLElement): void {
         d += dealtDamage(r, g.id);
         t += takenDamage(r, g.id);
       }
-      return `<tr><td>${g.position} ${g.name}</td><td>${fmt(d / n)}</td><td>${fmt(t / n)}</td></tr>`;
+      return `<tr><td>${g.position} ${displayHeroName(g.name)}</td><td>${fmt(d / n)}</td><td>${fmt(t / n)}</td></tr>`;
     })
     .join('');
   const enemySummary = dummyTeam
