@@ -16,6 +16,7 @@ import type { BattleReport } from '../src/engine/types';
 import { freePointBudget, getHeroById, heroIdOf } from './heroes';
 import { SKILL_REGISTRY } from '../src/data/skills';
 import { displayHeroName, displaySkillName } from './displayNames';
+import { t } from './i18n';
 import {
   buildGeneralForSlot,
   deputyBudget,
@@ -831,23 +832,23 @@ export function initApp(root?: HTMLElement): void {
     <img class="rate-logo" src="${asset('/rate-logo.png')}" alt="率" title="率土之滨" />
     <div class="pool-search" id="pool-search-slot"></div>
     <label class="season-pick" title="赛季模式：常规赛季＝引擎现状；北伐副本＝开启副将机制（主将四维 = 主将 70% + 副将 30%，副将主战法占主将第二战法格）">
-      <span class="season-label">赛季</span>
+      <span class="season-label">${t('赛季')}</span>
       <select id="season-mode" aria-label="赛季模式">
-        <option value="classic">常规赛季</option>
-        <option value="beifa">北伐副本</option>
+        <option value="classic">${t('常规赛季')}</option>
+        <option value="beifa">${t('北伐副本')}</option>
       </select>
     </label>
     <nav class="app-nav" aria-label="功能">
-      <button type="button" class="nav-link" data-nav="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17H6z"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3"/></svg>战报</button>
-      <button type="button" class="nav-link" data-nav="presets" title="预设：热门队伍一键上场，也能保存、搜索自己的预设"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10v17l-5-3.6-5 3.6z"/></svg>预设</button>
-      <button type="button" class="nav-link" data-nav="skills"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L6 13.5h4.5L10.5 21 18 10.5h-4.5z"/></svg>战法</button>
-      <button type="button" class="nav-link" data-nav="advisor" title="AI配将：和配将台同一页，来回切换不会中断"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>AI配将</button>
+      <button type="button" class="nav-link" data-nav="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17H6z"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3"/></svg>${t('战报')}</button>
+      <button type="button" class="nav-link" data-nav="presets" title="预设：热门队伍一键上场，也能保存、搜索自己的预设"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10v17l-5-3.6-5 3.6z"/></svg>${t('预设')}</button>
+      <button type="button" class="nav-link" data-nav="skills"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L6 13.5h4.5L10.5 21 18 10.5h-4.5z"/></svg>${t('战法')}</button>
+      <button type="button" class="nav-link" data-nav="advisor" title="AI配将：和配将台同一页，来回切换不会中断"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>${t('AI配将')}</button>
       <div class="nav-more">
-        <button type="button" class="nav-link nav-more-btn" aria-expanded="false" aria-haspopup="true" title="更多：伤害测试 / 教程 / 公告"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>更多</button>
+        <button type="button" class="nav-link nav-more-btn" aria-expanded="false" aria-haspopup="true" title="更多：伤害测试 / 教程 / 公告"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>${t('更多')}</button>
         <div class="nav-more-menu">
-          <button type="button" class="nav-link" data-nav="lab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>伤害测试</button>
-          <button type="button" class="nav-link" data-nav="tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c2.5-1.4 5-1.4 8 0 3-1.4 5.5-1.4 8 0v13.2c-2.5-1.4-5-1.4-8 0-3-1.4-5.5-1.4-8 0z"/><path d="M12 5.5v13.2"/></svg>教程</button>
-          <button type="button" class="nav-link" data-nav="notice" title="更新公告：每个版本的更新改动都在这里"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9a5.5 5.5 0 0111 0c0 5 2 6 2 6h-15s2-1 2-6z"/><path d="M10 18.5a2 2 0 004 0"/></svg>公告</button>
+          <button type="button" class="nav-link" data-nav="lab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>${t('伤害测试')}</button>
+          <button type="button" class="nav-link" data-nav="tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c2.5-1.4 5-1.4 8 0 3-1.4 5.5-1.4 8 0v13.2c-2.5-1.4-5-1.4-8 0-3-1.4-5.5-1.4-8 0z"/><path d="M12 5.5v13.2"/></svg>${t('教程')}</button>
+          <button type="button" class="nav-link" data-nav="notice" title="更新公告：每个版本的更新改动都在这里"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9a5.5 5.5 0 0111 0c0 5 2 6 2 6h-15s2-1 2-6z"/><path d="M10 18.5a2 2 0 004 0"/></svg>${t('公告')}</button>
         </div>
       </div>
     </nav>
@@ -874,15 +875,15 @@ export function initApp(root?: HTMLElement): void {
   controlBar = document.createElement('footer');
   controlBar.className = 'control-bar';
   controlBar.innerHTML = `
-    <label class="bar-seed" title="随机种子由系统自动生成，每次点击「开始模拟」都会更换">随机种子 <span class="fixed" id="seed-info">自动</span></label>
-    <label class="bar-rounds" title="最大回合固定为 8，不可调整">最大回合 <span class="fixed">8（固定）</span></label>
-    <label>我方士气 <input type="number" id="morale-red" value="${redMorale}" min="80" max="140" title="影响战法发动率：120 → 系数 1.12" /></label>
-    <label>敌方士气 <input type="number" id="morale-blue" value="${blueMorale}" min="80" max="140" title="影响战法发动率：120 → 系数 1.12" /></label>
-    <button type="button" class="foot-link" id="disclaimer-btn" title="声明：本项目为非官方作品，《率土之滨》的名称 / 立绘 / 战法文案 / 数值版权归网易所有，本项目不做任何商业使用">声明</button>
+    <label class="bar-seed" title="随机种子由系统自动生成，每次点击「开始模拟」都会更换">${t('随机种子')} <span class="fixed" id="seed-info">${t('自动')}</span></label>
+    <label class="bar-rounds" title="最大回合固定为 8，不可调整">${t('最大回合')} <span class="fixed">${t('8（固定）')}</span></label>
+    <label>${t('我方士气')} <input type="number" id="morale-red" value="${redMorale}" min="80" max="140" title="影响战法发动率：120 → 系数 1.12" /></label>
+    <label>${t('敌方士气')} <input type="number" id="morale-blue" value="${blueMorale}" min="80" max="140" title="影响战法发动率：120 → 系数 1.12" /></label>
+    <button type="button" class="foot-link" id="disclaimer-btn" title="声明：本项目为非官方作品，《率土之滨》的名称 / 立绘 / 战法文案 / 数值版权归网易所有，本项目不做任何商业使用">${t('声明')}</button>
     <button type="button" class="build-tag" id="build-tag" title="主站版本（与公告同源）：点这里看更新公告。安卓打包号 versionName 见 android/app/build.gradle，两者不是同一个号">${BUILD_TAG}</button>
     <span class="spacer"></span>
-    <button id="deduce" class="btn ghost deduce" title="用战演录播片逐镜推演这一局：左右立绘对垒、中间演招、头像上浮恢复与状态">推演模拟</button>
-    <button id="start" class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16"/><path d="M6 5c3.5-1.2 7 .8 11 0v7c-4 .8-7.5-1.2-11 0"/></svg>开始模拟</button>
+    <button id="deduce" class="btn ghost deduce" title="用战演录播片逐镜推演这一局：左右立绘对垒、中间演招、头像上浮恢复与状态">${t('推演模拟')}</button>
+    <button id="start" class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16"/><path d="M6 5c3.5-1.2 7 .8 11 0v7c-4 .8-7.5-1.2-11 0"/></svg>${t('开始模拟')}</button>
   `;
   app.appendChild(controlBar);
 
@@ -999,7 +1000,7 @@ function enterLab(): void {
   labVisible = true;
   // 顶栏导航在实验室态变成「返回配将」（用户 2026-09-19：实验室内那行返回按钮已删，返回入口收到顶栏）
   const nav = app.querySelector<HTMLButtonElement>('[data-nav="lab"]');
-  if (nav) nav.textContent = '返回配将';
+  if (nav) nav.textContent = t('返回配将');
 }
 
 /**
@@ -1058,7 +1059,7 @@ function exitLab(): void {
   if (battleWasVisible) battleRoot.style.display = '';
   labVisible = false;
   const nav = app.querySelector<HTMLButtonElement>('[data-nav="lab"]');
-  if (nav) nav.textContent = '伤害测试';
+  if (nav) nav.textContent = t('伤害测试');
   // 实验室的武将池把顶栏 .toolbar（搜索框 + 筛选）搬进了 #pool-search-slot，这里重渲染配将区，
   // 让主站的 toolbar 搬回顶栏 —— 否则回首页后顶栏搜索框还连着实验室那个已隐藏的池子
   refresh();

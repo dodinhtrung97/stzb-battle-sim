@@ -11,6 +11,8 @@ import pinyinJson from './data/pinyin.json';
 import { SKILL_REGISTRY } from '../src/data/skills';
 import { officialSkillDesc, skillDescVi, skillVi } from '../src/localization';
 import { displayHeroName, displayMainSkillPrefix, displaySkillName } from './displayNames';
+import { t, tf, t as tUi } from './i18n';
+// tUi：`hdTreasureSlotHtml` 内有局部变量 `t`（宝物对象），那里的文案一律用 tUi 查表
 import { BAIJIA_SKILL_META } from '../src/data/baijia';
 import { mechanismNamesOf } from '../src/data/mechanisms';
 import { TREASURES, TREASURES_BY_ID, AFFIXES } from '../src/data/treasures';
@@ -270,18 +272,18 @@ let heroFilterOpen = false;
 
 function heroFilterHtml(): string {
   const tag = (dim: 'faction' | 'type', v: string) =>
-    `<span class="filter-tag" data-dim="${dim}" data-v="${v}">${v}</span>`;
+    `<span class="filter-tag" data-dim="${dim}" data-v="${v}">${t(v)}</span>`;
   return `
     <div class="hero-filter${heroFilterOpen ? ' is-open' : ''}">
       <button class="hf-peek" type="button" aria-expanded="${heroFilterOpen ? 'true' : 'false'}">
-        <span class="hf-peek-text"></span><span class="hf-peek-btn">筛选 ▾</span>
+        <span class="hf-peek-text"></span><span class="hf-peek-btn">${t('筛选')} ▾</span>
       </button>
       <div class="hf-body">
-        <span class="hf-label">势力</span>
+        <span class="hf-label">${t('势力')}</span>
         ${FACTION_TAGS.map((t) => tag('faction', t)).join('')}
-        <span class="hf-label">兵种</span>
+        <span class="hf-label">${t('兵种')}</span>
         ${TYPE_TAGS.map((t) => tag('type', t)).join('')}
-        <button class="btn ghost hf-reset" type="button">重置</button>
+        <button class="btn ghost hf-reset" type="button">${t('重置')}</button>
       </div>
     </div>`;
 }
@@ -309,13 +311,13 @@ function skillFilterHtml(): string {
   return `
     <div class="skill-filter">
       <div class="filter-row" data-dim="grade">
-        <span class="hf-label">品级</span>
-        ${chip('grade', '', '全部', true)}
+        <span class="hf-label">${t('品级')}</span>
+        ${chip('grade', '', t('全部'), true)}
         ${SKILL_GRADE_TAGS.map(([v, label]) => chip('grade', v, label, false)).join('')}
       </div>
       <div class="filter-row" data-dim="type">
-        <span class="hf-label">类别</span>
-        ${chip('type', '', '全部', true)}
+        <span class="hf-label">${t('类别')}</span>
+        ${chip('type', '', t('全部'), true)}
         ${SKILL_TYPE_TAGS.map(([id, name]) => chip('type', id, name, false)).join('')}
       </div>
     </div>`;
@@ -356,8 +358,8 @@ function bindHeroFilter(host: HTMLElement, sel: HeroFilter, redraw: () => void, 
   const peekText = host.querySelector('.hf-peek-text') as HTMLElement | null;
   const refreshPeek = (): void => {
     if (!peekText) return;
-    const fmt = (set: Set<string>): string => (set.size === 0 ? '全部' : [...set].join('/'));
-    peekText.textContent = `势力 ${fmt(sel.faction)} · 兵种 ${fmt(sel.type)}`;
+    const fmt = (set: Set<string>): string => (set.size === 0 ? t('全部') : [...set].map((v) => t(v)).join('/'));
+    peekText.textContent = `${t('势力')} ${fmt(sel.faction)} · ${t('兵种')} ${fmt(sel.type)}`;
   };
   refreshPeek();
   const peek = host.querySelector('.hf-peek') as HTMLElement | null;
@@ -542,13 +544,13 @@ function renderTeamPanel(
   const head = document.createElement('div');
   head.className = 'team-head';
   const hd = document.createElement('h2');
-  hd.textContent = title;
+  hd.textContent = t(title);
   const actions = document.createElement('div');
   actions.className = 'team-head-actions';
   const bonus = document.createElement('button');
   bonus.className = 'btn ghost team-bonus';
   bonus.type = 'button';
-  bonus.textContent = '部队加成';
+  bonus.textContent = t('部队加成');
   bonus.onclick = (e) => {
     e.stopPropagation();
     openTroopBonusPanel(title, slots, h.season ?? 'classic');
@@ -556,13 +558,13 @@ function renderTeamPanel(
   const clear = document.createElement('button');
   clear.className = 'btn ghost team-clear';
   clear.type = 'button';
-  clear.textContent = '清空本队';
+  clear.textContent = t('清空本队');
   clear.onclick = () => h.onClearTeam(team);
   if (h.onSavePreset) {
     const savePreset = document.createElement('button');
     savePreset.className = 'btn ghost team-save-preset';
     savePreset.type = 'button';
-    savePreset.textContent = '保存预设';
+    savePreset.textContent = t('保存预设');
     savePreset.title = '把本队三将（战法/兵种/宝物/加点）存为阵容预设，下次可一键上场';
     savePreset.onclick = () => h.onSavePreset?.(team);
     actions.append(bonus, savePreset, clear);
@@ -827,7 +829,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
   const skillBox = div.querySelector('.hero-skills')!;
   const slotted = slottedSkills(slot, season);
   if (slotted.length === 0) {
-    skillBox.innerHTML = `<span class="tip">无战法（主战法未实现）</span>`;
+    skillBox.innerHTML = `<span class="tip">${t('无战法')}（${t('主战法未实现')}）</span>`;
   } else {
     for (const x of slotted) {
       const s = SKILL_REGISTRY[x.id];
@@ -1036,7 +1038,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
   const modal = document.createElement('div');
   modal.className = 'modal page-modal hero-detail-modal';
   modal.innerHTML = `
-    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(heroId)}" alt="" onerror="this.style.display='none'" />武将详情 · ${displayHeroName(hero.name)}</h3><div class="hd-tabs-slot"></div><span class="m-close">×</span></div>
+    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(heroId)}" alt="" onerror="this.style.display='none'" />${t('武将详情')} · ${displayHeroName(hero.name)}</h3><div class="hd-tabs-slot"></div><span class="m-close">×</span></div>
     <div class="m-body hd-body"></div>
     <div class="m-foot hd-foot"></div>
   `;
@@ -1093,8 +1095,8 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
 
     const mainSkill = hero.mainSkillId && SKILL_REGISTRY[hero.mainSkillId] ? hero.mainSkillId : null;
     const mainSkillEl = mainSkill
-      ? skillSlotHtml(mainSkill, true, `${displaySkillName(mainSkill)}（主战法）`)
-      : `<div class="skill-slot-row main disabled"><span class="tip">主战法未实现</span></div>`;
+      ? skillSlotHtml(mainSkill, true, `${displaySkillName(mainSkill)}（${t('主战法')}）`)
+      : `<div class="skill-slot-row main disabled"><span class="tip">${t('主战法未实现')}</span></div>`;
 
     const season = h.season ?? 'classic';
     const deputy = season === 'beifa' ? slot.deputy : undefined;
@@ -1127,7 +1129,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
         return `
           <div class="skill-slot-row add ${editable && canAdd ? '' : 'disabled'}" data-slot="${i}" title="${editable ? '点击装配战法' : '放入阵容后可装配'}">
             <img class="sslot-add" src="${asset('/skills/slot-add.png')}" alt="" />
-            <span class="sslot-empty-tip">可学习</span>
+            <span class="sslot-empty-tip">${t('可学习')}</span>
           </div>`;
       }
       const sk = SKILL_REGISTRY[sid];
@@ -1143,25 +1145,25 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
 
     return `
       <div class="hd-meta-row">
-        <span class="hd-meta"><i>兵种</i>${TYPE_NAME[hero.troopType] ?? TYPE_CHAR[hero.troopType] ?? '?'}</span>
-        <span class="hd-meta"><i>攻击距离</i>${hero.attackRange}</span>
+        <span class="hd-meta"><i>${t('兵种')}</i>${TYPE_NAME[hero.troopType] ?? TYPE_CHAR[hero.troopType] ?? '?'}</span>
+        <span class="hd-meta"><i>${t('攻击距离')}</i>${hero.attackRange}</span>
       </div>
       <div class="hd-level-row" title="等级 40~50，属性随成长率更新；携带兵力 = 等级×100 + 5000 + 红度×200">
-        <span class="lbl">等级</span>
+        <span class="lbl">${t('等级')}</span>
         <input type="number" min="40" max="50" value="${slot.level}" data-level="1" ${editable ? '' : 'disabled'}>
-        <span class="hd-troops">携带兵力 <b>${troops}</b><i class="tip">${slot.level}×100+5000+${r}×200</i></span>
+        <span class="hd-troops">${t('携带兵力')} <b>${troops}</b><i class="tip">${slot.level}×100+5000+${r}×200</i></span>
         ${hdChenshouSlotHtml()}
       </div>
       <div class="hd-redness">
-        <span class="lbl">红度</span>
+        <span class="lbl">${t('红度')}</span>
         <span class="redness-pick" title="点击设置红度（每红 +10 自由属性点 +200 携带兵力，满红 +50 点 +1000 兵）">
           ${[1, 2, 3, 4, 5].map((i) => `<i class="rstars ${i <= r ? 'on' : ''}" data-r="${i}">★</i>`).join('')}
         </span>
-        <span class="hd-budget">自由属性剩余 <b>${remain}</b> / ${budget} 点${r > 0 ? ` <i class="red-extra">（含红度 +${r * 10}）</i>` : ''}</span>
+        <span class="hd-budget">${t('自由属性剩余')} <b>${remain}</b> / ${budget} ${t('点')}${r > 0 ? ` <i class="red-extra">${tf('（含红度 +{0}）', r * 10)}</i>` : ''}</span>
       </div>
       <div class="hd-stats">${statRows}</div>
       <div class="hd-skills">
-        <div class="skills-title">战法${deputy ? '<span class="hd-deputy-tag">北伐副本 · 副将主战法占第二格</span>' : ''}</div>
+        <div class="skills-title">${t('战法')}${deputy ? '<span class="hd-deputy-tag">北伐副本 · 副将主战法占第二格</span>' : ''}</div>
         <div class="skills-row">${mainSkillEl}${equips}${hdTreasureSlotHtml()}</div>
         ${season === 'beifa' && editable
           ? `<div class="hd-deputy-row">
@@ -1220,7 +1222,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     if (!cur) {
       // 外层 wrapper 高度由 flex 决定（不参与内容撑高），卡绝对定位填满 → 卡底边自动与右栏战法栏齐平
       return `<div class="hd-treasure-wrap is-empty"><div class="hd-treasure empty" ${editable ? 'data-treasure-open="1"' : ''} title="${editable ? '点击选择宝物' : '放入阵容后可佩戴宝物'}">
-        <span class="ts-plus">＋</span><span class="ts-tip">选择宝物</span><span class="ts-sub">未佩戴</span>
+        <span class="ts-plus">＋</span><span class="ts-tip">${tUi('选择宝物')}</span><span class="ts-sub">${tUi('未佩戴')}</span>
       </div></div>`;
     }
     const t = TREASURES_BY_ID[cur.treasureId];
@@ -1231,7 +1233,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     const affixLine =
       affix && cur.affix
         ? `<span class="ts-affix ${tier}">${affix.name}<b>${cur.affix.value}${affix.unit === 'percent' ? '%' : ''}</b></span>`
-        : `<span class="ts-affix none">未锻造</span>`;
+        : `<span class="ts-affix none">${tUi('未锻造')}</span>`;
     const tip = `${t.name}（${t.type}）· ${cur.level ?? 10} 级\n【自带特效】\n${effText}${
       affix && cur.affix
         ? `\n【锻造词条】${affix.name} ${cur.affix.value}${affix.unit === 'percent' ? '%' : ''}（区间 ${affix.min}~${affix.max}）`
@@ -1242,7 +1244,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     return `<div class="hd-treasure-wrap"><div class="hd-treasure filled" ${editable ? 'data-treasure-open="1"' : ''} title="${tip}">
       <img class="ts-img" src="${asset(t.image)}" alt="${t.name}" onerror="this.style.display='none'" />
       <div class="ts-info">
-        <span class="ts-rarity">稀世<i>${cur.level ?? 10} 级</i></span>
+        <span class="ts-rarity">${tUi('稀世')}<i>${cur.level ?? 10} ${tUi('级')}</i></span>
         ${affixLine}
         <span class="ts-name">${t.name}</span>
       </div>
@@ -1276,7 +1278,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
   /** 板块切换条（详情 / 配点 / 兵种 / 外观 / 方案） */
   const hdTabsHtml = (): string => {
     const tabs: Array<['detail' | 'points' | 'troop' | 'skin' | 'plans', string]> = [
-      ['detail', '详情'], ['points', '配点'], ['troop', '兵种'], ['skin', '外观'], ['plans', '方案'],
+      ['detail', t('详情')], ['points', t('配点')], ['troop', t('兵种')], ['skin', t('外观')], ['plans', t('方案')],
     ];
     return `<nav class="hd-tabs" aria-label="武将详情板块">${tabs
       .map(([id, label]) => `<button type="button" class="hd-tab${id === activeTab ? ' on' : ''}" data-tab="${id}">${label}</button>`)
@@ -1304,7 +1306,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     // 只有「默认」一个、且默认也没有动态段时才是真空态；默认自带动态的武将仍要进来能看到
     if (list.length <= 1 && !list[0].loop) {
       return `<div class="hd-skin"><div class="hd-skin-empty">
-        该武将暂无额外外观<br /><span>客户端只给部分武将配了动态画像</span>
+        ${t('该武将暂无额外外观')}<br /><span>${t('客户端只给部分武将配了动态画像')}</span>
       </div></div>`;
     }
     const cards = list
@@ -1321,11 +1323,11 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
       })
       .join('');
     return `<div class="hd-skin">
-      <div class="hd-skin-title">武将外观<span class="hs-hint">切换后配将页大图与战报页同步</span></div>
+      <div class="hd-skin-title">${t('武将外观')}<span class="hs-hint">${t('切换后配将页大图与战报页同步')}</span></div>
       <div class="hd-skin-list" role="listbox" aria-label="武将外观">${cards}</div>
-      <div class="hd-skin-note">当前：${cur.name}${cur.loop ? '（左侧为动态画像）' : ''}${
+      <div class="hd-skin-note">${t('当前')}：${cur.name}${cur.loop ? t('（左侧为动态画像）') : ''}${
         cur.cg
-          ? ` <button type="button" class="hd-skin-cg" data-skin-cg="${cur.cg}" data-skin-cg-name="${cur.name}">观看 CG</button>`
+          ? ` <button type="button" class="hd-skin-cg" data-skin-cg="${cur.cg}" data-skin-cg-name="${cur.name}">${t('观看 CG')}</button>`
           : ''
       }</div>
     </div>`;
@@ -1373,7 +1375,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
             <span class="pt-actions">
               <button type="button" class="pt-btn" data-dec="${k}" ${dis(cur > 0)}>−</button>
               <button type="button" class="pt-btn" data-inc="${k}" ${dis(remain > 0)}>＋</button>
-              <button type="button" class="pt-btn pt-max" data-max="${k}" ${dis(remain > 0)}>最大</button>
+              <button type="button" class="pt-btn pt-max" data-max="${k}" ${dis(remain > 0)}>${t('最大')}</button>
             </span>
           </div>
         </div>`;
@@ -1382,9 +1384,9 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     return `
       <div class="pt-wrap">
         <div class="pt-bar">
-          <span class="pt-title">自由属性分配</span>
-          <span class="pt-remain">剩余 <b>${remain}</b> / ${budget} 点${editable ? '' : ' <i class="tip">（放入阵容后可分配）</i>'}</span>
-          <button type="button" class="btn beige pt-reset" ${dis(used > 0)}>重置</button>
+          <span class="pt-title">${t('自由属性分配')}</span>
+          <span class="pt-remain">${t('剩余')} <b>${remain}</b> / ${budget} ${t('点')}${editable ? '' : ` <i class="tip">${t('（放入阵容后可分配）')}</i>`}</span>
+          <button type="button" class="btn beige pt-reset" ${dis(used > 0)}>${t('重置')}</button>
         </div>
         <div class="pt-list">${rows}</div>
       </div>`;
@@ -1399,8 +1401,8 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     if (options.length === 0) {
       return `
         <div class="hd-troop">
-          <div class="hd-troop-title">兵种转换</div>
-          <div class="ph-tip">该武将暂无二级兵种转换数据（官方武将表未收录）</div>
+          <div class="hd-troop-title">${t('兵种转换')}</div>
+          <div class="ph-tip">${t('该武将暂无二级兵种转换数据（官方武将表未收录）')}</div>
         </div>`;
     }
     const cur = slot.secondaryTroop;
@@ -1410,7 +1412,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
         const selected = t === cur;
         const exclusive = def.exclusiveTrait.length
           ? def.exclusiveTrait.map((s) => `<li>${s}</li>`).join('')
-          : '<li class="pending">专属特性待补（占位）</li>';
+          : `<li class="pending">${tUi('专属特性待补（占位）')}</li>`;
         return `
         <div class="troop-card ${selected ? 'selected' : ''}" data-troop="${t}" title="${selected ? '当前兵种' : '点击转换为' + t}">
           <div class="tc-head">
@@ -1430,12 +1432,12 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
       const picked = learned[i];
       const chosen = picked
         ? `<button class="trait-chip picked" data-slot="${i}" title="点击更换/清空">${picked}<i class="chip-x">×</i></button>`
-        : `<button class="trait-chip empty" data-slot="${i}">+ 选择特性</button>`;
+        : `<button class="trait-chip empty" data-slot="${i}">+ ${t('选择特性')}</button>`;
       return `<div class="trait-slot"><span class="ts-label">特性 ${i + 1}</span>${chosen}</div>`;
     }).join('');
 
     const poolHtml = !cur
-      ? '<div class="ph-tip">先选择二级兵种，再学习通用特性</div>'
+      ? `<div class="ph-tip">${t('先选择二级兵种，再学习通用特性')}</div>`
       : `<div class="trait-pool">${pool
           .map((t) => {
             const used = learned.includes(t);
@@ -1445,12 +1447,12 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
 
     return `
       <div class="hd-troop">
-        <div class="hd-troop-title">兵种转换<span class="ht-hint">基础兵种 · ${TYPE_NAME[hero.troopType] ?? ''}${cur ? ` → <b>${cur}</b>` : ''}</span></div>
+        <div class="hd-troop-title">${t('兵种转换')}<span class="ht-hint">${t('基础兵种')} · ${TYPE_NAME[hero.troopType] ?? ''}${cur ? ` → <b>${cur}</b>` : ''}</span></div>
         <div class="troop-cards">${cards}</div>
-        <div class="hd-troop-title">通用特性<span class="ht-hint">每个高级兵种 ${TRAIT_SLOTS_MAX} 栏，选自本兵系特性池</span></div>
+        <div class="hd-troop-title">${t('通用特性')}<span class="ht-hint">${tf('每个高级兵种 {0} 栏，选自本兵系特性池', TRAIT_SLOTS_MAX)}</span></div>
         <div class="trait-slots">${traitSlots}</div>
         ${poolHtml}
-        ${cur ? `<div class="ht-reset"><button class="troop-reset" data-reset="1">转回基础兵种（${TYPE_NAME[hero.troopType] ?? ''}）</button></div>` : ''}
+        ${cur ? `<div class="ht-reset"><button class="troop-reset" data-reset="1">${tf('转回基础兵种（{0}）', TYPE_NAME[hero.troopType] ?? '')}</button></div>` : ''}
       </div>`;
   };
 
@@ -1472,21 +1474,21 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
           </div>
           <div class="hp-sum">${describeLoadout(p.loadout)}</div>
           <div class="hp-acts">
-            <button type="button" class="btn primary hp-apply" data-plan-apply="${p.id}"${canApply ? '' : ' disabled'} title="${canApply ? '把这份配置套到当前武将' : '放进阵容后可套用'}">套用</button>
-            <button type="button" class="btn beige hp-del" data-plan-del="${p.id}" title="删除这套方案">删除</button>
+            <button type="button" class="btn primary hp-apply" data-plan-apply="${p.id}"${canApply ? '' : ' disabled'} title="${canApply ? '把这份配置套到当前武将' : '放进阵容后可套用'}">${t('套用')}</button>
+            <button type="button" class="btn beige hp-del" data-plan-del="${p.id}" title="删除这套方案">${t('删除')}</button>
           </div>
         </div>`,
           )
           .join('')
-      : `<div class="hd-plan-empty">还没有保存的方案<span>把战法 / 加点 / 宝物 / 红度调成想要的样子，点右上「保存当前配置」；之后在任意队伍里一键套用。</span></div>`;
+      : `<div class="hd-plan-empty">${t('还没有保存的方案')}<span>${t('把战法 / 加点 / 宝物 / 红度调成想要的样子，点右上「保存当前配置」；之后在任意队伍里一键套用。')}</span></div>`;
     return `
       <div class="hd-plans">
         <div class="hp-bar">
-          <span class="hp-title">配置方案<span class="hp-hint">套用只换配置，不动武将</span></span>
+          <span class="hp-title">${t('配置方案')}<span class="hp-hint">${t('套用只换配置，不动武将')}</span></span>
           <span class="hp-count">${plans.length} / ${PLAN_MAX}</span>
-          ${editable ? '<button type="button" class="btn hp-save" data-plan-save="1">保存当前配置</button>' : ''}
+          ${editable ? `<button type="button" class="btn hp-save" data-plan-save="1">${t('保存当前配置')}</button>` : ''}
         </div>
-        ${editable ? `<div class="hp-cur">当前：${describeLoadout(loadoutOf(slot))}</div>` : '<div class="hp-cur tip">从武将池查看：放进阵容后可保存 / 套用方案</div>'}
+        ${editable ? `<div class="hp-cur">${t('当前')}：${describeLoadout(loadoutOf(slot))}</div>` : `<div class="hp-cur tip">${t('从武将池查看：放进阵容后可保存 / 套用方案')}</div>`}
         <div class="hp-list">${rows}</div>
       </div>`;
   };

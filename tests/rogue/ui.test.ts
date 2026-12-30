@@ -6,6 +6,7 @@ import { createPool } from '../../src/rogue/pool';
 import { createRun } from '../../src/rogue/run';
 import { memoryStorage, saveRun } from '../../src/rogue/save';
 import { mountRogue } from '../../web/rogue/app';
+import { t } from '../../web/i18n';
 import { equippableRows, initialSkillIds, shopRows } from '../../web/rogue/catalogue';
 import { fitsSoldier, soldierTypeOf } from '../../web/rogue/soldierFit';
 
@@ -245,10 +246,11 @@ describe('肉鸽界面', () => {
     expect(slot.textContent).toContain('未佩戴宝物');
     slot.click();
     const modal = document.querySelector('.hero-detail-modal');
-    expect(modal?.textContent).toContain('配点');
-    expect(modal?.textContent).toContain('兵种');
-    expect(modal?.textContent).toContain('战法');
-    expect(modal?.textContent).toContain('选择宝物');
+    // 界面文案已越南语优先（中文兜底）：断言按 t() 取当前显示文字，不硬编码语种
+    expect(modal?.textContent).toContain(t('配点'));
+    expect(modal?.textContent).toContain(t('兵种'));
+    expect(modal?.textContent).toContain(t('战法'));
+    expect(modal?.textContent).toContain(t('选择宝物'));
     (modal?.querySelector('.m-close') as HTMLElement).click();
   });
 });

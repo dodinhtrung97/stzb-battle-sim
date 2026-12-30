@@ -26,6 +26,7 @@ import {
   savePlan,
 } from '../web/heroLoadout';
 import { HEROES, freePointBudget } from '../web/heroes';
+import { t } from '../web/i18n';
 import { emptySlot, openHeroDetail, type EditorHandlers, type EditorState, type SlotState } from '../web/teamEditor';
 
 const HERO = HEROES.find((h) => (HERO_SECONDARY_TROOPS[h.id]?.length ?? 0) > 0)!;
@@ -222,11 +223,11 @@ describe('详情页「方案」页签（集成）', () => {
     state.red[0] = slotWith({ extraSkillIds: [SKILLS[0], SKILLS[1]], redness: 5 });
     const applied: Array<{ team: string; idx: number; loadout: unknown }> = [];
     openHeroDetail(HERO_ID, { placed: { team: 'red', idx: 0, slot: state.red[0] }, handlers: makeHandlers(state, applied) });
-    expect(document.querySelector('.hd-tab[data-tab="plans"]')?.textContent).toBe('方案');
+    expect(document.querySelector('.hd-tab[data-tab="plans"]')?.textContent).toBe(t('方案'));
 
     const panel = openPlansTab();
     expect(panel.querySelector('.hd-plan-empty')).toBeTruthy();
-    expect(panel.textContent).toContain('还没有保存的方案');
+    expect(panel.textContent).toContain(t('还没有保存的方案'));
     expect(panel.textContent).toContain('0 / 6');
 
     (document.querySelector('[data-plan-save]') as HTMLElement).click();
