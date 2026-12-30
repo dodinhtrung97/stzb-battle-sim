@@ -3363,6 +3363,10 @@ main {
 }
 .sd-desc-title { font-size: 11.5px; color: var(--gold); letter-spacing: 2px; margin-bottom: 4px; }
 .sd-desc-title.lv1 { margin-top: 10px; }
+/* 译文来源标签：官方（绿）/ AI 暂定（红） */
+.vi-desc-tag { display: inline-block; margin-left: 8px; padding: 1px 7px; border: 1px solid; border-radius: 3px; font-size: 10px; letter-spacing: 0.5px; vertical-align: 1px; }
+.vi-desc-tag.official { color: #7fd18b; border-color: #3f8f4f; background: rgba(63, 143, 79, 0.16); }
+.vi-desc-tag.ai { color: #ff7a7a; border-color: #b03a3a; background: rgba(176, 58, 58, 0.18); }
 .sd-desc p { font-size: 13px; color: var(--text); line-height: 1.9; }
 /* 机制标签（数据层登记的效果机制名，来自 src/data/mechanisms） */
 .sd-mech { display: flex; flex-wrap: wrap; gap: 5px; }

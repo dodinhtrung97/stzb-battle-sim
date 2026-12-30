@@ -2077,7 +2077,7 @@ export function openSkillDetail(skillId: string): void {
         </div>
       </div>
       <div class="sd-desc">
-        <div class="sd-desc-title">${t('满级效果')} <span class="vi-desc-status">${descOfficial ? 'Bản dịch chính thức' : 'Bản dịch tạm'}</span></div>
+        <div class="sd-desc-title">${t('满级效果')} <span class="vi-desc-tag ${descOfficial ? 'official' : 'ai'}">${descOfficial ? 'Bản dịch chính thức' : 'Bản dịch AI'}</span></div>
         <p>${descVi?.desc ?? info?.desc ?? t('（暂无官方描述）')}</p>
         ${info?.desc1 && info.desc1 !== info.desc ? `<div class="sd-desc-title lv1">${t('1级效果')}</div><p>${descVi?.desc1 ?? info.desc1}</p>` : ''}
         ${mechTags}
