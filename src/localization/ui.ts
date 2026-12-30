@@ -203,7 +203,7 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   再打一场: "Đánh thêm một trận",
 
   // 设置弹窗（第九批 · 直译，暂定）
-  "① 模型接入": "① Kết nối mô hình",
+  "① 模型接入": "① Liên kết model",
   "接口地址": "Địa chỉ API",
   "模型": "Model",
   "密钥": "Secret",

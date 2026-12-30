@@ -41,6 +41,7 @@ export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
   貂蝉: 'Điêu Thuyền',
   张辽: 'Trương Liêu',
   荀彧: 'Tuân Úc',
+  陈到: 'Trần Đáo',
   司马懿: 'Tư Mã Ý',
   司马徽: 'Tư Mã Huy',
   杜预: 'Đỗ Dự',
