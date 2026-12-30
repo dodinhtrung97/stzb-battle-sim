@@ -1,6 +1,33 @@
 /** Vietnamese general names confirmed by the user. Chinese source names remain the lookup keys. */
 export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
+  袁绍: 'Viên Thiệu', // user-confirmed (operator's name); not from a client screenshot
+  黄月英: 'Hoàng Nguyệt Anh', // user-confirmed (operator's name); not from a client screenshot
+  孙策: 'Tôn Sách', // user-confirmed (operator's name); not from a client screenshot
+  甘宁: 'Cam Ninh', // user-confirmed (operator's name); not from a client screenshot
+  马岱: 'Mã Đại', // user-confirmed (operator's name); not from a client screenshot
+  王允: 'Vương Doãn', // user-confirmed (operator's name); not from a client screenshot
+  胡芳: 'Hồ Phương', // user-confirmed (operator's name); not from a client screenshot
+  小乔: 'Tiểu Kiều', // user-confirmed (operator's name); not from a client screenshot
+  刘禅: 'Lưu Thiện', // user-confirmed (operator's name); not from a client screenshot
+  许劭: 'Hứa Thiệu', // user-confirmed (operator's name); not from a client screenshot
+  阴丽华: 'Âm Lệ Hoa', // user-confirmed (operator's name); not from a client screenshot
+  'XP关兴＆张苞': 'Quan Hưng & Trương Bào', // user-confirmed (operator's name); not from a client screenshot
+  'XP丁奉': 'Đinh Phụng', // user-confirmed (operator's name); not from a client screenshot
+  'XP孟获': 'Mạch Hoạch', // user-confirmed (operator's name); not from a client screenshot
+  'XP左慈': 'Tả Từ', // user-confirmed (operator's name); not from a client screenshot
+  'SP徐庶': 'Từ Thứ', // user-confirmed (operator's name); not from a client screenshot
+  张郃: 'Trương Hợp', // user-confirmed (operator's name); not from a client screenshot
+  'SP赵云': 'Triệu Vân SP', // user-confirmed (operator's name, as written); not from a client screenshot
+  'XP蒋琬': 'Tường Uyển', // user-confirmed (operator's name); not from a client screenshot
+  'XP周仓': 'Chu Thương', // user-confirmed (operator's name); not from a client screenshot
+  李儒: 'Lý Nho', // user-confirmed (operator's name); not from a client screenshot
+  华雄: 'Hoa Hùng', // user-confirmed (operator's name); not from a client screenshot
+  沙摩柯: 'Sa Ma Kha', // user-confirmed (operator accepted the best-effort name); not from a client screenshot
+  张飞: 'Trương Phi', // user-confirmed (operator accepted the best-effort name); not from a client screenshot
+  祝融夫人: 'Chúc Dung', // user-confirmed (operator's name); not from a client screenshot
   XP程昱: 'Trình Dục',
+  贾充: 'Giả Sung', // official: client screenshot (赏顺伐逆 header)
+  曹植: 'Tào Thực', // official: client screenshot (七步释嫌 header)
   曹纯: 'Tào Thuần',
   庞德: 'Bàng Đức',
   灵帝: 'Linh Đế',

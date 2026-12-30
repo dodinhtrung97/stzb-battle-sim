@@ -23,6 +23,16 @@ Use this skill for Vietnamese localisation of Infinite Borders domain terms.
    - `mark provisional`
    - `delete the skill`
 
+## General portrait (main-skill items)
+
+When an item is a general's main skill (its scan `category` is `main skill of <general>`, or it has a non-empty `generalChinese`), show that general's portrait with the item. Universal skills have no general, so skip this for them.
+
+1. Resolve the hero id: find the entry in `web/data/heroes.json` whose `mainSkillId` equals the item's `sourceKey`. Its `id` (e.g. `h574`) is the hero id. For a `hero_name` item, `sourceHeroId` is already the id.
+2. Portrait file: `public/portraits/<heroId>.jpg`. If it is missing, use `public/portraits/<heroId>_s.jpg` (small avatar). If neither exists, say so explicitly and do not invent an image.
+3. Show the image by reading the file with the Read tool, so it renders in the reply. Also write the path in text.
+4. Place it right under the item header and above the Chinese description, labelled `General portrait: <Chinese general name> (<heroId>)`.
+5. The portrait only confirms which general the skill belongs to. Never take official wording or names from it.
+
 ## Item types
 
 - `skill_name`: source skill key + Chinese name + grade/type/category/general + source description.
