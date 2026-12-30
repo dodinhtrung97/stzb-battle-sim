@@ -12,8 +12,10 @@ Use this skill for Vietnamese localisation of Infinite Borders domain terms.
 1. Run `npx tsx scripts/_localization_scan.mts`.
 2. Read the first returned item.
 3. Display exactly one item to the user.
-4. Do not automatically translate the whole repository.
-5. Ask the user to provide one of:
+4. The scan is ordered S → A → B → C → D.
+5. Within each grade, process missing skill name, provisional skill description, then missing general name.
+6. Do not automatically translate the whole repository.
+7. Ask the user to provide one of:
    - Vietnamese client screenshot
    - exact literal Vietnamese text
    - an English/Chinese description to translate
@@ -51,9 +53,13 @@ Use this skill for Vietnamese localisation of Infinite Borders domain terms.
 
 1. Update the persistent dictionary.
 2. Add/remove official-ID marker as appropriate.
-3. Run `npx tsc --noEmit` and `npx tsc -p web/tsconfig.json --noEmit`.
-4. Display the next item from the scan script.
-5. Stop after one item unless the user asks to continue.
+3. If the user says `skip`, add `type:key` to the current session-only skip list.
+4. Run `npx tsc --noEmit` and `npx tsc -p web/tsconfig.json --noEmit`.
+5. Immediately run `npx tsx scripts/_localization_scan.mts` again, passing every current-session skip as `--skip=type:key`.
+6. Display the next unresolved item and ask for input.
+7. Continue automatically until the user says `stop`, `pause`, or `end session`.
+8. Never repeat a skipped item in the current session.
+9. A new chat starts with no skips; skipped items appear again.
 
 ## Resume across chats
 
