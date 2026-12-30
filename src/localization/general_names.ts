@@ -1,41 +1,56 @@
 /** Vietnamese general names confirmed by the user. Chinese source names remain the lookup keys. */
 export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
-  袁绍: 'Viên Thiệu', // user-confirmed (operator's name); not from a client screenshot
-  黄月英: 'Hoàng Nguyệt Anh', // user-confirmed (operator's name); not from a client screenshot
-  孙策: 'Tôn Sách', // user-confirmed (operator's name); not from a client screenshot
-  甘宁: 'Cam Ninh', // user-confirmed (operator's name); not from a client screenshot
-  马岱: 'Mã Đại', // user-confirmed (operator's name); not from a client screenshot
-  王允: 'Vương Doãn', // user-confirmed (operator's name); not from a client screenshot
-  胡芳: 'Hồ Phương', // user-confirmed (operator's name); not from a client screenshot
-  小乔: 'Tiểu Kiều', // user-confirmed (operator's name); not from a client screenshot
-  刘禅: 'Lưu Thiện', // user-confirmed (operator's name); not from a client screenshot
-  许劭: 'Hứa Thiệu', // user-confirmed (operator's name); not from a client screenshot
-  阴丽华: 'Âm Lệ Hoa', // user-confirmed (operator's name); not from a client screenshot
-  'XP关兴＆张苞': 'Quan Hưng & Trương Bào', // user-confirmed (operator's name); not from a client screenshot
-  'XP丁奉': 'Đinh Phụng', // user-confirmed (operator's name); not from a client screenshot
-  'XP孟获': 'Mạch Hoạch', // user-confirmed (operator's name); not from a client screenshot
-  'XP左慈': 'Tả Từ', // user-confirmed (operator's name); not from a client screenshot
-  'SP徐庶': 'Từ Thứ', // user-confirmed (operator's name); not from a client screenshot
-  张郃: 'Trương Hợp', // user-confirmed (operator's name); not from a client screenshot
-  'SP赵云': 'Triệu Vân SP', // user-confirmed (operator's name, as written); not from a client screenshot
-  'XP蒋琬': 'Tường Uyển', // user-confirmed (operator's name); not from a client screenshot
-  'XP周仓': 'Chu Thương', // user-confirmed (operator's name); not from a client screenshot
-  李儒: 'Lý Nho', // user-confirmed (operator's name); not from a client screenshot
-  华雄: 'Hoa Hùng', // user-confirmed (operator's name); not from a client screenshot
-  高顺: 'Cao Thuận', // user-confirmed (operator's name); not from a client screenshot
-  裴秀: 'Bùi Tú', // user-confirmed (operator's name); not from a client screenshot
-  'XP马良': 'Mã Lương', // user-confirmed (operator's name); not from a client screenshot
-  'SP太史慈': 'Thái Sử Từ SP', // user-confirmed (operator's name); not from a client screenshot
-  'XP程普': 'Trình Phổ', // user-confirmed (operator's name); not from a client screenshot
-  十常侍: 'Thập Thường Thị', // operator-provided name; not from a client screenshot
-  卞夫人: 'Biện Phu Nhân', // operator-provided name; not from a client screenshot
-  卫子夫: 'Vệ Phu Tử', // operator-provided name; not from a client screenshot
-  沙摩柯: 'Sa Ma Kha', // user-confirmed (operator accepted the best-effort name); not from a client screenshot
-  张飞: 'Trương Phi', // user-confirmed (operator accepted the best-effort name); not from a client screenshot
-  祝融夫人: 'Chúc Dung', // user-confirmed (operator's name); not from a client screenshot
+  袁绍: 'Viên Thiệu',
+  诸葛恪: 'Gia Cát Khác',
+  孙鲁班: 'Tôn Lỗ Ban',
+  骊姬: 'Ly Cơ',
+  褒姒: 'Bao Tự',
+  夏侯渊: 'Hạ Hầu Uyên',
+  张梁: 'Trương Lương',
+  张宝: 'Trương Bảo',
+  吕姬: 'Lữ Cơ',
+  '颜良＆文丑': 'Nhan Lương & Văn Xú',
+  蔡文姬: 'Thái Văn Cơ',
+  'SP蔡文姬': 'Thái Văn Cơ SP',
+  'SP夏侯渊': 'Hạ Hầu Uyên SP',
+  张昭: 'Trương Chiêu',
+  兀突骨: 'Ngột Đột Cốt',
+  'XP王朗': 'Vương Lãng',
+  黄月英: 'Hoàng Nguyệt Anh',
+  孙策: 'Tôn Sách',
+  甘宁: 'Cam Ninh',
+  马岱: 'Mã Đại',
+  王允: 'Vương Doãn',
+  胡芳: 'Hồ Phương',
+  小乔: 'Tiểu Kiều',
+  刘禅: 'Lưu Thiện',
+  许劭: 'Hứa Thiệu',
+  阴丽华: 'Âm Lệ Hoa',
+  'XP关兴＆张苞': 'Quan Hưng & Trương Bào',
+  'XP丁奉': 'Đinh Phụng',
+  'XP孟获': 'Mạch Hoạch',
+  'XP左慈': 'Tả Từ',
+  'SP徐庶': 'Từ Thứ',
+  张郃: 'Trương Hợp',
+  'SP赵云': 'Triệu Vân SP',
+  'XP蒋琬': 'Tường Uyển',
+  'XP周仓': 'Chu Thương',
+  李儒: 'Lý Nho',
+  华雄: 'Hoa Hùng',
+  高顺: 'Cao Thuận',
+  裴秀: 'Bùi Tú',
+  'XP马良': 'Mã Lương',
+  'SP太史慈': 'Thái Sử Từ SP',
+  'XP程普': 'Trình Phổ',
+  十常侍: 'Thập Thường Thị',
+  卞夫人: 'Biện Phu Nhân',
+  卫子夫: 'Vệ Phu Tử',
+  沙摩柯: 'Sa Ma Kha',
+  张飞: 'Trương Phi',
+  祝融夫人: 'Chúc Dung',
   XP程昱: 'Trình Dục',
-  贾充: 'Giả Sung', // official: client screenshot (赏顺伐逆 header)
-  曹植: 'Tào Thực', // official: client screenshot (七步释嫌 header)
+  贾充: 'Giả Sung',
+  曹植: 'Tào Thực',
   曹纯: 'Tào Thuần',
   庞德: 'Bàng Đức',
   灵帝: 'Linh Đế',
@@ -102,6 +117,18 @@ export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
   朱儁: 'Chu Tuấn',
   凌统: 'Lăng Thống',
   张角: 'Trương Giác',
+  'SP张角': 'Trương Giác SP',
+  'SP姜维': 'Khương Duy SP',
+  'SP祝融夫人': 'Chúc Dung SP',
+  孙尚香: 'Tôn Thượng Hương',
+  'SP孙尚香': 'Tôn Thượng Hương SP',
+  卢植: 'Lư Thực',
+  曹丕: 'Tào Phi',
+  王昭君: 'Vương Chiêu Quân',
+  周姬: 'Chu Cơ',
+  'SP周姬': 'Chu Cơ SP',
+  董白: 'Đổng Bạch',
+  王元姬: 'Vương Nguyên Cơ',
   邓艾: 'Đặng Ngải',
   张宁: 'Trương Ninh',
   何太后: 'Hà Thái Hậu',
