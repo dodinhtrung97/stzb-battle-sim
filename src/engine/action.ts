@@ -32,6 +32,7 @@ import type {
   WoundedMortalityConfig,
 } from './types';
 import type { Rng } from './rng';
+import { statusVi } from '../localization';
 import { calcDamage, applyTroopCap, scaledValue, roundRate, sumRates, buffMult, calcHealAmount, moraleRate, applyIgnoreDef, troopCounterReduce, HUGE_MODIFIER_RATE } from './formulas';
 import { troopCounterReduceOf as secondaryCounterReduceOf, traitCombatModifiers, traitStatBonus, statModOf, effectiveTroopLine, SECONDARY_TROOPS, type TraitCombatContext } from './secondaryTroop';
 import { TREASURE_SOURCE_PREFIX, isTreasureSource, treasureLabel } from './treasure-source';
@@ -6805,73 +6806,7 @@ function collectDamageModifiers(
 }
 
 function statusName(type: StatusType): string {
-  switch (type) {
-    case 'confusion': return '混乱';
-    case 'rampage': return '暴走';
-    case 'cowardice': return '怯战';
-    case 'hesitation': return '犹豫';
-    case 'evasion': return '规避';
-    case 'evade_chance': return '概率规避';
-    case 'hurt_control': return '受击判定';
-    case 'combo': return '连击';
-    case 'attack_buff': return '攻击增益';
-    case 'defense_buff': return '防御增益';
-    case 'strategy_buff': return '谋略增益';
-    case 'speed_buff': return '速度增益';
-    case 'damage_reduce': return '减伤';
-    case 'heal_boost': return '恢复提升';
-    case 'damage_boost': return '增伤';
-    case 'trigger_boost': return '发动率提升';
-    case 'insight': return '洞察';
-    case 'cowardice_immune': return '免疫怯战';
-    case 'control_extend': return '控制延时';
-    case 'control_immune': return '免疫控制';
-    case 'no_retaliate': return '不触发反击';
-    case 'hurt_stack': return '受击叠层';
-    case 'hurt_evade_once': return '首次受击规避';
-    case 'treasure_basic_count': return '普攻计数叠层';
-    case 'treasure_basic_next': return '下次策略增伤';
-    case 'treasure_basic_purge': return '普攻移除增益';
-    case 'heal_out_boost': return '恢复效果提高';
-    case 'heal_trigger_reduce': return '恢复触发减伤';
-    case 'treasure_after_main': return '主战法后增伤';
-    case 'treasure_ally_active_heal': return '全体主动计数恢复';
-    case 'treasure_control_amplify': return '控制目标易伤';
-    case 'dot_tick_heal': return 'DoT 跳伤恢复';
-    case 'treasure_prepare_skip': return '第 N 次跳过准备';
-    case 'no_attack': return '无法普通攻击';
-    case 'heal_low_troops': return '兵力越低恢复越高';
-    case 'treasure_extra_pursuit_target': return '首次追击额外目标';
-    case 'treasure_basic_sweep': return '首次普攻横扫';
-    case 'treasure_strike_count': return '攻击伤害计次';
-    case 'siege': return '围困';
-    case 'sorcery': return '妖术';
-    case 'burning': return '燃烧';
-    case 'panic': return '恐慌';
-    case 'unrest': return '动摇';
-    case 'curse': return '妖术诅咒';
-    case 'ignite': return '引燃';
-    case 'split': return '分兵';
-    case 'jump_prep': return '跳过准备';
-    case 'taunt': return '挑衅';
-    case 'counter': return '反击';
-    case 'cover': return '援護';
-    case 'priority': return '先手';
-    case 'repeat_strategy': return '未雨绸缪';
-    case 'first_aid': return '持续型急救';
-    case 'rest': return '休整';
-    case 'morale_boost': return '士气提高';
-    case 'ignore_def': return '无视防御';
-    case 'retaliate': return '受击追加攻击';
-    case 'pending_stacks': return '叠层待发';
-    case 'avoid_charge': return '避锐';
-    case 'strategy_flux': return '策略伤害浮动';
-    case 'damage_share': return '伤害分摊';
-    case 'ignore_evasion': return '无视规避';
-    case 'control_spread': return '控制效果 +1 目标';
-    case 'range_buff': return '攻击距离';
-    case 'skill_range_buff': return '战法距离';
-  }
+  return statusVi(type) ?? type;
 }
 
 function skillTypeName(type: SkillType): string {

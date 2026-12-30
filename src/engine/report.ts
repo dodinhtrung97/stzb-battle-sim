@@ -6,6 +6,7 @@ import type { BattleEvent, BattleReport, DamageModifiers, UnitStats } from './ty
 import { SKILL_REGISTRY } from '../data/skills';
 import { computeDetailedStats } from './stats';
 import { formatBonusText } from './troopBonus';
+import { skillVi, statusVi } from '../localization';
 
 let _formationSawBonus = false;
 /** 设施加成文本渲染的「上一组」键（side|facilityId），用于只在换组时打印营名标题 */
@@ -85,7 +86,7 @@ function renderDetailedStats(report: BattleReport): string {
       lines.push(`  · 普攻     次数 ${d.attackCount} ｜ 杀伤 ${fmt(d.attackDamage)}`);
     }
     for (const sk of d.skills) {
-      const name = (SKILL_REGISTRY[sk.skillId]?.name ?? sk.skillId).padEnd(6);
+      const name = (skillVi(sk.skillId) ?? SKILL_REGISTRY[sk.skillId]?.name ?? sk.skillId).padEnd(6);
       lines.push(`  · ${name} 次数 ${sk.castCount} ｜ 杀伤 ${fmt(sk.damage)} ｜ 恢复 ${fmt(sk.healAmount)}`);
     }
     if (d.attackCount === 0 && d.skills.length === 0) lines.push('  · （未行动）');
@@ -244,7 +245,7 @@ function renderEvent(lines: string[], ev: BattleEvent): void {
       break;
     case 'share_damage':
       // 伤害分摊（言出必克 / 雅虑适时）：unitId 替 targetId 承担 amount；引擎分摊时不另发 damage 事件
-      lines.push(`  ⇄ ${ev.unitId} 为 ${ev.targetId} 分摊伤害 ${fmt(ev.amount)}（${SKILL_REGISTRY[ev.skillId]?.name ?? ev.skillId}）${afterSuffix(ev.afterTroops)}`);
+      lines.push(`  ⇄ ${ev.unitId} 为 ${ev.targetId} 分摊伤害 ${fmt(ev.amount)}（${skillVi(ev.skillId) ?? SKILL_REGISTRY[ev.skillId]?.name ?? ev.skillId}）${afterSuffix(ev.afterTroops)}`);
       break;
     case 'prepare_start':
       lines.push(
@@ -293,10 +294,10 @@ function renderEvent(lines: string[], ev: BattleEvent): void {
       lines.push(`  ✦ ${ev.unitId} 首次受击触发避险：进入规避（免疫下 1 次伤害）`);
       break;
     case 'command_immune_blocked':
-      lines.push(`  ✦ ${ev.unitId} 免疫了${ev.statusType ? statusName(ev.statusType) : '指挥战法'}效果（${SKILL_REGISTRY[ev.skillId]?.name ?? ev.skillId}）`);
+      lines.push(`  ✦ ${ev.unitId} 免疫了${ev.statusType ? statusName(ev.statusType) : '指挥战法'}效果（${skillVi(ev.skillId) ?? SKILL_REGISTRY[ev.skillId]?.name ?? ev.skillId}）`);
       break;
     case 'status_resisted':
-      lines.push(`  ✦ ${ev.unitId} 抵御了${statusName(ev.statusType)}效果（${SKILL_REGISTRY[ev.skillId]?.name ?? ev.skillId}）`);
+      lines.push(`  ✦ ${ev.unitId} 抵御了${statusName(ev.statusType)}效果（${skillVi(ev.skillId) ?? SKILL_REGISTRY[ev.skillId]?.name ?? ev.skillId}）`);
       break;
     case 'split_damage': {
       // 标注来源（三军齐出 / 长兵方阵…）：分兵伤害计入该战法统计，战报里也要能看出是谁给的
@@ -352,7 +353,7 @@ const TRAIT_LABELS: Record<string, string> = {
 /** 伤害来源显示名：注册战法 → 战法名；兵种特性 → 中文名；其余回退原始 id（无则 undefined）。 */
 function skillLabelOf(skillId: string | undefined): string | undefined {
   if (!skillId) return undefined;
-  return SKILL_REGISTRY[skillId]?.name ?? TRAIT_LABELS[skillId] ?? skillId;
+  return skillVi(skillId) ?? SKILL_REGISTRY[skillId]?.name ?? TRAIT_LABELS[skillId] ?? skillId;
 }
 
 /** 动兵力事件统一后缀：结算后剩余兵力（引擎带 afterTroops；缺省不显示）。
@@ -373,48 +374,9 @@ function renderPhase(phase: string): string {
 }
 
 function statusName(type: string): string {
-  switch (type) {
-    case 'confusion': return '混乱';
-    case 'rampage': return '暴走';
-    case 'cowardice': return '怯战';
-    case 'hesitation': return '犹豫';
-    case 'evasion': return '规避';
-    case 'combo': return '连击';
-    case 'attack_buff': return '攻击增益';
-    case 'defense_buff': return '防御增益';
-    case 'speed_buff': return '速度增益';
-    case 'damage_reduce': return '减伤';
-    case 'morale_boost': return '士气提高';
-    case 'insight': return '洞察';
-    case 'cowardice_immune': return '免疫怯战';
-    case 'siege': return '围困';
-    case 'sorcery': return '妖术';
-    case 'burning': return '燃烧';
-    case 'panic': return '恐慌';
-    case 'unrest': return '动摇';
-    case 'curse': return '妖术诅咒';
-    case 'ignite': return '引燃';
-    case 'split': return '分兵';
-    case 'taunt': return '挑衅';
-    case 'counter': return '反击';
-    case 'cover': return '援護';
-    case 'rest': return '休整';
-    case 'ignore_def': return '无视防御';
-    case 'control_spread': return '控制扩散';
-    case 'skill_range_buff': return '战法距离';
-    case 'range_buff': return '攻击距离';
-    default: return type;
-  }
+  return statusVi(type) ?? type;
 }
 
 function dotTypeName(type: string): string {
-  switch (type) {
-    case 'sorcery': return '妖术';
-    case 'burning': return '燃烧';
-    case 'panic': return '恐慌';
-    case 'unrest': return '动摇';
-    case 'curse': return '妖术诅咒';
-    case 'ignite': return '引燃';
-    default: return type;
-  }
+  return statusVi(type) ?? type;
 }

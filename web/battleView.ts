@@ -9,6 +9,7 @@ import { SECONDARY_TROOPS } from '../src/engine/secondaryTroop';
 import { SKILL_REGISTRY } from '../src/data/skills';
 import { avatarSrc, heroIdOf } from './heroes';
 import { RESULT_GLYPH } from './resultGlyph';
+import { skillVi, statusVi } from '../src/localization';
 
 /** 事件流渲染附加上下文：组头兵力与红蓝分色（不改事件字符串口径） */
 interface RenderEvCtx {
@@ -850,7 +851,7 @@ function renderEvents(
       case 'split_damage': {
         appendDamageModifierLine(group, ev.modifiers, popupApi);
         // 标注来源战法（三军齐出 / 长兵方阵…）：分兵伤害计入该战法统计
-        const splitSrc = ev.skillId ? SKILL_REGISTRY[ev.skillId]?.name : undefined;
+        const splitSrc = ev.skillId ? skillVi(ev.skillId) ?? SKILL_REGISTRY[ev.skillId]?.name : undefined;
         add('dmg-phy', `分兵溅射「${nm(ev.targetId)}」造成 <b>${ev.damage.toLocaleString()}</b>${afterSuffix(ev.afterTroops)}${splitSrc ? `（${splitSrc}）` : ''}`);
         break;
       }
@@ -1052,31 +1053,9 @@ function buildModSection(
 }
 
 function statusName(t: string): string {
-  const m: Record<string, string> = {
-    confusion: '混乱', rampage: '暴走', cowardice: '怯战', hesitation: '犹豫', evasion: '规避',
-    evade_chance: '概率规避',
-    combo: '连击', attack_buff: '攻击增益', defense_buff: '防御增益', strategy_buff: '谋略增益',
-    speed_buff: '速度增益', damage_reduce: '减伤', damage_boost: '增伤', trigger_boost: '发动率提升',
-    heal_boost: '恢复提升',
-    morale_boost: '士气提高', ignore_def: '无视防御', range_buff: '攻击距离',
-    insight: '洞察', siege: '围困', sorcery: '妖术', burning: '燃烧', panic: '恐慌', unrest: '动摇',
-    split: '分兵', jump_prep: '跳过准备', taunt: '挑衅', cover: '援護',
-    first_aid: '持续型急救', rest: '休整',
-    control_spread: '控制扩散',
-    /** 策略伤害浮动（敛微穷极）：状态行与回合收敛行都靠这张表显示中文名 */
-    strategy_flux: '策略伤害浮动',
-  };
-  return m[t] ?? t;
+  return statusVi(t) ?? t;
 }
 
 function dotName(t: string): string {
-  const m: Record<string, string> = {
-    sorcery: '妖术',
-    burning: '燃烧',
-    panic: '恐慌',
-    unrest: '动摇',
-    curse: '妖术诅咒',
-    ignite: '引燃',
-  };
-  return m[t] ?? t;
+  return statusVi(t) ?? t;
 }

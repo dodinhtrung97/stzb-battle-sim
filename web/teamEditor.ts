@@ -9,6 +9,7 @@ import { bindScrollCollapse, isMobileUI } from './mobileUi';
 import type { HeroJson } from './heroes';
 import pinyinJson from './data/pinyin.json';
 import { SKILL_REGISTRY } from '../src/data/skills';
+import { skillDescVi, skillVi } from '../src/localization';
 import { BAIJIA_SKILL_META } from '../src/data/baijia';
 import { mechanismNamesOf } from '../src/data/mechanisms';
 import { TREASURES, TREASURES_BY_ID, AFFIXES } from '../src/data/treasures';
@@ -448,7 +449,7 @@ export function mutualConflict(team: SlotState[], heroId: string): string | null
 
 /** 主战法显示名（未实装 / 无主战法时给可读占位）。**只用于卡片 title 悬浮提示，不画进卡面** */
 export function heroMainSkillName(hero: HeroJson): string {
-  return hero.mainSkillId ? (SKILL_REGISTRY[hero.mainSkillId]?.name ?? hero.mainSkillName) : hero.mainSkillName || '（无主战法）';
+  return hero.mainSkillId ? (skillVi(hero.mainSkillId) ?? SKILL_REGISTRY[hero.mainSkillId]?.name ?? hero.mainSkillName) : hero.mainSkillName || '（无主战法）';
 }
 
 /** 武将卡内部内容（.art 画像 / .frame 卡框 / .plate 覆盖信息——由调用方包 .hero-card）。
@@ -832,9 +833,10 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
       const grade = skillGrade(x.id).toLowerCase();
       const item = document.createElement('div');
       item.className = `slot-skill grade-${grade}${x.main ? ' main' : ''}${x.deputy ? ' deputy' : ''}`;
-      item.title = x.deputy ? `副将主战法：${s.name}` : s.name;
+      const displayName = skillVi(x.id) ?? s.name;
+      item.title = x.deputy ? `副将主战法：${displayName}` : displayName;
       const plate = gradePlate(grade);
-      item.innerHTML = `${skillIconHtml(x.id, 'css')}<span class="slot-skill-name${plate ? ' has-plate' : ''}"${plate ? ` style="background-image:url('${plate}')"` : ''}>${s.name}</span>`;
+      item.innerHTML = `${skillIconHtml(x.id, 'css')}<span class="slot-skill-name${plate ? ' has-plate' : ''}"${plate ? ` style="background-image:url('${plate}')"` : ''}>${displayName}</span>`;
       skillBox.appendChild(item);
     }
   }
@@ -984,8 +986,8 @@ export function renderHeroPool(state: EditorState, h: EditorHandlers, searchSlot
       card.className = 'hero-card' + (reason ? ' offline' : '') + (picked.has(hero.id) ? ' picked' : '');
       card.innerHTML = heroCardHtml(hero, levelOf.get(hero.id) ?? 40, reason, ADJUSTED_RANK_202612.has(hero.id));
       card.title = reason
-        ? `【已下架 · 调试显示】${reason}\n${heroMainSkillName(hero)}｜${hero.skillDesc || ''}`
-        : `${heroMainSkillName(hero)}｜${hero.skillDesc || ''}`;
+        ? `【已下架 · 调试显示】${reason}\n${heroMainSkillName(hero)}｜${skillDescVi(hero.mainSkillId ?? '')?.desc ?? (hero.skillDesc || '')}`
+        : `${heroMainSkillName(hero)}｜${skillDescVi(hero.mainSkillId ?? '')?.desc ?? (hero.skillDesc || '')}`;
       card.draggable = true;
       card.dataset.heroId = hero.id;
       card.addEventListener('dragstart', (e) => {
@@ -1090,7 +1092,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
 
     const mainSkill = hero.mainSkillId && SKILL_REGISTRY[hero.mainSkillId] ? hero.mainSkillId : null;
     const mainSkillEl = mainSkill
-      ? skillSlotHtml(mainSkill, true, `${SKILL_REGISTRY[mainSkill].name}（主战法）`)
+      ? skillSlotHtml(mainSkill, true, `${skillVi(mainSkill) ?? SKILL_REGISTRY[mainSkill].name}（主战法）`)
       : `<div class="skill-slot-row main disabled"><span class="tip">主战法未实现</span></div>`;
 
     const season = h.season ?? 'classic';
@@ -1898,8 +1900,8 @@ export function openDeputyDetail(opts: {
             <div class="skills-title">副将主战法</div>
             <div class="skills-row">
               ${sid
-                ? `<div class="skill-slot-row main" data-dskill="${sid}" title="点击查看「${SKILL_REGISTRY[sid].name}」详情">
-                     ${skillIconHtml(sid)}<span class="sslot-name">${SKILL_REGISTRY[sid].name}</span><span class="sslot-type">${SKILL_TYPE_NAME[SKILL_REGISTRY[sid].type]}</span>
+                ? `<div class="skill-slot-row main" data-dskill="${sid}" title="点击查看「${skillVi(sid) ?? SKILL_REGISTRY[sid].name}」详情">
+                     ${skillIconHtml(sid)}<span class="sslot-name">${skillVi(sid) ?? SKILL_REGISTRY[sid].name}</span><span class="sslot-type">${SKILL_TYPE_NAME[SKILL_REGISTRY[sid].type]}</span>
                    </div>`
                 : `<div class="skill-slot-row main disabled"><span class="sslot-name">主战法未实装</span></div>`}
             </div>
@@ -2012,7 +2014,7 @@ export function openDeputyPicker(
       const card = document.createElement('div');
       card.className = 'hero-card';
       card.innerHTML = heroCardHtml(hero, slot.level, offlineReason(hero));
-      card.title = `${heroMainSkillName(hero)}｜${hero.skillDesc || ''}`;
+      card.title = `${heroMainSkillName(hero)}｜${skillDescVi(hero.mainSkillId ?? '')?.desc ?? (hero.skillDesc || '')}`;
       card.onclick = () => {
         h.onSetDeputy?.(team, idx, emptyDeputy(hero.id));
         close();
@@ -2042,6 +2044,7 @@ export function openSkillDetail(skillId: string): void {
   const meta = BAIJIA_SKILL_META[skillId];
   const tagText = meta?.setName ?? gradeLabel(grade);
   const info = SKILL_DESCS[skillId];
+  const descVi = skillDescVi(skillId);
   // 机制标签：效果机制名（数据层登记；攻城属性不实装，已在挂载侧剔除）
   const mechNames = mechanismNamesOf(skillId);
   const mechTags = mechNames.length
@@ -2057,14 +2060,14 @@ export function openSkillDetail(skillId: string): void {
       <div class="sd-head">
         ${skillIconHtml(skillId, 64)}
         <div class="sd-title">
-          <div class="sd-name">${s.name}<i class="grade grade-${grade.toLowerCase()}">${tagText}</i></div>
+          <div class="sd-name">${skillVi(skillId) ?? s.name}<i class="grade grade-${grade.toLowerCase()}">${tagText}</i></div>
           <div class="sd-meta">${SKILL_TYPE_NAME[s.type]} · ${skillMeta(s)}${info?.targetType ? ` · 目标：${info.targetType}` : ''}</div>
         </div>
       </div>
       <div class="sd-desc">
         <div class="sd-desc-title">满级效果</div>
-        <p>${info?.desc || '（暂无官方描述）'}</p>
-        ${info?.desc1 && info.desc1 !== info.desc ? `<div class="sd-desc-title lv1">1级效果</div><p>${info.desc1}</p>` : ''}
+        <p>${descVi?.desc ?? info?.desc ?? '（暂无官方描述）'}</p>
+        ${info?.desc1 && info.desc1 !== info.desc ? `<div class="sd-desc-title lv1">1级效果</div><p>${descVi?.desc1 ?? info.desc1}</p>` : ''}
         ${mechTags}
       </div>
       ${
@@ -2179,7 +2182,7 @@ function openSkillPicker(team: 'red' | 'blue', slotIndex: number, slot: SlotStat
         <div class="pick-line">
           ${skillIconHtml(id, 34)}
           <div class="pick-info">
-            <div class="sn">${s.name}<i class="grade grade-${skillGrade(id).toLowerCase()}">${tagText}</i></div>
+            <div class="sn">${skillVi(id) ?? s.name}<i class="grade grade-${skillGrade(id).toLowerCase()}">${tagText}</i></div>
             <div class="sm">${SKILL_TYPE_NAME[s.type]} · ${skillMeta(s)}${tags}</div>
           </div>
         </div>
@@ -2236,8 +2239,8 @@ export function openHeroPicker(team: 'red' | 'blue', slotIndex: number, h: Edito
       card.className = 'hero-card' + (reason ? ' offline' : '');
       card.innerHTML = heroCardHtml(hero, 40, reason);
       card.title = reason
-        ? `【已下架 · 调试显示】${reason}\n${heroMainSkillName(hero)}｜${hero.skillDesc || ''}`
-        : `${heroMainSkillName(hero)}｜${hero.skillDesc || ''}`;
+        ? `【已下架 · 调试显示】${reason}\n${heroMainSkillName(hero)}｜${skillDescVi(hero.mainSkillId ?? '')?.desc ?? (hero.skillDesc || '')}`
+        : `${heroMainSkillName(hero)}｜${skillDescVi(hero.mainSkillId ?? '')?.desc ?? (hero.skillDesc || '')}`;
       card.onclick = () => { close(); openHeroDetail(hero.id, { target: { team, idx: slotIndex }, handlers: h }); };
       grid.appendChild(card);
     }
@@ -2333,7 +2336,7 @@ export function openSkillBag(): void {
       item.innerHTML = `
         ${skillIconHtml(id, 44)}
         <div class="bag-info">
-          <div class="bag-name">${s.name}<i class="grade grade-${skillGrade(id).toLowerCase()}">${tagText}</i></div>
+          <div class="bag-name">${skillVi(id) ?? s.name}<i class="grade grade-${skillGrade(id).toLowerCase()}">${tagText}</i></div>
           <div class="bag-meta">${SKILL_TYPE_NAME[s.type]} · ${skillMeta(s)}</div>
         </div>
       `;
