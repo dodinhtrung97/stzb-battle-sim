@@ -8,6 +8,7 @@
  *  - 若启动时已有公告 / 声明弹窗，等它们关闭后再弹，避免多层遮罩叠在一起。
  */
 import { Capacitor } from '@capacitor/core';
+import { t } from './i18n';
 
 export type MobileDevice = 'android' | 'ios' | 'other' | 'desktop';
 
@@ -17,7 +18,7 @@ export const MOBILE_DOWNLOAD_DISMISS_KEY = 'stzb_mobile_download_prompt_dismisse
 
 /** 顶栏常驻的安卓下载入口；与一次性提示分开，关闭提示不会移除它。 */
 export function mobileDownloadEntryHtml(): string {
-  return `<a class="mobile-download-entry" href="${MOBILE_DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer" title="下载安卓安装包（APK）：前往最新发布页" aria-label="下载安卓安装包（APK）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg>安卓下载</a>`;
+  return `<a class="mobile-download-entry" href="${MOBILE_DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer" title="下载安卓安装包（APK）：前往最新发布页" aria-label="下载安卓安装包（APK）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"/></svg>${t('安卓下载')}</a>`;
 }
 
 interface NavigatorWithUserAgentData extends Navigator {

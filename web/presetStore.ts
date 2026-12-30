@@ -11,6 +11,7 @@
  * - 纯逻辑、无 DOM：存储用 `PresetStorage` 注入，便于单测用内存实现。
  */
 import type { SlotState } from './teamEditor';
+import { foldSearch } from './searchFold';
 import { normalizeDeputy } from './deputy';
 import { CHENSHOU_BY_ID } from '../src/data/chenshouFeatures';
 
@@ -80,7 +81,7 @@ export function normalizeName(raw: string): string {
 }
 
 /** 搜索词规范化：去空白 + 小写（中英混排均可子串命中） */
-const fold = (raw: string): string => String(raw ?? '').toLowerCase().replace(/\s+/g, '');
+const fold = foldSearch;
 
 function num(v: unknown, fallback: number, min: number, max: number): number {
   const n = typeof v === 'number' ? v : Number(v);

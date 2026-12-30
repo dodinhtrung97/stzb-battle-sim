@@ -12,6 +12,7 @@ import { SKILL_REGISTRY } from '../src/data/skills';
 import { officialSkillDesc, skillDescVi, skillVi } from '../src/localization';
 import { displayHeroName, displayMainSkillPrefix, displaySkillName } from './displayNames';
 import { t, tf, t as tUi } from './i18n';
+import { foldSearch } from './searchFold';
 // tUi：`hdTreasureSlotHtml` 内有局部变量 `t`（宝物对象），那里的文案一律用 tUi 查表
 import { BAIJIA_SKILL_META } from '../src/data/baijia';
 import { mechanismNamesOf } from '../src/data/mechanisms';
@@ -245,15 +246,19 @@ function pinyinHit(id: string, q: string): boolean {
   return p.f.includes(qv) || p.f.replace(/v/g, 'u').includes(qv);
 }
 
-function heroMatchesFilter(hero: HeroJson, sel: HeroFilter, q: string): boolean {
+/**
+ * 武将池搜索：按**越南语**名 / 越南语势力名 / 拼音命中（不再匹配中文名，用户口径 2026-12-30）。
+ * 归一化去声调，「luu」能找到「Lưu Bị」。
+ */
+function heroMatchesFilter(hero: HeroJson, sel: HeroFilter, rawQ: string): boolean {
   if (sel.faction.size > 0 && !sel.faction.has(hero.faction)) return false;
   if (sel.type.size > 0 && !sel.type.has(TYPE_CHAR[hero.troopType] ?? '')) return false;
+  const q = foldSearch(rawQ);
   if (
     q &&
     !(
-      hero.name.toLowerCase().includes(q) ||
-      hero.faction.toLowerCase().includes(q) ||
-      hero.tags.join(',').includes(q) ||
+      foldSearch(displayHeroName(hero.name)).includes(q) ||
+      foldSearch(t(hero.faction)).includes(q) ||
       pinyinHit(hero.id, q)
     )
   )
@@ -465,7 +470,7 @@ function heroCardHtml(hero: HeroJson, level = 40, offlineNote?: string, adjusted
   const art = portraitSrc(hero.id) || '';
   const frame = cardFrameSrc();
   const sp = hero.tags.includes('sp');
-  const tag = offlineNote ? ' <span class="offline-tag">下架</span>' : '';
+  const tag = offlineNote ? `<span class="offline-tag">${t('下架')}</span>` : '';
   return `
       <img class="art" src="${art}" alt="" draggable="false" loading="lazy" decoding="async" />
       <div class="frame" style="background-image:url('${frame}')"></div>
@@ -768,7 +773,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
 
   if (!slot.heroId) {
     el.classList.add('empty');
-    el.innerHTML = `<img class="slot-add-icon" src="${asset('/skills/slot-add.png')}" alt="" /><span>点击选择 ${label}</span>`;
+    el.innerHTML = `<img class="slot-add-icon" src="${asset('/skills/slot-add.png')}" alt="" /><span>${tf('点击选择 {0}', t(label))}</span>`;
     el.onclick = () => openHeroPicker(team, i, h);
     return el;
   }
@@ -904,7 +909,7 @@ export function resetHeroPoolView(): void {
 function offlineToggleHtml(): string {
   return `
       <label class="offline-toggle" title="下架武将＝主战法已实现、但受属性影响的成长率未确认（数值按基值不缩放）。勾选后可显示并配将（调试用）。">
-        <input type="checkbox" class="offline-toggle-input"${poolShowOffline ? ' checked' : ''} />显示下架武将（${OFFLINE_HEROES.length}）
+        <input type="checkbox" class="offline-toggle-input"${poolShowOffline ? ' checked' : ''} />${tf('显示下架武将（{0}）', OFFLINE_HEROES.length)}
       </label>`;
 }
 
@@ -931,7 +936,7 @@ export function renderHeroPool(state: EditorState, h: EditorHandlers, searchSlot
   pool.className = 'hero-pool';
   pool.innerHTML = `
     <div class="toolbar">
-      <input type="text" placeholder="搜索武将名 / 拼音 / 势力 / SP…" />
+      <input type="text" placeholder="${t('搜索武将名 / 拼音 / 势力 / SP…')}" />
     </div>
     ${heroFilterHtml()}
     ${offlineToggleHtml()}
@@ -978,7 +983,7 @@ export function renderHeroPool(state: EditorState, h: EditorHandlers, searchSlot
 
   const draw = () => {
     grid.innerHTML = '';
-    const q = input.value.trim().toLowerCase();
+    const q = input.value.trim();
     const heroes = [...poolHeroes()].sort(
       (a, b) => (ADJUSTED_RANK_202612.get(a.id) ?? 999) - (ADJUSTED_RANK_202612.get(b.id) ?? 999)
     );
@@ -2223,7 +2228,7 @@ export function openHeroPicker(team: 'red' | 'blue', slotIndex: number, h: Edito
   modal.innerHTML = `
     <div class="m-head">
       <h3>选择武将</h3>
-      <div class="pick-toolbar"><input type="text" placeholder="搜索武将名 / 拼音 / 势力 / SP…" /></div>
+      <div class="pick-toolbar"><input type="text" placeholder="${t('搜索武将名 / 拼音 / 势力 / SP…')}" /></div>
       <span class="m-close">×</span>
     </div>
     <div class="m-body">
@@ -2237,7 +2242,7 @@ export function openHeroPicker(team: 'red' | 'blue', slotIndex: number, h: Edito
   const selected: HeroFilter = { faction: new Set(), type: new Set() };
   const draw = () => {
     grid.innerHTML = '';
-    const q = input.value.trim().toLowerCase();
+    const q = input.value.trim();
     for (const hero of poolHeroes()) {
       if (!heroMatchesFilter(hero, selected, q)) continue;
       const reason = offlineReason(hero);

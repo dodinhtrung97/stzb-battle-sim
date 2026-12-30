@@ -16,7 +16,7 @@ import type { BattleReport } from '../src/engine/types';
 import { freePointBudget, getHeroById, heroIdOf } from './heroes';
 import { SKILL_REGISTRY } from '../src/data/skills';
 import { displayHeroName, displaySkillName } from './displayNames';
-import { t } from './i18n';
+import { t, tf } from './i18n';
 import {
   buildGeneralForSlot,
   deputyBudget,
@@ -167,14 +167,14 @@ const hotPresets: TeamPreset[] = loadHotPresets();
 
 /** 预设标签：内置条目没有编号（用户口径 2026-10-16：热门预设固定一批，我的预设照旧可增删改） */
 function presetLabel(preset: TeamPreset): string {
-  return isHotId(preset.id) ? `热门「${preset.name}」` : `#${preset.no}「${preset.name}」`;
+  return isHotId(preset.id) ? tf('热门「{0}」', preset.name) : tf('#{0}「{1}」', preset.no, preset.name);
 }
 
 /** 存档：list 为编号升序，`maxNo` 记编号水位（删除后不重号） */
 let presetFile: PresetFile = readPresetFile();
 
 function persistPresets(): void {
-  if (!writePresetFile(presetFile)) showNotice('本机存储不可用，预设仅在本次会话内有效');
+  if (!writePresetFile(presetFile)) showNotice(t('本机存储不可用，预设仅在本次会话内有效'));
 }
 
 /**
@@ -187,10 +187,10 @@ function presetTeamError(slots: SlotState[]): string | null {
   for (const s of slots) {
     if (!s.heroId) continue;
     const name = displayHeroName(getHeroById(s.heroId)?.name ?? s.heroId);
-    if (seen.has(s.heroId)) return `队内重复武将（${name}）`;
+    if (seen.has(s.heroId)) return tf('队内重复武将（{0}）', name);
     seen.add(s.heroId);
     const conflict = mutualConflict(acc, s.heroId);
-    if (conflict) return `队内互斥：「${conflict}」与「${name}」不能同队`;
+    if (conflict) return tf('队内互斥：「{0}」与「{1}」不能同队', conflict, name);
     acc.push(s);
   }
   return null;
@@ -203,25 +203,25 @@ function presetTeamError(slots: SlotState[]): string | null {
 function saveSlotsAsPreset(side: TeamSide, name: string, slots: SlotState[]): PresetActionResult {
   const result = addPreset(presetFile, { name, side, slots });
   if (!result) {
-    return { error: presetFile.list.length >= PRESET_MAX ? `预设已达 ${PRESET_MAX} 条上限，请先删除不用的预设` : '预设名不能为空' };
+    return { error: presetFile.list.length >= PRESET_MAX ? tf('预设已达 {0} 条上限，请先删除不用的预设', PRESET_MAX) : t('预设名不能为空') };
   }
   presetFile = result.file;
   persistPresets();
   const label = `#${result.preset.no}「${result.preset.name}」`;
-  showNotice(result.replaced ? `已覆盖预设 ${label}（${SIDE_LABEL[side]}）` : `已保存预设 ${label}（${SIDE_LABEL[side]}）`);
+  showNotice(result.replaced ? tf('已覆盖预设 {0}（{1}）', label, t(SIDE_LABEL[side])) : tf('已保存预设 {0}（{1}）', label, t(SIDE_LABEL[side])));
   return { presetId: result.preset.id };
 }
 
 /** 保存当前某边队伍为预设（同边同名 = 覆盖，编号不变） */
 function saveCurrentAsPreset(side: TeamSide, name: string): PresetActionResult {
-  if (heroCount(state[side]) === 0) return { error: `${SIDE_LABEL[side]}还没有武将，先配置队伍再保存` };
+  if (heroCount(state[side]) === 0) return { error: tf('{0}还没有武将，先配置队伍再保存', t(SIDE_LABEL[side])) };
   return saveSlotsAsPreset(side, name, state[side]);
 }
 
 /** 内置热门 → 我的预设：复制一份落存档，之后就是可自由改的自己的预设 */
 function saveHotAsMine(hot: TeamPreset, name: string): PresetActionResult {
   const bad = presetTeamError(hot.slots);
-  if (bad) return { error: `热门预设「${hot.name}」无法复制：${bad}` };
+  if (bad) return { error: tf('热门预设「{0}」无法复制：{1}', hot.name, bad) };
   return saveSlotsAsPreset(hot.side, name, hot.slots);
 }
 
@@ -230,9 +230,9 @@ function saveHotAsMine(hot: TeamPreset, name: string): PresetActionResult {
  * 与 `saveCurrentAsPreset` 同一条落库路径（同边同名 = 覆盖、编号不变），只是槽位来源是截图而不是配将区。
  */
 function saveScannedPreset(input: { name: string; side: TeamSide; slots: SlotState[] }): PresetActionResult {
-  if (heroCount(input.slots) === 0) return { error: '一个武将都没认出来，没法存预设' };
+  if (heroCount(input.slots) === 0) return { error: t('一个武将都没认出来，没法存预设') };
   const bad = presetTeamError(input.slots);
-  if (bad) return { error: `识别结果不能直接存：${bad}` };
+  if (bad) return { error: tf('识别结果不能直接存：{0}', bad) };
   return saveSlotsAsPreset(input.side, input.name, input.slots);
 }
 
@@ -244,17 +244,17 @@ function applyPresetToSide(preset: TeamPreset, side: TeamSide): void {
   const slots = cloneSlots(preset.slots);
   const invalid = presetTeamError(slots);
   if (invalid) {
-    showNotice(`预设 ${presetLabel(preset)} 无法上场：${invalid}`);
+    showNotice(tf('预设 {0} 无法上场：{1}', presetLabel(preset), invalid));
     return;
   }
   state[side] = slots;
   refresh();
-  showNotice(`已上场预设 ${presetLabel(preset)} → ${SIDE_LABEL[side]}`);
+  showNotice(tf('已上场预设 {0} → {1}', presetLabel(preset), t(SIDE_LABEL[side])));
 }
 
 function renamePresetById(id: string, name: string): PresetActionResult {
   const preset = presetFile.list.find((p) => p.id === id);
-  if (!preset) return { error: '预设不存在（可能已被删除）' };
+  if (!preset) return { error: t('预设不存在（可能已被删除）') };
   const bad = nameError(name, presetFile, preset.side, id);
   if (bad) return { error: bad };
   presetFile = renamePreset(presetFile, id, name);
@@ -267,13 +267,13 @@ function removePresetById(id: string): void {
   if (!preset) return;
   presetFile = removePreset(presetFile, id);
   persistPresets();
-  showNotice(`已删除预设 #${preset.no}「${preset.name}」（编号不再复用）`);
+  showNotice(tf('已删除预设 #{0}「{1}」（编号不再复用）', preset.no, preset.name));
 }
 
 /** 预设 → 木桩队伍（用户 2026-09-22）：设为伤害测试的敌方后直接进实验室，右栏变成该预设三将详情 */
 function usePresetAsDummy(preset: TeamPreset): void {
   setDummyPreset(preset);
-  showNotice(`已把预设 ${presetLabel(preset)} 设为木桩队伍（伤害测试敌方，实验室里可「切回侍卫」）`);
+  showNotice(tf('已把预设 {0} 设为{1}（伤害测试敌方，实验室里可「切回侍卫」）', presetLabel(preset), t('木桩队伍')));
   enterLab();
 }
 
@@ -305,7 +305,7 @@ const handlers: EditorHandlers = {
     // 同队互斥校验（SP / 同名武将不能同队）
     const conflict = mutualConflict(state[team], heroId);
     if (conflict) {
-      showNotice(`互斥冲突：「${conflict}」与所选武将不能同队（同名/SP 武将互斥）`);
+      showNotice(tf('互斥冲突：「{0}」与所选武将不能同队（同名/SP 武将互斥）', conflict));
       return;
     }
     // 队内唯一：同一队伍不能重复上阵同一武将（率土规则）——若已在本队其他槽位，原槽被移走；
@@ -328,23 +328,23 @@ const handlers: EditorHandlers = {
     if (fromTeam !== toTeam) {
       const destRest = state[toTeam].filter((_, i) => i !== toIdx);
       if (destRest.some((s) => s.heroId === from.heroId)) {
-        showNotice(`「${displayHeroName(getHeroById(from.heroId)?.name ?? from.heroId)}」已在${SIDE_LABEL[toTeam]}上阵（同一队伍不能重复武将）`);
+        showNotice(tf('「{0}」已在{1}上阵（同一队伍不能重复武将）', displayHeroName(getHeroById(from.heroId)?.name ?? from.heroId), t(SIDE_LABEL[toTeam])));
         return;
       }
       const c1 = mutualConflict(destRest, from.heroId);
       if (c1) {
-        showNotice(`互斥冲突：「${c1}」与所选武将不能同队（同名/SP 武将互斥）`);
+        showNotice(tf('互斥冲突：「{0}」与所选武将不能同队（同名/SP 武将互斥）', c1));
         return;
       }
       if (to.heroId) {
         const srcRest = state[fromTeam].filter((_, i) => i !== fromIdx);
         if (srcRest.some((s) => s.heroId === to.heroId)) {
-          showNotice(`「${displayHeroName(getHeroById(to.heroId)?.name ?? to.heroId)}」已在${SIDE_LABEL[fromTeam]}上阵（同一队伍不能重复武将）`);
+          showNotice(tf('「{0}」已在{1}上阵（同一队伍不能重复武将）', displayHeroName(getHeroById(to.heroId)?.name ?? to.heroId), t(SIDE_LABEL[fromTeam])));
           return;
         }
         const c2 = mutualConflict(srcRest, to.heroId);
         if (c2) {
-          showNotice(`互斥冲突：「${c2}」与所选武将不能同队（同名/SP 武将互斥）`);
+          showNotice(tf('互斥冲突：「{0}」与所选武将不能同队（同名/SP 武将互斥）', c2));
           return;
         }
       }
@@ -360,7 +360,7 @@ const handlers: EditorHandlers = {
       showNotice(
         limit === 1
           ? '北伐副本佩戴副将后，副将主战法占主将第二战法格，主将只能再带 1 个装配战法'
-          : '每名武将最多携带 2 个装配战法（主战法不占位，共最多 3 个）'
+          : t('每名武将最多携带 2 个装配战法（主战法不占位，共最多 3 个）')
       );
       return;
     }
@@ -464,7 +464,7 @@ const handlers: EditorHandlers = {
       (s, i) => i !== idx && (s.heroId === deputy.heroId || s.deputy?.heroId === deputy.heroId)
     );
     if (dup) {
-      showNotice(`「${displayHeroName(getHeroById(deputy.heroId)?.name ?? deputy.heroId)}」已在${SIDE_LABEL[team]}（同一队伍不能重复武将）`);
+      showNotice(tf('「{0}」已在{1}（同一队伍不能重复武将）', displayHeroName(getHeroById(deputy.heroId)?.name ?? deputy.heroId), t(SIDE_LABEL[team])));
       return;
     }
     slot.deputy = deputy;
@@ -494,12 +494,12 @@ const handlers: EditorHandlers = {
   onSavePreset(team) {
     const side: TeamSide = team;
     if (heroCount(state[side]) === 0) {
-      showNotice(`${SIDE_LABEL[side]}还没有武将，先配置队伍再保存预设`);
+      showNotice(tf('{0}还没有武将，先配置队伍再保存预设', t(SIDE_LABEL[side])));
       return;
     }
     openPresetNameDialog({
-      title: `保存预设 · ${SIDE_LABEL[side]}`,
-      hint: `把当前${SIDE_LABEL[side]}的三将配置（战法 / 兵种转换 / 宝物 / 属性加点）存为预设，下次一键上场`,
+      title: tf('保存预设 · {0}', t(SIDE_LABEL[side])),
+      hint: tf('把当前{0}的三将配置（战法 / 兵种转换 / 宝物 / 属性加点）存为预设，下次一键上场', t(SIDE_LABEL[side])),
       placeholder: '如：双减魏智',
       onSubmit: (name) => saveCurrentAsPreset(side, name).error ?? null,
     });
@@ -569,7 +569,7 @@ if (typeof window !== 'undefined') {
     Object.assign(state, next);
     lastTeamJson = e.newValue ?? '';
     refresh();
-    showNotice('配将区已同步：AI配将 页面写回了新方案');
+    showNotice(t('配将区已同步：AI配将 页面写回了新方案'));
   });
 }
 
@@ -594,7 +594,7 @@ function startBattle(): void {
   const my = collectTeam('red');
   const enemy = collectTeam('blue');
   if (my.length === 0 || enemy.length === 0) {
-    errBox.textContent = '红蓝两队都至少需要 1 名武将';
+    errBox.textContent = t('红蓝两队都至少需要 1 名武将');
     return;
   }
   try {
@@ -609,7 +609,7 @@ function startBattle(): void {
     recordBattle(report, my, enemy);
     showReport(report);
   } catch (e) {
-    errBox.textContent = `模拟失败：${(e as Error).message}`;
+    errBox.textContent = tf('模拟失败：{0}', (e as Error).message);
   }
 }
 
@@ -645,7 +645,7 @@ function startPlayback(): void {
   const my = collectTeam('red');
   const enemy = collectTeam('blue');
   if (my.length === 0 || enemy.length === 0) {
-    errBox.textContent = '红蓝两队都至少需要 1 名武将';
+    errBox.textContent = t('红蓝两队都至少需要 1 名武将');
     return;
   }
   try {
@@ -663,7 +663,7 @@ function startPlayback(): void {
       },
     });
   } catch (e) {
-    errBox.textContent = `推演失败：${(e as Error).message}`;
+    errBox.textContent = tf('推演失败：{0}', (e as Error).message);
   }
 }
 
@@ -704,7 +704,7 @@ function renderBattleView(report: BattleReport, mode: 'summary' | 'stats' | 'det
   const back = document.createElement('button');
   back.type = 'button';
   back.className = 'btn ghost btn-back';
-  back.textContent = '← 返回配将';
+  back.textContent = `← ${t('返回配将')}`;
   back.onclick = () => closeReportView();
   dock.appendChild(back);
 
@@ -712,19 +712,19 @@ function renderBattleView(report: BattleReport, mode: 'summary' | 'stats' | 'det
   // 这样「去掉顶栏」不等于「丢掉结果」；桌面端这条 `display:none`，底栏与改动前一致。
   const dockResult = document.createElement('span');
   dockResult.className = 'dock-result';
-  const resWord = report.result === 'win' ? '红队胜' : report.result === 'loss' ? '蓝队胜' : '平局';
+  const resWord = report.result === 'win' ? t('红队胜') : report.result === 'loss' ? t('蓝队胜') : t('平局');
   const sum = (a: number[]): string => a.reduce((x, y) => x + y, 0).toLocaleString();
-  dockResult.textContent = `${resWord} · ${report.rounds} 回合`;
-  dockResult.title = `种子 ${report.seed} · 红队剩余 ${sum(report.finalMyTroops)} ｜ 蓝队剩余 ${sum(report.finalEnemyTroops)}`;
+  dockResult.textContent = tf('{0} · {1} 回合', resWord, report.rounds);
+  dockResult.title = tf('种子 {0} · 红队剩余 {1} ｜ 蓝队剩余 {2}', report.seed, sum(report.finalMyTroops), sum(report.finalEnemyTroops));
   dock.appendChild(dockResult);
 
   const tabs = document.createElement('nav');
   tabs.className = 'report-tabs';
-  tabs.setAttribute('aria-label', '战报视图');
+  tabs.setAttribute('aria-label', t('战报视图'));
   const modes: Array<['summary' | 'stats' | 'detail', string]> = [
-    ['summary', '简略'],
-    ['stats', '统计'],
-    ['detail', '详情'],
+    ['summary', t('简略')],
+    ['stats', t('统计')],
+    ['detail', t('详情')],
   ];
   for (const [m, label] of modes) {
     const b = document.createElement('button');
@@ -741,7 +741,7 @@ function renderBattleView(report: BattleReport, mode: 'summary' | 'stats' | 'det
   const winRate = document.createElement('button');
   winRate.type = 'button';
   winRate.className = 'btn ghost';
-  winRate.textContent = '统计胜率';
+  winRate.textContent = t('统计胜率');
   winRate.title = `以当前双方队伍快速模拟 ${WIN_RATE_RUNS} 场：胜利 = 斩首胜；优势平 = 打满回合兵力占优或完全平；劣势平 = 打满回合兵力劣势；失败 = 斩首负；另出战损比（我方阵亡 ÷ 敌方阵亡，逐场求平均）`;
   winRate.onclick = () =>
     openWinRatePanel({
@@ -756,7 +756,7 @@ function renderBattleView(report: BattleReport, mode: 'summary' | 'stats' | 'det
   const again = document.createElement('button');
   again.type = 'button';
   again.className = 'btn primary';
-  again.textContent = '再打一场';
+  again.textContent = t('再打一场');
   again.onclick = () => {
     battleRoot.innerHTML = '';
     startBattle();
@@ -1025,7 +1025,7 @@ function ensureAdvisor(): void {
       const nav = app.querySelector<HTMLButtonElement>('[data-nav="advisor"]');
       if (!nav) return;
       nav.classList.toggle('busy', busy);
-      nav.title = busy ? 'AI配将进行中，点这里回去看' : 'AI配将：和配将台同一页，来回切换不会中断';
+      nav.title = busy ? t('AI配将进行中，点这里回去看') : t('AI配将：和配将台同一页，来回切换不会中断');
     },
   });
 }

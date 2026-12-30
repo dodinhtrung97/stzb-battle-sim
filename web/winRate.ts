@@ -22,6 +22,7 @@ import { runBattle } from '../src/engine/combat';
 import type { General } from '../src/engine/types';
 import { collectRun, judgeOutcome } from './battleSim';
 import { isMobileUI } from './mobileUi';
+import { t } from './i18n';
 
 /** 一次统计的场次（用户口径：点击「统计胜率」= 200 场快速模拟） */
 export const WIN_RATE_RUNS = 200;
@@ -449,7 +450,7 @@ function ratioHtml(s: WinRateStats): string {
         }）`;
   return `<div class="wr-ratio">
       <div class="wr-ratio-head">
-        <span class="wr-ratio-label">战损比</span>
+        <span class="wr-ratio-label">${t('战损比')}</span>
         <span class="wr-ratio-value">${deathRatioText(s)}</span>
         <span class="wr-ratio-hint">我方阵亡 ÷ 敌方阵亡 · 越小越好</span>
       </div>
@@ -463,8 +464,8 @@ export function resultHtml(s: WinRateStats, maxRounds: number): string {
   const seedSpan = Math.max(1, Math.ceil(s.runs / 2));
   return `<div class="wr-rows">
       ${tierRowHtml('victory', '胜利', s.victory, s.victoryRate)}
-      ${tierRowHtml('edge', '优势平', s.edgeDraw, s.edgeDrawRate)}
-      ${tierRowHtml('deficit', '劣势平', s.deficitDraw, s.deficitDrawRate)}
+      ${tierRowHtml('edge', t('优势平'), s.edgeDraw, s.edgeDrawRate)}
+      ${tierRowHtml('deficit', t('劣势平'), s.deficitDraw, s.deficitDrawRate)}
       ${tierRowHtml('defeat', '失败', s.defeat, s.defeatRate)}
     </div>
     <p class="wr-rule">胜利 = 斩首胜 · 优势平 = 打满占优 / 完全平 · 劣势平 = 打满劣势 · 失败 = 斩首负</p>

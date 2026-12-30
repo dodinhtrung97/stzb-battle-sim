@@ -123,7 +123,7 @@ describe('常驻安卓下载入口', () => {
       document.querySelector<HTMLAnchorElement>('.mobile-download-entry');
     expect(entry()?.href).toBe(MOBILE_DOWNLOAD_URL);
     expect(entry()?.target).toBe('_blank');
-    expect(entry()?.textContent).toContain('安卓下载');
+    expect(entry()?.textContent).toContain('Tải SDK');
 
     expect(maybeAutoOpenMobileDownload({ native: false, hints: { userAgent: ANDROID_UA } })).toBe('opened');
     document.querySelector<HTMLElement>(`.mobile-download-mask ${closeSelector}`)!.click();

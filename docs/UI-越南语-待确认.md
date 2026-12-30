@@ -88,3 +88,79 @@
 
 `data-v` 数据键保持中文不变，只改显示文字。移动端收起态的摘要「势力 … · 兵种 …」也已同步。
 配将卡上的兵种小字（骑/步/弓）暂未译，需确认字宽后再改。
+
+## 第四批：主站通知 / 报错 / 战报底栏 `web/main.ts`（暂定，待确认）
+
+已写入 `UI_TEXT_VI`（`main.ts` 的 notice 弹条、预设增删改提示、红蓝配将互斥提示、模拟 / 推演报错、战报底栏「返回配将 · 简略 / 统计 / 详情 · 统计胜率 · 再打一场」）。
+含变量的文案改用 `tf('…{0}…', 值)`。
+
+| 中文 | 当前越南语（暂定） | 英文直译 | 需确认 |
+|---|---|---|---|
+| 热门「{0}」 | Nổi bật「{0}」 | popular / featured preset "{0}" (built-in) | 「热门」译法 |
+| 平局 | Hòa | draw | 暂定 |
+| 红队胜 / 蓝队胜 | Đội đỏ thắng / Đội xanh thắng | red team wins / blue team wins | 暂定 |
+| 简略 / 统计 | Tóm tắt / Thống kê | summary view / statistics view | 暂定 |
+| 统计胜率 | Thống kê tỉ lệ thắng | statistics: win rate | 与底栏 tooltip 口径一起定 |
+| 再打一场 | Đánh thêm một trận | fight one more battle | 暂定 |
+| 推演失败 | Mô phỏng diễn biến thất bại | replay simulation failed | 「推演」= 「Mô phỏng diễn biến」，与底栏按钮一致 |
+| 战报视图 | Chế độ chiến báo | battle-report view mode (aria label) | 暂定 |
+
+**暂保留中文（需定）**，原因与英文直译：
+
+| 中文 | 英文直译 | 原因 |
+|---|---|---|
+| 已切到「北伐副本」… / 已切回「常规赛季」… | Switched to "Northern Expedition instance" … / switched back to "regular season" … | 含「副将」「北伐副本」，依赖两者的官方越南语名 |
+| 北伐副本佩戴副将后…（只译了「每名武将最多携带 2 个装配战法」那句） | Wearing a deputy general in the Northern Expedition… | 同上 |
+| 已把预设 {0} 设为木桩队伍（…「切回侍卫」） | Set preset {0} as the dummy team (…"switch back to guards") | 「木桩队伍」「侍卫」两个词未定 |
+| 如：双减魏智（预设名占位符） | e.g. "double-reduce Wei Zhi" (preset name placeholder) | 示例名含武将名，按规则留中文 |
+| 以当前双方队伍快速模拟 {0} 场：胜利 = 斩首胜；… | Quick-simulate {0} battles with both current teams: win = beheading win; advantage draw = …; disadvantage draw = …; loss = beheading loss; plus loss-ratio … | 「斩首胜 / 斩首负 / 优势平 / 劣势平 / 战损比」的术语未定（tooltip，本批未动） |
+| 战报底栏 `title`、导航 `title` 悬停提示（如「预设：热门队伍一键上场…」） | — | 悬停文字较长，按上批约定分批处理 |
+
+**技术注记**：`main.ts` 里 `SIDE_LABEL[side]`（红队 / 蓝队）在 `tf` 的参数位置用 `t(SIDE_LABEL[side])` 翻译后再代入，避免中文残留。
+
+## 第五批：用户定词（2026-12-30）
+
+| 中文 | 越南语（用户定） | 英文直译 |
+|---|---|---|
+| 热门 | Team meta | popular / featured (built-in preset tier) |
+| 木桩队伍 | Dummy team | training-target team |
+| 斩首胜 | Thắng do đại doanh chết | win by the enemy main camp being wiped out (beheading win) |
+| 斩首负 | Thua do đại doanh chết | loss by our main camp being wiped out |
+| 优势平 | Hòa trên thế thắng | draw with our remaining troops ahead |
+| 劣势平 | Hòa trên thế thua | draw with our remaining troops behind |
+| 战损比 | Tỉ lệ thua | loss ratio (our dead ÷ enemy dead) |
+
+已写入 `UI_TEXT_VI`：「热门」「木桩队伍」「斩首胜/负」「优势平/劣势平」「战损比」（统计胜率卡片的档名与战损比标签；预设设为木桩的通知）。
+仍待定：「胜利 / 失败」（四档里另两档，英文直译 victory / defeat）、「切回侍卫」「侍卫」、统计胜率的规则说明与口径注释（仍为中文）。
+
+## 第六批：主界面可见的中文（2026-12-30，暂定）
+
+| 中文 | 当前越南语（暂定） | 英文直译 | 需确认 |
+|---|---|---|---|
+| 安卓下载 | Tải Android | Android download (top-bar entry) | 暂定 |
+| 点击选择 {0} | Nhấn để chọn {0} | click to choose {0} (empty slot prompt) | 暂定 |
+| 搜索武将名 / 拼音 / 势力 / SP… | Tìm tên tướng / thế lực / SP… | search general name / pinyin / faction / SP | 暂定 |
+| 显示下架武将（{0}） | Hiện tướng ngừng phát hành ({0}) | show delisted generals (N) | 「下架」译法待定 |
+
+**仍为中文（需定）**：
+- 槽位站位名 大营 / 中军 / 前锋（空槽提示里的位置名）— 英文直译：main camp / central army / vanguard。
+- 武将卡右上角角标「调整」— 英文直译：adjusted (general with changed stats/skill).
+- 「显示下架武将」对应的悬停说明（title，长句，未动）。
+
+## 第七批：用户定词（2026-12-30）
+
+| 中文 | 越南语（用户定） | 说明 |
+|---|---|---|
+| 安卓下载 | Tải SDK | 顶栏入口（原暂定 Tải Android，已改） |
+| 点击选择 {0} | `{0}` | 用户定：删去前缀「Nhấn để chọn」，空槽提示只显示位置名 |
+| 大营 / 中军 / 前锋 | Đại doanh / Trung quân / Tiên phong | 槽位站位名 |
+| 下架 | Tướng ngừng phát hành | 武将卡角标；「显示下架武将」句内仍用「Hiện tướng ngừng phát hành (N)」，如需统一请告知 |
+
+仍待定：武将卡角标「调整」（英文直译 adjusted：属性 / 技能有改动的武将）。
+
+## 第八批：武将池搜索改按越南语（2026-12-30）
+
+- 武将池搜索（`web/teamEditor.ts` `heroMatchesFilter`）改为匹配：**越南语名**（`displayHeroName`）、**越南语势力名**（`t(势力)`）、拼音；**不再匹配中文名**。
+- 新增 `web/searchFold.ts` `foldSearch`：小写 + 去空白 + 去声调 / 变音（đ→d），「luu」「Lưu」命中同一批武将。预设搜索（`web/presetStore.ts`）同用此归一化。
+- 注意：搜索只能找到**已有越南语名**的武将。按数据文件统计，170 个武将里 **72 个有越南语名、98 个仍只有中文名**；没有越南语名的武将，搜越南语找不到，只能靠拼音。
+- 测试：`tests/hero_pool_view.test.ts` 的两条旧断言（依赖中文名「张」「张辽」）改为越南语口径，并新增「声调无关」「中文名不再命中」两条。

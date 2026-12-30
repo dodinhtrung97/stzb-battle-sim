@@ -19,6 +19,8 @@ import {
   type EditorState,
 } from '../web/teamEditor';
 import { HEROES } from '../web/heroes';
+import { foldSearch } from '../web/searchFold';
+import { displayHeroName } from '../web/displayNames';
 
 /** 池子最简 handlers：只实现放将/移除，其余空转 */
 function makeHandlers(state: EditorState): EditorHandlers {
@@ -101,7 +103,7 @@ describe('武将池筛选/搜索跨重渲染保持', () => {
     const weiCav = cards(first.pool);
     expect(weiCav.length).toBeGreaterThan(0);
     expect(weiCav.every((c) => factionOf(c) === '魏' && troopOf(c) === '骑')).toBe(true);
-    expect(weiCav.some((c) => nameOf(c).includes('张辽'))).toBe(true); // 魏骑代表
+    expect(weiCav.some((c) => nameOf(c) === displayHeroName('张辽'))).toBe(true); // 魏骑代表（按越南语名）
 
     // 拖拽入队 → refresh 重建池子
     const again = mount();
@@ -110,28 +112,42 @@ describe('武将池筛选/搜索跨重渲染保持', () => {
     expect(cards(again.pool).every((c) => factionOf(c) === '魏' && troopOf(c) === '骑')).toBe(true);
   });
 
-  it('搜索词跨重渲染保持（并继续与筛选取交集）', () => {
+  it('搜索词（越南语）跨重渲染保持（并继续与筛选取交集）', () => {
     const first = mount();
-    typeQuery(first.input, '张');
-    const zhang = cards(first.pool);
-    expect(zhang.length).toBeGreaterThan(0);
-    expect(zhang.length).toBeLessThan(HEROES.length);
-    expect(zhang.every((c) => nameOf(c).includes('张'))).toBe(true);
+    typeQuery(first.input, 'luu');
+    const hits = cards(first.pool);
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.length).toBeLessThan(HEROES.length);
+    expect(hits.every((c) => foldSearch(nameOf(c)).includes('luu'))).toBe(true);
 
     const again = mount();
-    expect(again.input.value).toBe('张'); // 搜索框内容不回退成空
-    expect(cards(again.pool).length).toBe(zhang.length);
+    expect(again.input.value).toBe('luu'); // 搜索框内容不回退成空
+    expect(cards(again.pool).length).toBe(hits.length);
 
     // 再叠一个势力筛选：两维同时生效，且照样跨重渲染保持
     tag(again.pool, '魏').click();
-    const weiZhang = cards(again.pool);
-    expect(weiZhang.length).toBeGreaterThan(0);
-    expect(weiZhang.every((c) => nameOf(c).includes('张') && factionOf(c) === '魏')).toBe(true);
+    const weiHits = cards(again.pool);
+    expect(weiHits.every((c) => foldSearch(nameOf(c)).includes('luu') && factionOf(c) === '魏')).toBe(true);
 
     const third = mount();
-    expect(third.input.value).toBe('张');
+    expect(third.input.value).toBe('luu');
     expect(onTags(third.pool)).toEqual(['魏']);
-    expect(cards(third.pool).length).toBe(weiZhang.length);
+    expect(cards(third.pool).length).toBe(weiHits.length);
+  });
+
+  it('越南语搜索忽略声调：「Lưu」「luu」命中同一批武将，中文名不再参与匹配', () => {
+    const a = mount();
+    typeQuery(a.input, 'Lưu');
+    const withTone = cards(a.pool).map(nameOf);
+    const b = mount();
+    typeQuery(b.input, 'luu');
+    const noTone = cards(b.pool).map(nameOf);
+    expect(withTone.length).toBeGreaterThan(0);
+    expect(noTone).toEqual(withTone);
+
+    const c = mount();
+    typeQuery(c.input, '刘备'); // 中文名：已不作为搜索键
+    expect(cards(c.pool).length).toBe(0);
   });
 
   it('「重置」清空筛选与搜索词，且不留残留（重建后仍是干净池子）', () => {
