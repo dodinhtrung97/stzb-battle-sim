@@ -5,6 +5,7 @@ export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
   XP周瑜: 'Chu Du',
   XP献帝: 'Hiến Đế',
   陈宫: 'Trần Cung',
+  冯嫽: 'Phùng Liêu',
   XP孙权: 'Tôn Quyền XP',
   田丰: 'Điền Phong',
   董卓: 'Đổng Trác S2',
@@ -63,6 +64,10 @@ export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
   曹彰: 'Tào Chương',
   甄洛: 'Chân Lạc',
   刘秀: 'Lưu Tú',
+  太史慈: 'Thái Sử Từ',
+  周瑜: 'Chu Du',
+  卫瓘: 'Vệ Quán',
+  周泰: 'Chu Thái',
 });
 
 export function heroVi(chineseName: string): string | undefined {
