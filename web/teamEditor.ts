@@ -14,6 +14,10 @@ import { BAIJIA_SET_VI, mechanismLabelVi, targetPhraseVi } from '../src/localiza
 import { displayHeroName, displayMainSkillPrefix, displaySkillName } from './displayNames';
 import { t, tf, t as tUi } from './i18n';
 import { EXCLUSIVE_TRAIT_VI, FAMILY_VI, TRAIT_VI, TROOP_VI } from '../src/localization/troops';
+import { CHENSHOU_VI } from '../src/localization/chenshou';
+
+/** 陈寿特性文案（全名 / 短名 / 效果 / 备注）查表，未收录回落中文 */
+const csVi = (zh: string): string => CHENSHOU_VI[zh] ?? zh;
 import { foldSearch } from './searchFold';
 // tUi：`hdTreasureSlotHtml` 内有局部变量 `t`（宝物对象），那里的文案一律用 tUi 查表
 import { BAIJIA_SKILL_META } from '../src/data/baijia';
@@ -1273,11 +1277,11 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     }
     const def = CHENSHOU_BY_ID[cs.featureId];
     if (!def) return '';
-    const tipText = `${def.name}（${def.combat ? '战斗生效' : '非战斗'}）\\n${def.desc}${def.note ? `\\n注：${def.note}` : ''}`;
+    const tipText = `${csVi(def.name)}（${def.combat ? t('战斗生效') : t('非战斗')}）\n${csVi(def.desc)}${def.note ? `\n${t('注：')}${csVi(def.note)}` : ''}`;
     return `<div class="hd-cs filled" ${editable ? 'data-cs-open="1"' : ''} title="${tipText}">
-      <span class="cs-name">${def.shortName}</span>
+      <span class="cs-name">${csVi(def.shortName)}</span>
       <span class="cs-val">${chenshouValueText(def, cs)}</span>
-      ${def.combat ? '' : '<span class="cs-flag">非战斗</span>'}
+      ${def.combat ? '' : `<span class="cs-flag">${t('非战斗')}</span>`}
       ${editable ? `<span class="cs-remove" title="${t('清除陈寿特性')}">×</span>` : ''}
     </div>`;
   };
@@ -2769,15 +2773,15 @@ export function chenshouValueText(def: ChenshouFeatureDef, cs: ChenshouLoadout):
     case 'take_reduce':
       return `−${cs.value}%`;
     case 'stat_point':
-      return `共${cs.value}点`;
+      return tf('共{0}点', cs.value);
     case 'cost_up':
-      return `统率+${cs.value}`;
+      return `${t('统率')}+${cs.value}`;
     case 'cost_down':
-      return `统率−${cs.value}`;
+      return `${t('统率')}−${cs.value}`;
     case 'faction':
-      return cs.faction ? `${cs.faction}` : '未选阵营';
+      return cs.faction ? t(cs.faction) : t('未选阵营');
     case 'star_up':
-      return '五星';
+      return t('五星');
     default:
       return def.unit === 'percent' ? `${cs.value}%` : `${cs.value}`;
   }
@@ -2841,8 +2845,8 @@ export function openChenshouPicker(opts: {
       `<div class="cs-group-title">${title}</div>` +
       list
         .map(
-          (f) => `<button class="cs-item${f.id === featureId ? ' on' : ''}" data-cs-id="${f.id}" title="${f.desc}">
-            <span class="cs-item-name">${f.shortName}</span>
+          (f) => `<button class="cs-item${f.id === featureId ? ' on' : ''}" data-cs-id="${f.id}" title="${csVi(f.desc)}">
+            <span class="cs-item-name">${csVi(f.shortName)}</span>
             <span class="cs-item-kind">${
               f.valueKind === 'slider'
                 ? `${f.min}${f.unit === 'percent' ? '%' : ''}~${f.max}${f.unit === 'percent' ? '%' : ''}`
@@ -2850,48 +2854,48 @@ export function openChenshouPicker(opts: {
                   ? `${f.defaultValue}${f.unit === 'percent' ? '%' : ''}`
                   : '—'
             }</span>
-            ${f.combat ? '' : '<span class="cs-item-tag">非战斗</span>'}
+            ${f.combat ? '' : `<span class="cs-item-tag">${t('非战斗')}</span>`}
           </button>`
         )
         .join('');
     const combat = CHENSHOU_FEATURES.filter((f) => f.combat);
     const non = CHENSHOU_FEATURES.filter((f) => !f.combat);
-    return `<div class="cs-list">${group(combat, '战斗生效')}${group(non, '非战斗（仅展示，本模拟器不结算）')}</div>`;
+    return `<div class="cs-list">${group(combat, t('战斗生效'))}${group(non, t('非战斗（仅展示，本模拟器不结算）'))}</div>`;
   };
 
   const renderRight = (): string => {
     const d = def();
     if (!d) {
       return `<div class="cs-detail empty">
-        <div class="cs-empty-tip">从左侧选择一条陈寿特性</div>
-        <div class="cs-empty-sub">包内共 ${CHENSHOU_FEATURES.length} 条（heroid 106001~106017）· 一名武将仅能使用一种</div>
+        <div class="cs-empty-tip">${t('从左侧选择一条陈寿特性')}</div>
+        <div class="cs-empty-sub">${tf('包内共 {0} 条（heroid 106001~106017）· 一名武将仅能使用一种', CHENSHOU_FEATURES.length)}</div>
       </div>`;
     }
     const parts: string[] = [];
-    parts.push(`<div class="cs-d-name">${d.name}<span class="cs-d-tag${d.combat ? '' : ' non'}">${d.combat ? '战斗生效' : '仅展示'}</span></div>`);
-    parts.push(`<div class="cs-d-desc">${d.desc}</div>`);
+    parts.push(`<div class="cs-d-name">${csVi(d.name)}<span class="cs-d-tag${d.combat ? '' : ' non'}">${d.combat ? t('战斗生效') : t('仅展示')}</span></div>`);
+    parts.push(`<div class="cs-d-desc">${csVi(d.desc)}</div>`);
 
     if (d.valueKind === 'slider') {
       parts.push(`<div class="cs-slider">
         <input type="range" min="${d.min}" max="${d.max}" step="1" value="${value}" class="cs-range" />
-        <div class="cs-slider-line"><b class="cs-cur">${value}${d.unit === 'percent' ? '%' : ' 点'}</b>
-        <span class="cs-range-text">包内区间 ${d.min}${d.unit === 'percent' ? '%' : ''} ~ ${d.max}${d.unit === 'percent' ? '%' : ''}（引擎禁随机，由你选值）</span></div>
+        <div class="cs-slider-line"><b class="cs-cur">${value}${d.unit === 'percent' ? '%' : ` ${t('点')}`}</b>
+        <span class="cs-range-text">${tf('包内区间 {0} ~ {1}（引擎禁随机，由你选值）', `${d.min}${d.unit === 'percent' ? '%' : ''}`, `${d.max}${d.unit === 'percent' ? '%' : ''}`)}</span></div>
       </div>`);
     } else if (d.valueKind === 'fixed') {
-      parts.push(`<div class="cs-fixed">包内固定值：<b>${d.defaultValue}${d.unit === 'percent' ? '%' : ''}</b></div>`);
+      parts.push(`<div class="cs-fixed">${t('包内固定值：')}<b>${d.defaultValue}${d.unit === 'percent' ? '%' : ''}</b></div>`);
     }
 
     if (d.kind === 'faction') {
-      parts.push(`<div class="cs-sub-title">目标阵营（改为享受该阵营的战斗、政策加成）</div>
+      parts.push(`<div class="cs-sub-title">${t('目标阵营（改为享受该阵营的战斗、政策加成）')}</div>
         <div class="cs-factions">${CHENSHOU_FACTION_OPTIONS.map(
-          (f) => `<button class="cs-fac${f === faction ? ' on' : ''}" data-cs-fac="${f}">${f}</button>`
+          (f) => `<button class="cs-fac${f === faction ? ' on' : ''}" data-cs-fac="${f}">${t(f)}</button>`
         ).join('')}</div>`);
     }
 
     if (d.kind === 'stat_point') {
       const used = allocTotal(alloc);
       const rest = value - used;
-      parts.push(`<div class="cs-sub-title">四维分配（合计须等于总量 ${value} 点，剩余 <b class="${rest === 0 ? 'ok' : 'warn'}">${rest}</b>）</div>
+      parts.push(`<div class="cs-sub-title">${tf('四维分配（合计须等于总量 {0} 点，剩余 {1}）', value, `<b class="${rest === 0 ? 'ok' : 'warn'}">${rest}</b>`)}</div>
         <div class="cs-alloc">${(['attack', 'defense', 'strategy', 'speed'] as const)
           .map(
             (k) => `<div class="cs-alloc-row">
@@ -2904,14 +2908,14 @@ export function openChenshouPicker(opts: {
           .join('')}</div>`);
     }
 
-    if (d.note) parts.push(`<div class="cs-d-note">注：${d.note}</div>`);
+    if (d.note) parts.push(`<div class="cs-d-note">${t('注：')}${csVi(d.note)}</div>`);
 
     const bad = d.kind === 'stat_point' && allocTotal(alloc) !== value;
     return `<div class="cs-detail">
       ${parts.join('')}
       <div class="cs-foot">
-        ${cur ? '<button class="cs-clear">清除特性</button>' : ''}
-        <button class="cs-ok"${bad ? ' disabled' : ''}>${bad ? '四维分配未等于总量' : '确认使用'}</button>
+        ${cur ? `<button class="cs-clear">${t('清除特性')}</button>` : ''}
+        <button class="cs-ok"${bad ? ' disabled' : ''}>${bad ? t('四维分配未等于总量') : t('确认使用')}</button>
       </div>
     </div>`;
   };
@@ -2929,7 +2933,7 @@ export function openChenshouPicker(opts: {
 
   const render = (): void => {
     modal.innerHTML = `<div class="cs-body">
-      <div class="cs-head">陈寿特性<span class="cs-head-sub">赛季特色系统 · 一名武将仅能使用一种 · 数据来自包内 tb_cfg_hero 106001~106017</span></div>
+      <div class="cs-head">${t('陈寿特性')}<span class="cs-head-sub">${t('赛季特色系统 · 一名武将仅能使用一种 · 数据来自包内 tb_cfg_hero 106001~106017')}</span></div>
       <div class="cs-main">${renderLeft()}${renderRight()}</div>
     </div>`;
 
