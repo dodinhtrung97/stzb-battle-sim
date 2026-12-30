@@ -10,6 +10,7 @@ import type { HeroJson } from './heroes';
 import pinyinJson from './data/pinyin.json';
 import { SKILL_REGISTRY } from '../src/data/skills';
 import { officialSkillDesc, skillDescVi, skillVi } from '../src/localization';
+import { BAIJIA_SET_VI, mechanismLabelVi, targetPhraseVi } from '../src/localization/skill_detail';
 import { displayHeroName, displayMainSkillPrefix, displaySkillName } from './displayNames';
 import { t, tf, t as tUi } from './i18n';
 import { foldSearch } from './searchFold';
@@ -403,18 +404,18 @@ function bindHeroFilter(host: HTMLElement, sel: HeroFilter, redraw: () => void, 
  */
 export function skillMeta(s: Skill): string {
   const parts: string[] = [];
-  if (s.type === 'active' && s.prepare) parts.push(`${s.prepareTurns ?? 1}回合准备`);
-  parts.push(`距离${s.range}`);
+  if (s.type === 'active' && s.prepare) parts.push(tf('{0}回合准备', s.prepareTurns ?? 1));
+  parts.push(tf('距离{0}', s.range));
   if (s.type === 'active' || s.type === 'pursuit') {
     const tr = Array.isArray(s.triggerRate) ? s.triggerRate[0] : s.triggerRate;
-    parts.push(`发动率${Math.round(tr * 100)}%`);
+    parts.push(tf('发动率{0}%', Math.round(tr * 100)));
   }
   if (s.type === 'command') {
     const c = s as Extract<Skill, { type: 'command' }>;
-    if (c.phase === 'prep') parts.push('一类指挥');
-    else parts.push('二类指挥');
+    if (c.phase === 'prep') parts.push(t('一类指挥'));
+    else parts.push(t('二类指挥'));
   }
-  if (s.type === 'passive') parts.push('被动');
+  if (s.type === 'passive') parts.push(t('被动'));
   return parts.join(' · ');
 }
 
@@ -2052,44 +2053,44 @@ export function openSkillDetail(skillId: string): void {
   if (!s) return;
   const grade = skillGrade(skillId);
   const meta = BAIJIA_SKILL_META[skillId];
-  const tagText = meta?.setName ?? gradeLabel(grade);
+  const tagText = meta?.setName ? (BAIJIA_SET_VI[meta.setName] ?? meta.setName) : t(gradeLabel(grade));
   const info = SKILL_DESCS[skillId];
   const descVi = skillDescVi(skillId);
   const descOfficial = officialSkillDesc(skillId);
   // 机制标签：效果机制名（数据层登记；攻城属性不实装，已在挂载侧剔除）
   const mechNames = mechanismNamesOf(skillId);
   const mechTags = mechNames.length
-    ? `<div class="sd-desc-title lv1">机制</div><div class="sd-mech">${mechNames.map((n) => `<span class="mech-tag">${n}</span>`).join('')}</div>`
+    ? `<div class="sd-desc-title lv1">${t('机制')}</div><div class="sd-mech">${mechNames.map((n) => `<span class="mech-tag">${mechanismLabelVi(n)}</span>`).join('')}</div>`
     : '';
   const mask = document.createElement('div');
   mask.className = 'modal-mask page-mask';
   const modal = document.createElement('div');
   modal.className = 'modal page-modal skill-detail-modal';
   modal.innerHTML = `
-    <div class="m-head"><h3>战法详情</h3><span class="m-close">×</span></div>
+    <div class="m-head"><h3>${t('战法详情')}</h3><span class="m-close">×</span></div>
     <div class="m-body">
       <div class="sd-head">
         ${skillIconHtml(skillId, 64)}
         <div class="sd-title">
           <div class="sd-name">${skillVi(skillId) ?? s.name}<i class="grade grade-${grade.toLowerCase()}">${tagText}</i></div>
-          <div class="sd-meta">${SKILL_TYPE_NAME[s.type]} · ${skillMeta(s)}${info?.targetType ? ` · 目标：${info.targetType}` : ''}</div>
+          <div class="sd-meta">${t(SKILL_TYPE_NAME[s.type])} · ${skillMeta(s)}${info?.targetType ? ` · ${t('目标：')}${targetPhraseVi(info.targetType)}` : ''}</div>
         </div>
       </div>
       <div class="sd-desc">
-        <div class="sd-desc-title">满级效果 <span class="vi-desc-status">${descOfficial ? 'Bản dịch chính thức' : 'Bản dịch tạm'}</span></div>
-        <p>${descVi?.desc ?? info?.desc ?? '（暂无官方描述）'}</p>
-        ${info?.desc1 && info.desc1 !== info.desc ? `<div class="sd-desc-title lv1">1级效果</div><p>${descVi?.desc1 ?? info.desc1}</p>` : ''}
+        <div class="sd-desc-title">${t('满级效果')} <span class="vi-desc-status">${descOfficial ? 'Bản dịch chính thức' : 'Bản dịch tạm'}</span></div>
+        <p>${descVi?.desc ?? info?.desc ?? t('（暂无官方描述）')}</p>
+        ${info?.desc1 && info.desc1 !== info.desc ? `<div class="sd-desc-title lv1">${t('1级效果')}</div><p>${descVi?.desc1 ?? info.desc1}</p>` : ''}
         ${mechTags}
       </div>
       ${
         AWAKENABLE_SKILL_IDS.has(skillId)
           ? `<div class="sd-awaken">
-        <label><input type="checkbox" class="awaken-chk" ${awakenedSkillIds.has(skillId) ? 'checked' : ''} /> 觉醒<b class="awaken-hint">（效果按 15 级计算）</b></label>
+        <label><input type="checkbox" class="awaken-chk" ${awakenedSkillIds.has(skillId) ? 'checked' : ''} /> ${t('觉醒')}<b class="awaken-hint">${t('（效果按 15 级计算）')}</b></label>
       </div>`
           : ''
       }
     </div>
-    <div class="m-foot"><button class="btn ghost done">完成</button></div>
+    <div class="m-foot"><button class="btn ghost done">${t('完成')}</button></div>
   `;
   const close = () => mask.remove();
   modal.querySelector('.m-close')!.addEventListener('click', close);
@@ -2194,7 +2195,7 @@ function openSkillPicker(team: 'red' | 'blue', slotIndex: number, slot: SlotStat
           ${skillIconHtml(id, 34)}
           <div class="pick-info">
             <div class="sn">${skillVi(id) ?? s.name}<i class="grade grade-${skillGrade(id).toLowerCase()}">${tagText}</i></div>
-            <div class="sm">${SKILL_TYPE_NAME[s.type]} · ${skillMeta(s)}${tags}</div>
+            <div class="sm">${t(SKILL_TYPE_NAME[s.type])} · ${skillMeta(s)}${tags}</div>
           </div>
         </div>
       `;
@@ -2348,7 +2349,7 @@ export function openSkillBag(): void {
         ${skillIconHtml(id, 44)}
         <div class="bag-info">
           <div class="bag-name">${skillVi(id) ?? s.name}<i class="grade grade-${skillGrade(id).toLowerCase()}">${tagText}</i></div>
-          <div class="bag-meta">${SKILL_TYPE_NAME[s.type]} · ${skillMeta(s)}</div>
+          <div class="bag-meta">${t(SKILL_TYPE_NAME[s.type])} · ${skillMeta(s)}</div>
         </div>
       `;
       item.onclick = () => openSkillDetail(id);
