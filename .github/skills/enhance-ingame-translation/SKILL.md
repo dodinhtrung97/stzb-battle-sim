@@ -21,6 +21,7 @@ Use this skill for Vietnamese localisation of Infinite Borders domain terms.
    - an English/Chinese description to translate
    - `skip`
    - `mark provisional`
+   - `delete the skill`
 
 ## Item types
 
@@ -34,12 +35,30 @@ Use this skill for Vietnamese localisation of Infinite Borders domain terms.
 - Screenshot: read the exact Vietnamese name, type, grade, target, and description. The screenshot is authoritative for official wording.
 - Literal Vietnamese text: use it exactly. If the user says it is official client text, mark it official.
 - Description: translate it to Vietnamese. If the user says it is official client wording, mark it official.
-- Lv1/Lv2 numbers may differ from source-of-trtruth Lv10 numbers. Keep source-of-truth Lv10 numbers unless the user explicitly changes them.
+- Lv1/Lv2 numbers may differ from source-of-truth Lv10 numbers. Keep source-of-truth Lv10 numbers unless the user explicitly changes them.
 - If the meaning matches but numbers differ, keep source-of-truth numbers.
 - Never invent an official Vietnamese name. If no official source exists, keep the Chinese name and mark the Vietnamese entry provisional.
 
+## Delete the skill
+
+- `delete the skill` is available only for a `skill_name` item whose source skill is believed not to exist.
+- If the operator chooses `delete the skill`, do not delete anything immediately.
+- Ask the operator to verify that this is really what they want to do, using a confirmation question such as:
+  "Are you sure you want to delete this skill from the code? This is irreversible and should only be used when the skill does not really exist."
+- Proceed only after the operator explicitly confirms `yes`.
+- If the operator says `no`, `cancel`, or gives any answer other than explicit `yes`, keep the item unresolved and ask the operator to provide one of the normal options again.
+- After explicit confirmation, identify every code reference to the source skill key and remove the skill from code, including the source skill registry entry and any code mappings/references that would otherwise leave a broken or stale skill.
+- Do not delete unrelated source Chinese data or unrelated skills.
+- Remove any stale localization dictionary entry for the deleted source skill key where applicable.
+- Run the same type checks and scan flow as `After one item`; do not add the deleted item to the session-only skip list.
+- If deletion scope is uncertain, stop and ask the operator for clarification before editing.
+
 ## Update rules
 
+- Edit the current split source-of-truth file, never the compatibility barrel:
+  - `src/localization/skills.ts`: `SKILL_VI`, `SKILL_DESC_VI`, `OFFICIAL_SKILL_DESC_IDS`
+  - `src/localization/general_names.ts`: `HERO_VI`
+  - `src/localization/status_effects.ts`: `STATUS_VI`, `OFFICIAL_STATUS_IDS`
 - `SKILL_VI`: confirmed Vietnamese skill name keyed by source skill id.
 - `HERO_VI`: confirmed Vietnamese general name keyed by Chinese source name.
 - `SKILL_DESC_VI`: Vietnamese full-level and level-1 descriptions keyed by source skill id.
@@ -67,7 +86,15 @@ The persistent status is the `src/localization/` module:
 - `src/localization/skills.ts`: `SKILL_VI`, `SKILL_DESC_VI`, `OFFICIAL_SKILL_DESC_IDS`
 - `src/localization/general_names.ts`: `HERO_VI`
 - `src/localization/status_effects.ts`: `STATUS_VI`, `OFFICIAL_STATUS_IDS`
-- `src/localization/index.ts`: compatibility re-exports for existing imports
+- `src/localization/index.ts`: compatibility re-exports only; do not edit dictionaries there
+
+### Current structure and legacy fallback
+
+- The current source-of-truth is the split `src/localization/` module. `src/localization.ts` no longer exists.
+- `scripts/_localization_scan.mts` reads the three split files directly. It does not use `src/localization/index.ts` as a dictionary source.
+- A read-only attachment named `file_localization.ts` is a snapshot of the old monolithic `src/localization.ts`. It may be useful for historical comparison, but it is not current source-of-truth.
+- If a tool, editor, or skill loader falls back to `file_localization.ts` or `src/localization.ts`, re-resolve the current split files before editing or reporting status.
+- Never copy the old monolithic file back into the repository, and never merge its old contents with the current split dictionaries without checking the exact current file.
 
 In a new chat, run the startup script and continue from the first unresolved item. Do not rely on previous chat context.
 

@@ -24,6 +24,13 @@ export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
   公孙瓒: 'Công Tôn Toản',
   大乔: 'Đại Kiều',
   关银屏: 'Quan Ngân Bình',
+  貂蝉: 'Điêu Thuyền',
+  张辽: 'Trương Liêu',
+  荀彧: 'Tuân Úc',
+  木鹿大王: 'Mộc Lộc Vương',
+  黄盖: 'Hoàng Cái',
+  法正: 'Pháp Chính',
+  许褚: 'Hứa Chử',
 });
 
 export function heroVi(chineseName: string): string | undefined {
