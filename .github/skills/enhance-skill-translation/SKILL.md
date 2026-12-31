@@ -1,5 +1,5 @@
 ---
-name: enhance-ingame-translation
+name: enhance-skill-translation
 description: Resume and extend the Vietnamese Infinite Borders in-game localisation workflow. Use when the user wants to fill or correct skill names, general names, skill descriptions, status terms, or other in-game domain terminology across multiple chats.
 ---
 
@@ -108,6 +108,6 @@ The persistent status is the `src/localization/` module:
 
 In a new chat, run the startup script and continue from the first unresolved item. Do not rely on previous chat context.
 
-## Future categories
+## Treasures
 
-When the user asks to localise weapons/treasures, add `WEAPON_VI`, `WEAPON_DESC_VI`, and `OFFICIAL_WEAPON_DESC_IDS`, then extend the scan script to include them.
+Treasures (宝物) and forging affixes are handled by `enhance-treasure-translation`, not this skill.

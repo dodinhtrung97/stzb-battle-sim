@@ -58,6 +58,10 @@ const HINTS = {
   戒备: { blueMax: 22, pinkMin: 24, pinkMax: 26, red: 30 },
   // 机敏·奔袭·击虚·不懈：3/4/5/6/7/8/9
   机敏: { blueMax: 6, pinkMin: 7, pinkMax: 8, red: 9 },
+  // Thiện Chiến（组 13，叠加 3~7 次）：「机敏」档位按区间 3~7 收敛（用户 2026-12 确认）
+  thien_chien: { blueMax: 4, pinkMin: 5, pinkMax: 6, red: 7 },
+  // Tàng Phong（组 14，区间 10%~30%）：与「陷阵·驱火」同为 10~30% 量级，取同一档位
+  tang_phong: { blueMax: 22, pinkMin: 24, pinkMax: 26, red: 30 },
   奔袭: { blueMax: 6, pinkMin: 7, pinkMax: 8, red: 9 },
   击虚: { blueMax: 6, pinkMin: 7, pinkMax: 8, red: 9 },
   不懈: { blueMax: 6, pinkMin: 7, pinkMax: 8, red: 9 },
@@ -96,7 +100,13 @@ function parseRange(desc) {
   if (parts.length < 2 || parts.some((n) => Number.isNaN(n))) return null;
   return { min: Math.min(parts[0], parts[1]), max: Math.max(parts[0], parts[1]) };
 }
-const affixUnit = (desc) => (desc.includes('%') ? 'percent' : /个控制效果|前\d/.test(desc) && !desc.includes('回合') ? 'count' : desc.includes('回合') ? 'round' : 'point');
+/** 词条量纲：区间标记内带 % = 百分比；区间外的固定 % 不算（thien_chien 的「2%」是固定值，区间 #3~7# 是叠加次数） */
+const affixUnit = (desc) => {
+  const rangeText = /#([^#]+)#/.exec(desc)?.[1] ?? '';
+  if (rangeText.includes('%')) return 'percent';
+  if (/可叠加/.test(desc)) return 'count';
+  return desc.includes('%') ? 'percent' : /个控制效果|前\d/.test(desc) && !desc.includes('回合') ? 'count' : desc.includes('回合') ? 'round' : 'point';
+};
 
 const combat = src.treasures.filter((t) => t.quality === '稀世' && t.skillName && t.featureGroup !== POLICY_GROUP);
 

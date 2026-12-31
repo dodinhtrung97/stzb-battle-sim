@@ -1,5 +1,5 @@
 /**
- * 率土之滨【稀世】宝物数据（战斗类 40 件 + 锻造词条 36 条 / 11 组）
+ * 率土之滨【稀世】宝物数据（战斗类 40 件 + 锻造词条 38 条 / 13 组）
  *
  * ⚠️ 自动生成，请勿手改 —— 重新生成：`node scripts/gen_treasure_data.mjs`
  *    数据源：`dateyuan/宝物数据.json` ← `node scripts/fetch_gear_data.mjs`（网易官网宝物库服务端 JSON）
@@ -1863,7 +1863,14 @@ export const TREASURES: TreasureDef[] = [
       "image": "/gears/gear_1129.jpg",
       "icon": "/gears/gear_1129_s.jpg",
       "affixGroup": 0,
-      "affixPool": [],
+      "affixPool": [
+        "天资",
+        "戒备",
+        "机敏",
+        "熟虑",
+        "坚忍",
+        "仁心"
+      ],
       "source": "client-hot-20261104",
       "effects": [
         {
@@ -1905,8 +1912,15 @@ export const TREASURES: TreasureDef[] = [
       "type": "剑",
       "image": "/gears/gear_1132.jpg",
       "icon": "/gears/gear_1132_s.jpg",
-      "affixGroup": 0,
-      "affixPool": [],
+      "affixGroup": 13,
+      "affixPool": [
+        "骁锐",
+        "坚忍",
+        "天资",
+        "不懈",
+        "清毅",
+        "thien_chien"
+      ],
       "source": "client-hot-20261104",
       "effects": [
         {
@@ -1951,7 +1965,14 @@ export const TREASURES: TreasureDef[] = [
       "image": "/gears/gear_1135.jpg",
       "icon": "/gears/gear_1135_s.jpg",
       "affixGroup": 0,
-      "affixPool": [],
+      "affixPool": [
+        "骁锐",
+        "破敌",
+        "陷阵",
+        "强击",
+        "清毅",
+        "tang_phong"
+      ],
       "source": "client-hot-20261104",
       "effects": [
         {
@@ -2461,6 +2482,32 @@ export const AFFIXES: Record<string, AffixDef> = {
         "pinkMax": 18,
         "red": 20
       }
+    },
+    "tang_phong": {
+      "name": "tang_phong",
+      "desc": "若本回合未进行普通攻击，下一回合首次普通攻击无视目标#10%~30%#防御属性",
+      "min": 10,
+      "max": 30,
+      "unit": "percent",
+      "hint": {
+        "blueMax": 22,
+        "pinkMin": 24,
+        "pinkMax": 26,
+        "red": 30
+      }
+    },
+    "thien_chien": {
+      "name": "thien_chien",
+      "desc": "每次造成攻击或策略伤害时，自身攻击或策略伤害提高2%，可叠加#3~7#次",
+      "min": 3,
+      "max": 7,
+      "unit": "count",
+      "hint": {
+        "blueMax": 4,
+        "pinkMin": 5,
+        "pinkMax": 6,
+        "red": 7
+      }
     }
   };
 
@@ -2557,6 +2604,17 @@ export const AFFIX_GROUPS: Record<number, string[]> = {
       "不屈",
       "不懈",
       "威势"
+    ],
+    "13": [
+      "骁锐",
+      "坚忍",
+      "天资",
+      "不懈",
+      "清毅",
+      "thien_chien"
+    ],
+    "14": [
+      "tang_phong"
     ]
   };
 

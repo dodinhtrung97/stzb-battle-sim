@@ -867,6 +867,10 @@ export interface CombatContext {
   stacksReduceCounters?: Map<string, number>;
   /** 兵力阈值首次跨越去重（甚陷不惧）：key `${skillId}:${unitId}:${threshold}` */
   troopThresholdKeys?: Set<string>;
+  /** 宝物【藏锋】：单位最近一次发起普攻所在的回合（key = 单位 id） */
+  basicAttackRounds?: Map<string, number>;
+  /** 宝物【藏锋】：本回合已武装、待本回合首次普攻结算的无视防御比例（key = 单位 id，0~1） */
+  armedBasicIgnore?: Map<string, number>;
   /** 「每回合首次造成伤害」去重（以直报怨）：key `${回合}:${skillId}:${casterId}` */
   dealFirstKeys?: Set<string>;
   /** 宝物「归心」：我军全体主动战法发动次数计数（key `${unitId}:${sourceSkillId}`） */
@@ -5704,6 +5708,10 @@ function pushStatus(
       : {}),
     // 宝物「选锋」：普攻后的一次性策略增伤
     ...(create.type === 'treasure_basic_next' ? { rate: create.rate } : {}),
+    // 宝物「Thiện Chiến」：造成伤害叠层（stacks 累计已叠层数，上限 maxStacks）
+    ...(create.type === 'treasure_deal_stack'
+      ? { perStack: create.perStack, maxStacks: create.maxStacks, stacks: 0 }
+      : {}),
     // 宝物「穿影」：攻击伤害计次（counter 累计次数，满 every 次排队一次追加攻击）
     ...(create.type === 'treasure_strike_count'
       ? { every: create.every, rate: create.rate, maxDistance: create.maxDistance, counter: 0 }
@@ -6068,6 +6076,8 @@ export function isBeneficialStatus(s: Status): boolean {
     case 'treasure_basic_count':
     case 'treasure_basic_next':
     case 'treasure_basic_purge':
+    // 宝物：造成伤害叠层（Thiện Chiến）
+    case 'treasure_deal_stack':
     // 宝物：恢复加成 / 恢复触发减伤
     case 'heal_out_boost':
     case 'heal_trigger_reduce':
@@ -6265,7 +6275,7 @@ export function effectiveStat(
  * 攻击伤害用的目标防御：先生效属性，再按攻击方 ignore_def 比例折减。
  * 攻防差 = 攻击 − 目标防御 × (1 − 无视比例)。
  */
-function physicalTargetDefense(attacker: UnitState, target: UnitState, ignoresDefense = false): number {
+function physicalTargetDefense(attacker: UnitState, target: UnitState, ignoresDefense = false, extraIgnore = 0): number {
   if (ignoresDefense) return 0; // 忠克猛烈：本战法造成的伤害无视目标防御属性
   // 只吃「物理轨」无视防御（damageType 缺省 = physical；strategy 轨留给策略伤害用的目标谋略折减）
   const ignore = sumRates(
@@ -6274,7 +6284,14 @@ function physicalTargetDefense(attacker: UnitState, target: UnitState, ignoresDe
     ),
     'ignore_def'
   );
-  return applyIgnoreDef(effectiveStat(target, 'defense'), ignore);
+  return applyIgnoreDef(effectiveStat(target, 'defense'), ignore + extraIgnore);
+}
+
+/** 宝物【藏锋】：取出并清空本次普攻的待结算无视防御比例（没有武装则 0）。 */
+function takeArmedBasicIgnore(ctx: CombatContext, unit: UnitState): number {
+  const rate = ctx.armedBasicIgnore?.get(unit.general.id) ?? 0;
+  if (rate > 0) ctx.armedBasicIgnore!.delete(unit.general.id);
+  return rate;
 }
 
 /** 策略伤害结算用的目标谋略：按攻击方「策略轨」ignore_def 比例折减（统军畏慎「无视敌方 60% 谋略属性」）。 */
@@ -7692,6 +7709,26 @@ function triggerBasicHitHooks(ctx: CombatContext, attacker: UnitState, hitTarget
 
   // 宝物·普攻命中后（蓄锐 / 选锋 / 破障）：无宝物时零开销
   applyTreasureBasicHit(ctx, attacker, hitTarget);
+}
+
+/**
+ * 宝物「Thiện Chiến」：携带者每造成一次伤害（攻击或策略，DoT 跳伤除外）→ 叠 1 层「造成伤害提高」
+ * （同源 stack 累加，封顶 maxStacks；与 `treasure_basic_count` 同口径经 inflictStatus 落地）。
+ */
+function applyTreasureDealStack(ctx: CombatContext, source: UnitState): void {
+  for (const s of [...source.statuses]) {
+    if (s.type !== 'treasure_deal_stack') continue;
+    if (s.stacks >= s.maxStacks) continue;
+    s.stacks += 1;
+    inflictStatus(
+      ctx,
+      source,
+      { type: 'damage_boost', rate: s.perStack, duration: 999, direction: 'caused', stack: true },
+      s.sourceSkillType,
+      s.sourceSkillId,
+      source.general.id,
+    );
+  }
 }
 
 /**
@@ -11554,6 +11591,9 @@ function normalAttack(
 
 /** 计算并结算一次普攻；返回**实际结算目标**（强制目标 / 援护改判 / 承担改判后的目标）。 */
 function dealAttack(ctx: CombatContext, unit: UnitState, target: UnitState): UnitState {
+  // 宝物【藏锋】：记录本回合发起过普攻（只要进入普攻结算即算，不论是否命中/规避）
+  ctx.basicAttackRounds ??= new Map();
+  ctx.basicAttackRounds.set(unit.general.id, ctx.currentRound);
   // 天子诏令：本回合首次伤害/普攻强制选中点名目标（无视距离）；定军山：首次普攻按几率选中敌军指定站位
   target = decreeForceTarget(ctx, unit) ?? consumePositionSnipe(ctx, unit, 'basic') ?? target;
   // 援护（唯一结算点）：不论目标来自随机选敌 / 挑衅 / 强制目标 / 连击第二刀，都改由保护者承接。
@@ -11567,7 +11607,8 @@ function dealAttack(ctx: CombatContext, unit: UnitState, target: UnitState): Uni
   // 常驻伤害前叠层（持节镇西）：攻击方叠攻击、受击者叠防御
   triggerStackBuff(ctx, unit, hit, 'physical');
   const atk = effectiveStat(unit, 'attack');
-  const def = physicalTargetDefense(unit, hit);
+  // 宝物【藏锋】：本回合首次普攻额外无视目标防御（武装在回合开始时完成，这里消耗一次）
+  const def = physicalTargetDefense(unit, hit, false, takeArmedBasicIgnore(ctx, unit));
   const hitCtx: DamageHitContext = { damageSource: 'basic', damageType: 'physical' };
   const { causedMult, takenMult } = damageBoosts(ctx, unit, hit, hitCtx);
   // 受击减伤（健卒不殆 / 分险 thisHitReduce）：并进同一求和池（加算），不另开乘区
@@ -12776,6 +12817,8 @@ export function applyDamage(
     if (source) triggerDealPunish(ctx, source);
     // 友军造成匹配伤害后同源叠层（久战熟谋）
     if (source) triggerAllyDealStack(ctx, source, damageType);
+    // 宝物「Thiện Chiến」：自身每造成一次攻击/策略伤害（DoT 跳伤不计）→ 自身伤害叠层
+    if (source && !hit?.dotType) applyTreasureDealStack(ctx, source);
     // 自身造成「攻击伤害」后叠层（selfPhysBoost.onDealPhysical）+ 宝物「穿影」计次：
     // DoT 逃兵（动摇）不是攻击，不计入
     if (source && damageType === 'physical' && !hit?.dotType) {

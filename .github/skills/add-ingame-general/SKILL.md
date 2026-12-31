@@ -336,7 +336,7 @@ Do not invent missing skill numbers or mechanics.
 
 ## Localisation changes
 
-Follow `enhance-ingame-translation`:
+Follow `enhance-skill-translation`:
 
 - edit `src/localization/general_names.ts` for the Vietnamese general name
 - edit `src/localization/skills.ts` for the Vietnamese skill name/description

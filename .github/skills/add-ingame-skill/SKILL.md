@@ -96,7 +96,7 @@ The image is authoritative for the text visible in that image, but it is not aut
 
 ## Localisation changes
 
-Follow `enhance-ingame-translation` rules:
+Follow `enhance-skill-translation` rules:
 
 - edit current split source-of-truth files:
   - `src/localization/skills.ts`

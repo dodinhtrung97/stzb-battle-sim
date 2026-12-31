@@ -135,7 +135,7 @@ export const MECHANISM_VI: Readonly<Record<string, string>> = Object.freeze({
   援护: 'Yểm hộ',
   挑衅: 'Khiêu khích',
   承担攻击伤害: 'Gánh sát thương tấn công',
-  洞察: 'Thấu thị',
+  洞察: 'Động Sát',
   看破: 'Nhìn thấu',
   镇静: 'Trấn tĩnh',
   规避: 'Lẩn tránh',

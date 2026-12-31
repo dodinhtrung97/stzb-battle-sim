@@ -17,7 +17,7 @@
       "罕俦": 38,
       "稀世": 38
     },
-    "affixGroups": 12
+    "affixGroups": 14
   },
   "affixGroups": [
     {
@@ -393,6 +393,46 @@
         {
           "name": "取衡",
           "desc": "每有一位农桑类武将施政，四项资源中产量最少的资源产量提升#50~150#"
+        }
+      ]
+    },
+    {
+      "groupId": 13,
+      "affixCount": 6,
+      "affixes": [
+        {
+          "name": "骁锐",
+          "desc": "攻击属性提高#5%~15%#"
+        },
+        {
+          "name": "坚忍",
+          "desc": "受到的主动战法伤害降低#10%~20%#"
+        },
+        {
+          "name": "天资",
+          "desc": "谋略属性提高#5%~15%#"
+        },
+        {
+          "name": "不懈",
+          "desc": "自身每低于初始兵力15%，受到的恢复效果提升#3%~9%#"
+        },
+        {
+          "name": "清毅",
+          "desc": "第#5~8#回合武将行动时获得洞察状态"
+        },
+        {
+          "name": "thien_chien",
+          "desc": "每次造成攻击或策略伤害时，自身攻击或策略伤害提高2%，可叠加#3~7#次"
+        }
+      ]
+    },
+    {
+      "groupId": 14,
+      "affixCount": 1,
+      "affixes": [
+        {
+          "name": "tang_phong",
+          "desc": "若本回合未进行普通攻击，下一回合首次普通攻击无视目标#10%~30%#防御属性"
         }
       ]
     }
@@ -4335,7 +4375,14 @@
       "condition": "武将等级达到20级",
       "desc": "旧传禹王治水，常以玄玉为盘，记山川水势，问风候晴雨。后世军中沿用此制，用以辨方位、察地形、定行军路线，虽为器具，制作极精。",
       "featureGroup": 0,
-      "affixPool": [],
+      "affixPool": [
+        "天资",
+        "戒备",
+        "机敏",
+        "熟虑",
+        "坚忍",
+        "仁心"
+      ],
       "woodAdvance": 0,
       "ironAdvance": 0,
       "woodForge": 0,
@@ -4415,8 +4462,8 @@
       "obtain": "由雕纹匕首进阶而成",
       "condition": "武将等级达到20级",
       "desc": "古有异匕，薄若秋霜，镂影其上，日照而纹不见，夜行则寒光自生。传言持之者可断甲缝、裂铁环，刺客得此，百步之内无人能察。",
-      "featureGroup": 0,
-      "affixPool": [],
+      "featureGroup": 13,
+      "affixPool": ["骁锐", "坚忍", "天资", "不懈", "清毅", "thien_chien"],
       "woodAdvance": 0,
       "ironAdvance": 0,
       "woodForge": 0,
@@ -4497,7 +4544,7 @@
       "condition": "武将等级达到20级",
       "desc": "戟长而锋烈，挥之如怒蛟出水。旧传猛士奋髯持此，阵前连破重骑，所向之处，甲胄皆裂。",
       "featureGroup": 0,
-      "affixPool": [],
+      "affixPool": ["骁锐", "破敌", "陷阵", "强击", "清毅", "tang_phong"],
       "woodAdvance": 0,
       "ironAdvance": 0,
       "woodForge": 0,

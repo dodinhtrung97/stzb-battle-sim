@@ -44,9 +44,8 @@ describe('宝物数据（稀世）', () => {
     for (const t of TREASURES) {
       expect(['刀', '剑', '长兵', '弓', '扇', '其他']).toContain(t.type);
       if ((t as { source?: string }).source === 'client-hot-20261104') {
-        // 锻造词条池来自客户端池表，本轮未解析 —— 明确锁「未知」而不是编一个组
-        expect(t.affixGroup).toBe(0);
-        expect(t.affixPool).toEqual([]);
+        // 热更件：除用户已确认单独成组的 镂影(1132) = 组 13，其余仍「未知」= 0
+        expect(t.affixGroup).toBe(t.id === 1132 ? 13 : 0);
       } else {
         expect(t.affixGroup).toBeGreaterThanOrEqual(1);
         expect(t.affixGroup).toBeLessThanOrEqual(11); // 12 = 内政，已剔除
@@ -81,10 +80,17 @@ describe('宝物数据（稀世）', () => {
     }
   });
 
-  it('锻造词条池：官网 36 件每件 6~7 条且与所属组一致；热更 4 件为空池（待解）', () => {
+  it('锻造词条池：官网 36 件每件 6~7 条且与所属组一致；热更件除用户已给出的池外为空池（待解）', () => {
+    // 用户已提供池子的热更件（2026-12 录入）；其余热更件仍待解 → 空池
+    const HOT_POOLS_SUPPLIED: Record<number, string[]> = {
+      1129: ['天资', '戒备', '机敏', '熟虑', '坚忍', '仁心'],
+      1132: ['骁锐', '坚忍', '天资', '不懈', '清毅', 'thien_chien'],
+      1135: ['骁锐', '破敌', '陷阵', '强击', '清毅', 'tang_phong'],
+    };
     for (const t of TREASURES) {
       if ((t as { source?: string }).source === 'client-hot-20261104') {
-        expect(t.affixPool).toEqual([]);
+        expect(t.affixPool).toEqual(HOT_POOLS_SUPPLIED[t.id] ?? []);
+        for (const name of t.affixPool) expect(AFFIXES[name], `缺词条 ${name}`).toBeTruthy();
         continue;
       }
       expect([6, 7]).toContain(t.affixPool.length);
@@ -93,11 +99,11 @@ describe('宝物数据（稀世）', () => {
     }
   });
 
-  it('词条表：36 条（官方 42 减去 G12 内政 6 条），区间 min<max，颜色提示单调', () => {
-    expect(Object.keys(AFFIXES)).toHaveLength(36);
+  it('词条表：官方 36 条（42 减去 G12 内政 6 条）+ 组 13 thien_chien + 组 14 tang_phong = 38，区间 min<max，颜色提示单调', () => {
+    expect(Object.keys(AFFIXES)).toHaveLength(38);
     const allNames = RAW.affixGroups.flatMap((g) => g.affixes.map((a) => a.name));
     const policyNames = RAW.affixGroups.find((g) => g.groupId === 12)!.affixes.map((a) => a.name);
-    expect(new Set(allNames).size).toBe(42);
+    expect(new Set(allNames).size).toBe(44); // 官方 42 + 组 13 thien_chien + 组 14 tang_phong
     expect(policyNames).toHaveLength(6);
     for (const name of policyNames) expect(AFFIXES[name]).toBeUndefined();
 

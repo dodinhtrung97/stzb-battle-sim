@@ -98,6 +98,7 @@ export const STATUS_META: Record<StatusType, { name: string; kind: EffectKind }>
   treasure_basic_count: { name: '普攻计数（宝物）', kind: '中性' },
   treasure_basic_next: { name: '下次普攻强化', kind: '增益' },
   treasure_basic_purge: { name: '普攻清除（宝物）', kind: '中性' },
+  treasure_deal_stack: { name: '造成伤害叠层（宝物）', kind: '增益' },
   heal_out_boost: { name: '造成恢复提高', kind: '增益' },
   heal_trigger_reduce: { name: '恢复触发减伤', kind: '增益' },
   treasure_after_main: { name: '主战法后增伤', kind: '增益' },

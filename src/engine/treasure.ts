@@ -153,6 +153,9 @@ const MECHANICS: Record<string, Mechanic> = {
   穿杨: () => [{ type: 'range_buff', amount: 1, duration: FOREVER } as CreateStatus],
   豪纵: () => [{ type: 'skill_range_buff', amount: 1, duration: FOREVER } as CreateStatus],
 
+  // Thiện Chiến（锻造词条，无中文名）：每次造成攻击/策略伤害，自身伤害 +2%，可叠加至 v 层（玩家选 3~7）
+  thien_chien: (v) => [{ type: 'treasure_deal_stack', perStack: 0.02, maxStacks: v, duration: FOREVER } as CreateStatus],
+
   // ── 恢复 ──
   抖擞: (v) => [{ type: 'heal_boost', rate: v / 100, duration: FOREVER } as CreateStatus],
 
@@ -307,6 +310,14 @@ const OVERRIDES: Record<string, Mechanic> = {
 /** 尚未落地的词条（分档见方案 §3.2）；键 = 词条名，值 = 需要的机制 */
 export const PENDING: Record<string, string> = {};
 
+/**
+ * 锻造词条是否有任何引擎落点（同名机制 / 覆盖表 / 回合钩子 / PENDING 登记）。
+ * 守护测试用：池子里出现的词条必须至少满足其一，否则玩家选了它也不会生效。
+ */
+export function hasAffixMechanic(name: string): boolean {
+  return Boolean(MECHANICS[name] || OVERRIDES[`affix:${name}`] || ROUND_START_HOOKS[name] || PENDING[name]);
+}
+
 /** 取某条特效的机制（先查覆盖表，再查同名表） */
 function mechanicFor(treasureId: number, effect: TreasureEffectDef): Mechanic | undefined {
   return OVERRIDES[`${treasureId}:${effect.slot}`] ?? MECHANICS[effect.name];
@@ -383,6 +394,15 @@ const ROUND_START_HOOKS: Record<string, RoundStartHook> = {
   清毅: (ctx, unit, value, sourceId) => {
     if (ctx.currentRound !== value) return;
     inflictStatus(ctx, unit, { type: 'insight', duration: 1 }, TREASURE_SOURCE_TYPE, sourceId, unit.general.id);
+  },
+  // 藏锋（锻造词条，无中文名）：若上一回合未进行普攻，本回合首次普攻无视目标 v%（10~30）防御。
+  // 每回合开始先清掉旧武装，再按「上一回合是否发起过普攻」重新武装（武装仅覆盖本回合的首次普攻）。
+  tang_phong: (ctx, unit, value) => {
+    ctx.armedBasicIgnore ??= new Map();
+    ctx.armedBasicIgnore.delete(unit.general.id);
+    if (ctx.currentRound < 2) return; // 第 1 回合没有「上一回合」
+    if (ctx.basicAttackRounds?.get(unit.general.id) === ctx.currentRound - 1) return;
+    ctx.armedBasicIgnore.set(unit.general.id, value / 100);
   },
   // 善谋（锻造词条）：第 4、6 回合，造成攻击伤害的武将主战法发动率提高
   善谋: (ctx, unit, value, sourceId) => {

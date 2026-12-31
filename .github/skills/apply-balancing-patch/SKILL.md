@@ -353,7 +353,7 @@ A balancing patch skill can detect and report unsupported weapon changes, but it
 
 ## Localisation changes
 
-Follow `enhance-ingame-translation`:
+Follow `enhance-skill-translation`:
 
 - `src/localization/skills.ts`
   - `SKILL_VI`
