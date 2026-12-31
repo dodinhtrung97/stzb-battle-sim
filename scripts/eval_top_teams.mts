@@ -70,6 +70,12 @@ const BASE_SEED = 20260922;
 const SAMPLER_SEED = Number(arg('sampler-seed', '20261211'));
 const POSITIONS: General['position'][] = ['大营', '中军', '前锋'];
 const MAX_SAMPLE_TRIES = 200000;
+/** Operator's team presets (app export or plain list). Optional. */
+const SEEDS_PATH = arg('seeds', '');
+/** Share of samples drawn from presets (as-is or mutated). The rest stay random. */
+const SEED_SHARE = Math.min(1, Math.max(0, Number(arg('seed-share', '0.33'))));
+/** Of the seed samples, the share that screens the preset unchanged; the rest are mutants */
+const PRESET_AS_IS_SHARE = 0.3;
 
 // ─── Shared helpers ───
 
@@ -180,19 +186,28 @@ interface Learned {
   globalMean: number;
 }
 
-/** Sums of residuals for one feature pair: n, Σr, Σr² */
+/**
+ * Residuals for one feature pair, kept per hero group. A hero group is the sorted triple of hero ids:
+ * teams in the same group differ only by strategems or free points, so they are not independent.
+ */
 interface Moment {
   n: number;
   sum: number;
-  sumSq: number;
+  groups: Map<string, { n: number; sum: number }>;
 }
 
 /** Pairs need this many teams before they can be called a synergy or used to bias sampling */
 const PAIR_MIN_N = 8;
+/** ... and this many distinct hero groups, so the error is measured across independent units */
+const PAIR_MIN_GROUPS = 3;
 /** Pairs with at least this many teams are listed as candidates (not confirmed) */
 const PAIR_LIST_MIN_N = 4;
-/** Shrinkage prior: a pair's mean residual counts as n / (n + PAIR_PRIOR) of its observed value */
+/** Shrinkage prior on the number of hero groups: a pair counts as groups / (groups + PAIR_PRIOR) */
 const PAIR_PRIOR = 10;
+/** Smallest standard error a pair may report (one battle in a 3-run × 17-opponent screen ≈ 2 points, halved for draws) */
+const PAIR_SE_FLOOR = 0.02;
+
+const heroGroupOf = (team: Slot[]): string => team.map((s) => s.heroId).sort().join('+');
 
 function pickWeighted<T>(rng: () => number, items: T[], weight: (t: T) => number): T {
   const ws = items.map(weight);
@@ -345,7 +360,13 @@ interface LedgerRecord {
   runsPerOpponent: number;
   tally: Tally;
   ts: number;
+  /** Where the team came from. Records written before seeding have no origin and count as random. */
+  origin?: Origin;
+  /** Preset name for 'preset' and 'mutant' records */
+  seedName?: string;
 }
+
+type Origin = 'random' | 'preset' | 'mutant';
 
 interface LedgerView {
   screen: Map<string, LedgerRecord>;
@@ -420,28 +441,40 @@ const PAIR_SEP = ' & ';
  */
 interface PairSummary {
   n: number;
+  groups: number;
+  /** Mean of the per-group mean residuals (each hero group counts once) */
   mean: number;
+  /** Standard error across hero groups; Infinity when there is only one group */
   se: number;
   verdict: 'synergy' | 'anti-synergy' | 'candidate' | 'none';
 }
 
 function summarisePair(m: Moment): PairSummary {
-  const mean = m.sum / m.n;
-  const variance = m.n > 1 ? Math.max(0, (m.sumSq - (m.sum * m.sum) / m.n) / (m.n - 1)) : 0;
-  const se = Math.sqrt(variance / m.n);
+  const groupMeans = [...m.groups.values()].map((g) => g.sum / g.n);
+  const k = groupMeans.length;
+  const mean = groupMeans.reduce((a, b) => a + b, 0) / k;
+  const variance = k > 1 ? groupMeans.reduce((acc, x) => acc + (x - mean) ** 2, 0) / (k - 1) : 0;
+  // Floor: a screen resolves a team's score only in steps of about one battle (≈ 2 points), so an
+  // error below that is an artefact of near-zero outcomes, not evidence of precision.
+  const se = k > 1 ? Math.max(PAIR_SE_FLOOR, Math.sqrt(variance / k)) : Number.POSITIVE_INFINITY;
   let verdict: PairSummary['verdict'] = 'none';
-  if (m.n >= PAIR_MIN_N && mean !== 0 && Math.abs(mean) >= 2 * se) verdict = mean > 0 ? 'synergy' : 'anti-synergy';
-  else if (m.n >= PAIR_LIST_MIN_N) verdict = 'candidate';
-  return { n: m.n, mean, se, verdict };
+  if (m.n >= PAIR_MIN_N && k >= PAIR_MIN_GROUPS && mean !== 0 && Math.abs(mean) >= 2 * se) {
+    verdict = mean > 0 ? 'synergy' : 'anti-synergy';
+  } else if (m.n >= PAIR_LIST_MIN_N) {
+    verdict = 'candidate';
+  }
+  return { n: m.n, groups: k, mean, se, verdict };
 }
 
-/** Sampling weight for a pair of features. 1 unless the pair has enough teams behind it. */
+/** Sampling weight for a pair of features. 1 unless the pair is a confirmed synergy or anti-synergy. */
 function pairFactor(learned: Learned | null, a: string, b: string): number {
   if (!learned) return 1;
   const key = a < b ? `${a}${PAIR_SEP}${b}` : `${b}${PAIR_SEP}${a}`;
   const m = learned.pairs.get(key);
-  if (!m || m.n < PAIR_MIN_N) return 1;
-  const shrunk = (m.sum / m.n) * (m.n / (m.n + PAIR_PRIOR));
+  if (!m) return 1;
+  const s = summarisePair(m);
+  if (s.verdict !== 'synergy' && s.verdict !== 'anti-synergy') return 1;
+  const shrunk = s.mean * (s.groups / (s.groups + PAIR_PRIOR));
   return Math.max(0.05, 1 + shrunk * 20);
 }
 
@@ -481,13 +514,17 @@ function learnFrom(records: LedgerRecord[]): Learned | null {
     if (feats.length < 2) return;
     const predicted = feats.reduce((acc, f) => acc + feat.get(f)!.sum / feat.get(f)!.n, 0) / feats.length;
     const residual = learnScore(rec.tally) - predicted;
+    const group = heroGroupOf(rec.team);
     for (let a = 0; a < feats.length; a += 1) {
       for (let b = a + 1; b < feats.length; b += 1) {
         const key = `${feats[a]}${PAIR_SEP}${feats[b]}`;
-        const m = pairs.get(key) ?? { n: 0, sum: 0, sumSq: 0 };
+        const m = pairs.get(key) ?? { n: 0, sum: 0, groups: new Map<string, { n: number; sum: number }>() };
         m.n += 1;
         m.sum += residual;
-        m.sumSq += residual * residual;
+        const g = m.groups.get(group) ?? { n: 0, sum: 0 };
+        g.n += 1;
+        g.sum += residual;
+        m.groups.set(group, g);
         pairs.set(key, m);
       }
     }
@@ -581,7 +618,7 @@ function writeLearnings(records: LedgerRecord[], runs: RunSummary[]): void {
   out.push(`- Screening records under the current fingerprint: ${records.length}.`);
   out.push('- Level is fixed at 40 and redness at 0. Free points are searched like strategems and weapons.');
   out.push('- Half of all samples are guided by these tables; the other half stay uniform so untried options keep getting explored.');
-  out.push(`- A combination is called a synergy only with at least ${PAIR_MIN_N} teams and a mean residual at least twice its standard error. Smaller pairs are candidates and do not steer sampling.`);
+  out.push(`- A combination is called a synergy only with at least ${PAIR_MIN_N} teams in at least ${PAIR_MIN_GROUPS} hero groups, and a mean residual at least twice its standard error across those groups. Smaller pairs are candidates and do not steer sampling.`);
   fs.writeFileSync(LEARNINGS_FILE, out.join('\n'), 'utf8');
 }
 
@@ -606,9 +643,12 @@ function combinationLines(records: LedgerRecord[]): string[] {
     if (list.length === 0) {
       out.push('None yet.');
     } else {
-      out.push('| Combination | Teams | Mean residual | ± standard error |');
-      out.push('| --- | --- | --- | --- |');
-      for (const r of list) out.push(`| ${r.label} | ${r.n} | ${(r.mean * 100).toFixed(2)} pts | ${(r.se * 100).toFixed(2)} pts |`);
+      out.push('| Combination | Teams | Hero groups | Mean residual | ± standard error across groups |');
+      out.push('| --- | --- | --- | --- | --- |');
+      for (const r of list) {
+        const se = Number.isFinite(r.se) ? `${(r.se * 100).toFixed(2)} pts` : 'n/a';
+        out.push(`| ${r.label} | ${r.n} | ${r.groups} | ${(r.mean * 100).toFixed(2)} pts | ${se} |`);
+      }
     }
     out.push('');
   };
@@ -675,6 +715,172 @@ function runVs(myGen: General[], opps: Opponent[], runs: number, seed: number, d
   return { tally, complete, battles };
 }
 
+// ─── Seeds: the operator's team presets, checked against the account ───
+
+interface Seed {
+  name: string;
+  team: Team;
+}
+
+interface RawPresetSlot {
+  heroId?: string | null;
+  extraSkillIds?: string[];
+  freePoints?: Partial<Free>;
+  treasure?: { treasureId?: number } | null;
+  level?: number;
+  redness?: number;
+}
+
+type RawPreset = { name?: string; slots?: RawPresetSlot[] };
+
+/** Accepts the app's preset store (localStorage stzb_team_presets) or a plain array of presets */
+function presetList(raw: unknown): RawPreset[] {
+  if (Array.isArray(raw)) return raw as RawPreset[];
+  const list = (raw as { list?: unknown } | null)?.list;
+  return Array.isArray(list) ? (list as RawPreset[]) : [];
+}
+
+/** Fit free points to the level-40, redness-0 budget. Shortfall goes to attack; excess is trimmed from the largest. */
+function fitFree(raw: Partial<Free> | undefined, budget: number): { free: Free; adjusted: boolean } {
+  const free: Free = {
+    attack: Math.max(0, Math.floor(raw?.attack ?? 0)),
+    defense: Math.max(0, Math.floor(raw?.defense ?? 0)),
+    strategy: Math.max(0, Math.floor(raw?.strategy ?? 0)),
+    speed: Math.max(0, Math.floor(raw?.speed ?? 0)),
+  };
+  let sum = STATS.reduce((a, k) => a + free[k], 0);
+  const adjusted = sum !== budget;
+  if (sum < budget) free.attack += budget - sum;
+  while (sum > budget) {
+    free[dominantStat(free)] -= 1;
+    sum -= 1;
+  }
+  return { free, adjusted };
+}
+
+/** Why a team is not legal for this account, or null when it is */
+function teamProblem(team: Team, heroSet: Set<string>, skillSet: Set<string>, treasureSet: Set<number>): string | null {
+  if (team.length !== 3) return 'needs 3 heroes';
+  const heroIds = new Set<string>();
+  const groups = new Set<string>();
+  const skillsSeen = new Set<string>();
+  const weaponsSeen = new Set<number>();
+  for (const s of team) {
+    if (!heroSet.has(s.heroId)) return `hero ${s.heroId} is not owned`;
+    if (heroIds.has(s.heroId)) return 'the same hero appears twice';
+    heroIds.add(s.heroId);
+    const group = getHeroById(s.heroId)?.mutualExclusionGroup ?? null;
+    if (group && groups.has(group)) return 'two heroes share a mutual-exclusion group';
+    if (group) groups.add(group);
+    if (s.skillIds.length < 1 || s.skillIds.length > 2) return `${s.heroId} needs 1 or 2 strategems`;
+    for (const id of s.skillIds) {
+      if (!skillSet.has(id)) return `strategem ${id} is not owned`;
+      if (skillsSeen.has(id)) return 'a strategem is used twice';
+      skillsSeen.add(id);
+    }
+    if (s.treasureId != null) {
+      if (!treasureSet.has(s.treasureId)) return `weapon ${s.treasureId} is not owned`;
+      if (weaponsSeen.has(s.treasureId)) return 'a weapon is used twice';
+      weaponsSeen.add(s.treasureId);
+    }
+    const budget = freePointBudget(s.heroId, REDNESS, LEVEL);
+    if (STATS.reduce((a, k) => a + s.free[k], 0) !== budget) return `free points for ${s.heroId} do not match the budget`;
+  }
+  return null;
+}
+
+/** Load presets; returns the legal ones plus notes on every skip or adjustment */
+function loadSeeds(file: string, heroSet: Set<string>, skillSet: Set<string>, treasureSet: Set<number>): { seeds: Seed[]; notes: string[] } {
+  const notes: string[] = [];
+  if (!file) return { seeds: [], notes };
+  if (!fs.existsSync(file)) throw new Error(`Seeds file not found: ${file}`);
+  const seeds: Seed[] = [];
+  for (const preset of presetList(JSON.parse(fs.readFileSync(file, 'utf8')) as unknown)) {
+    const name = typeof preset.name === 'string' && preset.name.trim() ? preset.name.trim() : 'unnamed preset';
+    const slots = Array.isArray(preset.slots) ? preset.slots : [];
+    if (slots.length !== 3) {
+      notes.push(`${name}: skipped (needs 3 slots, has ${slots.length})`);
+      continue;
+    }
+    if (slots.some((s) => (s.level ?? LEVEL) !== LEVEL || (s.redness ?? REDNESS) !== REDNESS)) {
+      notes.push(`${name}: level or redness differs; built at level ${LEVEL}, redness ${REDNESS}`);
+    }
+    if (slots.some((s) => !s.heroId)) {
+      notes.push(`${name}: skipped (has an empty slot)`);
+      continue;
+    }
+    const team: Team = slots.map((raw) => {
+      let treasureId: number | null = raw.treasure?.treasureId ?? null;
+      if (treasureId != null && !treasureSet.has(treasureId)) {
+        notes.push(`${name}: weapon ${treasureId} is not owned, dropped`);
+        treasureId = null;
+      }
+      const fit = fitFree(raw.freePoints, freePointBudget(raw.heroId as string, REDNESS, LEVEL));
+      if (fit.adjusted) notes.push(`${name}: free points for ${raw.heroId} adjusted to the level-${LEVEL} budget`);
+      return { heroId: raw.heroId as string, skillIds: [...(raw.extraSkillIds ?? [])], treasureId, free: fit.free };
+    });
+    const problem = teamProblem(team, heroSet, skillSet, treasureSet);
+    if (problem) {
+      notes.push(`${name}: skipped (${problem})`);
+      continue;
+    }
+    seeds.push({ name, team });
+  }
+  return { seeds, notes };
+}
+
+/** One small change to a seed: swap a strategem, change the weapon, or move free points within a slot */
+function mutateTeam(rng: () => number, team: Team, skills: string[], treasures: number[]): Team {
+  const t: Team = team.map((s) => ({ heroId: s.heroId, skillIds: [...s.skillIds], treasureId: s.treasureId, free: { ...s.free } }));
+  const slot = t[Math.floor(rng() * t.length)];
+  const op = rng();
+  if (op < 0.35) {
+    const used = new Set(t.flatMap((s) => s.skillIds));
+    const free = skills.filter((id) => !used.has(id));
+    if (free.length > 0 && slot.skillIds.length > 0) {
+      slot.skillIds[Math.floor(rng() * slot.skillIds.length)] = free[Math.floor(rng() * free.length)];
+    }
+  } else if (op < 0.6) {
+    if (rng() < 0.2) {
+      slot.treasureId = null;
+    } else {
+      const used = new Set(t.flatMap((s) => (s.treasureId != null ? [s.treasureId] : [])));
+      const free = treasures.filter((id) => !used.has(id));
+      if (free.length > 0) slot.treasureId = free[Math.floor(rng() * free.length)];
+    }
+  } else {
+    const from = STATS[Math.floor(rng() * STATS.length)];
+    let to = from;
+    while (to === from) to = STATS[Math.floor(rng() * STATS.length)];
+    const amount = Math.min(slot.free[from], 1 + Math.floor(rng() * 3));
+    slot.free[from] -= amount;
+    slot.free[to] += amount;
+  }
+  return t;
+}
+
+/** Next team to screen: a preset or mutant with probability SEED_SHARE, otherwise a random sample */
+function pickCandidate(
+  rng: () => number,
+  seeds: Seed[],
+  heroes: string[],
+  skills: string[],
+  treasures: number[],
+  learned: Learned | null,
+  sets: { heroSet: Set<string>; skillSet: Set<string>; treasureSet: Set<number> }
+): { team: Team; origin: Origin; seedName?: string } | null {
+  if (seeds.length > 0 && rng() < SEED_SHARE) {
+    const seed = seeds[Math.floor(rng() * seeds.length)];
+    if (rng() < PRESET_AS_IS_SHARE) return { team: seed.team, origin: 'preset', seedName: seed.name };
+    for (let k = 0; k < 20; k += 1) {
+      const m = mutateTeam(rng, seed.team, skills, treasures);
+      if (teamProblem(m, sets.heroSet, sets.skillSet, sets.treasureSet) === null) return { team: m, origin: 'mutant', seedName: seed.name };
+    }
+  }
+  const team = sampleTeam(rng, heroes, skills, treasures, learned);
+  return team ? { team, origin: 'random' } : null;
+}
+
 // ─── Main flow ───
 
 function main(): void {
@@ -698,6 +904,9 @@ function main(): void {
   const priorScreens = ledger.screen.size;
   const learned = learnFrom([...ledger.screen.values()]);
 
+  const sets = { heroSet: new Set(heroes), skillSet: new Set(skills), treasureSet: new Set(treasures) };
+  const { seeds, notes: seedNotes } = loadSeeds(SEEDS_PATH, sets.heroSet, sets.skillSet, sets.treasureSet);
+
   const rng = mulberry32(SAMPLER_SEED);
   const scored = new Map<string, Scored>();
   let screenedNow = 0;
@@ -710,8 +919,9 @@ function main(): void {
   let tries = 0;
   while (Date.now() < screenDeadline && tries < MAX_SAMPLE_TRIES) {
     tries += 1;
-    const team = sampleTeam(rng, heroes, skills, treasures, learned);
-    if (!team) continue;
+    const pick = pickCandidate(rng, seeds, heroes, skills, treasures, learned, sets);
+    if (!pick) continue;
+    const { team, origin, seedName } = pick;
     const key = teamKey(team);
     if (ledger.screen.has(key)) {
       skippedFromLedger += 1;
@@ -727,7 +937,7 @@ function main(): void {
       break;
     }
     battlesNow += r.battles;
-    const rec: LedgerRecord = { schema: SCHEMA, phase: 'screen', key, engine, pool: poolFp, team, runsPerOpponent: COARSE_RUNS, tally: r.tally, ts: Date.now() };
+    const rec: LedgerRecord = { schema: SCHEMA, phase: 'screen', key, engine, pool: poolFp, team, runsPerOpponent: COARSE_RUNS, tally: r.tally, ts: Date.now(), origin, seedName };
     appendLedger(rec);
     ledger.screen.set(key, rec);
     ledger.all.push(rec);
@@ -821,6 +1031,36 @@ function main(): void {
   const earlierBest = earlierBests.length > 0 ? Math.max(...earlierBests) : null;
   const thisBest = summary.bestWin;
   lines.push(`- Learning check: best win this run ${thisBest == null ? '-' : pct(thisBest)}; best of ${earlierBests.length} earlier run(s) ${earlierBest == null ? '-' : pct(earlierBest)}.`);
+  const screenRecs = ledger.all.filter((r) => r.phase === 'screen');
+  const bestScreenWin = (pred: (r: LedgerRecord) => boolean): number | null => {
+    const wins = screenRecs.filter(pred).map((r) => rate(r.tally.victory, r.tally.runs));
+    return wins.length > 0 ? Math.max(...wins) : null;
+  };
+  const bestRandom = bestScreenWin((r) => (r.origin ?? 'random') === 'random');
+  const bestSeeded = bestScreenWin((r) => r.origin === 'preset' || r.origin === 'mutant');
+  lines.push(`- Presets: ${seeds.length} loaded${SEEDS_PATH ? ` from \`${SEEDS_PATH}\`` : ' (no --seeds file)'}. Best screen win: random ${bestRandom == null ? '-' : pct(bestRandom)}, preset or mutant ${bestSeeded == null ? '-' : pct(bestSeeded)}.`);
+  lines.push('');
+  lines.push('## Presets and their mutants');
+  lines.push('');
+  if (seeds.length === 0) {
+    lines.push('No presets used this run. Pass `--seeds <file>` to start from the operator\'s presets.');
+  } else {
+    lines.push('| Preset | Preset win (screen) | Mutants screened | Best mutant win (screen) | Best mutant |');
+    lines.push('| --- | --- | --- | --- | --- |');
+    for (const seed of seeds) {
+      const own = ledger.screen.get(teamKey(seed.team));
+      const mutants = screenRecs.filter((r) => r.origin === 'mutant' && r.seedName === seed.name);
+      const best = mutants.map((r) => ({ r, t: r.tally })).sort((a, b) => compareRank(b.t, a.t))[0];
+      lines.push(
+        `| ${seed.name} | ${own ? pct(rate(own.tally.victory, own.tally.runs)) : 'not screened yet'} | ${mutants.length} | ${best ? pct(rate(best.t.victory, best.t.runs)) : '-'} | ${best ? teamLine(best.r.team) : '-'} |`
+      );
+    }
+  }
+  if (seedNotes.length > 0) {
+    lines.push('');
+    lines.push('Preset notes:');
+    for (const note of seedNotes) lines.push(`- ${note}`);
+  }
   lines.push('');
   lines.push(`## Recommended: ${five.length} of ${TEAMS_OUT} teams with no shared strategem or weapon`);
   if (five.length < TEAMS_OUT) {
