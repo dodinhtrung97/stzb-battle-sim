@@ -10,6 +10,7 @@ import type { HeroJson } from './heroes';
 import pinyinJson from './data/pinyin.json';
 import { SKILL_REGISTRY } from '../src/data/skills';
 import { officialSkillDesc, skillDescVi, skillVi } from '../src/localization';
+import { AFFIX_DESC_VI, AFFIX_VI, TREASURE_TYPE_VI, TREASURE_VI } from '../src/localization/treasures';
 import { BAIJIA_SET_VI, mechanismLabelVi, targetPhraseVi } from '../src/localization/skill_detail';
 import { displayHeroName, displayMainSkillPrefix, displaySkillName } from './displayNames';
 import { t, tf, t as tUi } from './i18n';
@@ -23,7 +24,7 @@ import { foldSearch } from './searchFold';
 import { BAIJIA_SKILL_META } from '../src/data/baijia';
 import { mechanismNamesOf } from '../src/data/mechanisms';
 import { TREASURES, TREASURES_BY_ID, AFFIXES } from '../src/data/treasures';
-import type { TreasureDef, AffixDef } from '../src/data/treasures';
+import type { TreasureDef, TreasureEffectDef, AffixDef } from '../src/data/treasures';
 import type { General, Skill, TroopType, FormationBonus, TreasureLoadout } from '../src/engine/types';
 import {
   buildGeneralForSlot,
@@ -1232,7 +1233,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     const cur = slot.treasure;
     if (!cur) {
       // 外层 wrapper 高度由 flex 决定（不参与内容撑高），卡绝对定位填满 → 卡底边自动与右栏战法栏齐平
-      return `<div class="hd-treasure-wrap is-empty"><div class="hd-treasure empty" ${editable ? 'data-treasure-open="1"' : ''} title="${editable ? '点击选择宝物' : '放入阵容后可佩戴宝物'}">
+      return `<div class="hd-treasure-wrap is-empty"><div class="hd-treasure empty" ${editable ? 'data-treasure-open="1"' : ''} title="${tUi(editable ? '点击选择宝物' : '放入阵容后可佩戴宝物')}">
         <span class="ts-plus">＋</span><span class="ts-tip">${tUi('选择宝物')}</span><span class="ts-sub">${tUi('未佩戴')}</span>
       </div></div>`;
     }
@@ -1240,15 +1241,15 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     if (!t) return '';
     const affix = cur.affix ? AFFIXES[cur.affix.name] : null;
     const tier = affix && cur.affix ? affixTier(affix, cur.affix.value) : null;
-    const effText = t.effects.map((e) => `${e.name}：${e.desc}`).join('\n');
+    const effText = t.effects.map((e) => `${affixNameVi(e.name)}：${effectDescVi(e)}`).join('\n');
     const affixLine =
       affix && cur.affix
-        ? `<span class="ts-affix ${tier}">${affix.name}<b>${cur.affix.value}${affix.unit === 'percent' ? '%' : ''}</b></span>`
+        ? `<span class="ts-affix ${tier}">${affixNameVi(affix.name)}<b>${cur.affix.value}${affix.unit === 'percent' ? '%' : ''}</b></span>`
         : `<span class="ts-affix none">${tUi('未锻造')}</span>`;
-    const tip = `${t.name}（${t.type}）· ${cur.level ?? 10} 级\n【自带特效】\n${effText}${
+    const tip = `${treasureNameVi(t)}（${treasureTypeVi(t.type)}）· ${cur.level ?? 10} 级\n${tUi('【自带特效】')}\n${effText}${
       affix && cur.affix
-        ? `\n【锻造词条】${affix.name} ${cur.affix.value}${affix.unit === 'percent' ? '%' : ''}（区间 ${affix.min}~${affix.max}）`
-        : '\n【锻造词条】未选择（点击图片可选）'
+        ? `\n${tUi('【锻造词条】')}${affixNameVi(affix.name)} ${cur.affix.value}${affix.unit === 'percent' ? '%' : ''}${tf('（区间 {0}~{1}）', affix.min, affix.max)}`
+        : `\n${tUi('【锻造词条】')}${tUi('未选择（点击图片可选）')}`
     }`;
     // 横版卡面（用户 2026-09-21 口径）：左侧宝物图，右侧竖排「稀有度 / 锻造词条 / 宝物名」；
     // 卡宽 = 左栏宽（与画像同宽 156），高度自适应到与右栏战法栏底部齐平。
@@ -1257,9 +1258,9 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
       <div class="ts-info">
         <span class="ts-rarity">${tUi('稀世')}<i>${cur.level ?? 10} ${tUi('级')}</i></span>
         ${affixLine}
-        <span class="ts-name">${t.name}</span>
+        <span class="ts-name">${treasureNameVi(t)}</span>
       </div>
-      ${editable ? '<span class="ts-remove" title="卸下宝物">×</span>' : ''}
+      ${editable ? `<span class="ts-remove" title="${tUi('卸下宝物')}">×</span>` : ''}
     </div></div>`;
   };
 
@@ -2547,6 +2548,25 @@ export function openHistoryPanel(records: BattleRecord[], onClear?: () => void, 
  * 宝物三步弹窗（P4）：① 选宝物（40 件稀世网格）② 选词条（该宝物词条池 6~7 条）
  * ③ 选数值（官方区间内任意值，滑杆刻度用蓝/粉/红标注）。确认后写回 `SlotState.treasure`（默认 10 级）。
  */
+/* 宝物 / 锻造词条的越南语展示：词典缺项时回退中文原文（词典只在 src/localization/treasures.ts 维护） */
+const treasureNameVi = (t: TreasureDef): string => TREASURE_VI[String(t.id)] ?? t.name;
+const treasureTypeVi = (ty: string): string => TREASURE_TYPE_VI[ty] ?? ty;
+const affixNameVi = (name: string): string => AFFIX_VI[name] ?? name;
+/** 去掉 `#min~max#` 区间标记，只留区间文字（标记本身保留在词典里） */
+const stripRangeMarks = (s: string): string => s.replace(/#([^#]+)#/g, '$1');
+/** 词条说明模板（展示用：区间文字保留，供选数值时对照） */
+const affixDescVi = (name: string, zhDesc: string): string => stripRangeMarks(AFFIX_DESC_VI[name] ?? zhDesc);
+/**
+ * 宝物自带特效的越南语说明：取词条模板，把区间换成本宝物实际数值（与中文 desc 的数值一致）。
+ * 没有越南语模板时回退中文 desc。
+ */
+const effectDescVi = (e: TreasureEffectDef): string => {
+  const tpl = AFFIX_DESC_VI[e.name];
+  if (!tpl) return e.desc;
+  const v = e.unit === 'percent' ? `${e.value.toFixed(1)}%` : e.value.toFixed(1);
+  return /#[^#]+#/.test(tpl) ? tpl.replace(/#[^#]+#/g, v) : `${tpl} ${v}`;
+};
+
 export function openTreasurePicker(opts: {
   heroId: string;
   team: 'red' | 'blue';
@@ -2577,11 +2597,19 @@ export function openTreasurePicker(opts: {
   const treasure = (): TreasureDef => TREASURES_BY_ID[treasureId];
   const affixOf = (): AffixDef | null => (affixName ? AFFIXES[affixName] ?? null : null);
   const suffix = (a: AffixDef | null): string =>
-    a && a.unit === 'percent' ? '%' : a && a.unit === 'round' ? ' 回合' : '';
+    a && a.unit === 'percent' ? '%' : a && a.unit === 'round' ? ` ${tUi('回合')}` : '';
   const fmt = (n: number, a: AffixDef | null): string => `${n}${suffix(a)}`;
+  /** 蓝 / 粉 / 红 颜色提示文字（有区间时粉档写成 X~Y） */
+  const tierHintText = (a: AffixDef): string => {
+    const h = a.hint!;
+    const red = h.red == null ? '—' : fmt(h.red, a);
+    return h.pinkMin === h.pinkMax
+      ? tf('蓝 ≤ {0} ｜ 粉 {1} ｜ 红 {2}', fmt(h.blueMax, a), fmt(h.pinkMin, a), red)
+      : tf('蓝 ≤ {0} ｜ 粉 {1}~{2} ｜ 红 {3}', fmt(h.blueMax, a), fmt(h.pinkMin, a), fmt(h.pinkMax, a), red);
+  };
 
   const stepBar = (): string =>
-    `<div class="tp-steps"><span class="${step === 1 ? 'on' : ''}">① 选宝物</span><span class="${step === 2 ? 'on' : ''}">② 选词条</span><span class="${step === 3 ? 'on' : ''}">③ 选数值</span></div>`;
+    `<div class="tp-steps"><span class="${step === 1 ? 'on' : ''}">${tUi('① 选宝物')}</span><span class="${step === 2 ? 'on' : ''}">${tUi('② 选词条')}</span><span class="${step === 3 ? 'on' : ''}">${tUi('③ 选数值')}</span></div>`;
 
   /**
    * 手机端详情抽屉是否展开（YG 2026-11-05 第 3 条）。
@@ -2594,28 +2622,28 @@ export function openTreasurePicker(opts: {
 
   const step1 = (): string => {
     const cards = TREASURES.map(
-      (t) => `<button class="tp-card${t.id === treasureId ? ' on' : ''}" data-tid="${t.id}" title="${t.name}（${t.type}）">
+      (t) => `<button class="tp-card${t.id === treasureId ? ' on' : ''}" data-tid="${t.id}" title="${treasureNameVi(t)}（${treasureTypeVi(t.type)}）">
         <img src="${asset(t.icon)}" alt="" onerror="this.style.display='none'" />
-        <span class="tp-name">${t.name}</span><span class="tp-type">${t.type}</span>
+        <span class="tp-name">${treasureNameVi(t)}</span><span class="tp-type">${treasureTypeVi(t.type)}</span>
       </button>`,
     ).join('');
     const t = treasure();
-    const eff = t.effects.map((e) => `<div class="tp-eff"><b>${e.name}</b>：${e.desc}</div>`).join('');
-    const hint = `<div class="tp-hint">自带特效按宝物等级计算（默认 10 级：一阶/二阶 = 官方数值 × 5，三阶固定）</div>`;
+    const eff = t.effects.map((e) => `<div class="tp-eff"><b>${affixNameVi(e.name)}</b>：${effectDescVi(e)}</div>`).join('');
+    const hint = `<div class="tp-hint">${tUi('自带特效按宝物等级计算（默认 10 级：一阶/二阶 = 官方数值 × 5，三阶固定）')}</div>`;
     const detail = (showName: boolean): string =>
-      `<div class="tp-detail">${showName ? `<div class="tp-detail-name">${t.name} · ${t.type} · 稀世</div>` : ''}${eff}${hint}</div>`;
-    const foot = `<div class="tp-foot"><button class="tp-next">下一步：选词条</button></div>`;
+      `<div class="tp-detail">${showName ? `<div class="tp-detail-name">${tf('{0} · {1} · 稀世', treasureNameVi(t), treasureTypeVi(t.type))}</div>` : ''}${eff}${hint}</div>`;
+    const foot = `<div class="tp-foot"><button class="tp-next">${tUi('下一步：选词条')}</button></div>`;
     if (!mobileUI) return `${stepBar()}<div class="tp-grid">${cards}</div>${detail(true)}${foot}`;
     // 手机：详情收进贴底抽屉，收起态只留 44px 把手（名字 + 详情 ▴），网格吃掉整屏高度
     return `${stepBar()}
       <div class="tp-grid">${cards}</div>
       <div class="tp-sheet${sheetOpen ? ' is-open' : ''}">
         <div class="tp-sheet-handle" data-sheet-toggle="1" role="button" tabindex="0"
-          aria-expanded="${sheetOpen ? 'true' : 'false'}" aria-label="展开或收起宝物详情">
+          aria-expanded="${sheetOpen ? 'true' : 'false'}" aria-label="${tUi('展开或收起宝物详情')}">
           <span class="tp-sheet-grip"></span>
-          <span class="tp-sheet-title">${t.name} · ${t.type} · 稀世</span>
-          ${sheetOpen ? '' : '<button class="tp-sheet-next" type="button">下一步</button>'}
-          <span class="tp-sheet-toggle">${sheetOpen ? '收起 ▾' : '详情 ▴'}</span>
+          <span class="tp-sheet-title">${tf('{0} · {1} · 稀世', treasureNameVi(t), treasureTypeVi(t.type))}</span>
+          ${sheetOpen ? '' : `<button class="tp-sheet-next" type="button">${tUi('下一步')}</button>`}
+          <span class="tp-sheet-toggle">${sheetOpen ? tUi('收起 ▾') : tUi('详情 ▴')}</span>
         </div>
         <div class="tp-sheet-body">${detail(false)}${foot}</div>
       </div>`;
@@ -2627,14 +2655,10 @@ export function openTreasurePicker(opts: {
       .map((name) => {
         const a = AFFIXES[name];
         if (!a) return '';
-        const color = a.hint
-          ? `蓝 ≤ ${fmt(a.hint.blueMax, a)} ｜ 粉 ${fmt(a.hint.pinkMin, a)}${
-              a.hint.pinkMin === a.hint.pinkMax ? '' : '~' + fmt(a.hint.pinkMax, a)
-            } ｜ 红 ${a.hint.red == null ? '—' : fmt(a.hint.red, a)}`
-          : '';
+        const color = a.hint ? tierHintText(a) : '';
         return `<button class="tp-affix${name === affixName ? ' on' : ''}" data-affix="${name}">
-          <span class="tp-affix-name">${name}</span>
-          <span class="tp-affix-desc">${a.desc}</span>
+          <span class="tp-affix-name">${affixNameVi(name)}</span>
+          <span class="tp-affix-desc">${affixDescVi(name, a.desc)}</span>
           <span class="tp-affix-color">${color}</span>
         </button>`;
       })
@@ -2642,13 +2666,13 @@ export function openTreasurePicker(opts: {
     // 客户端热更补录的四件新稀世（1126/1129/1132/1135）锻造词条池尚未解出 → 只能直接用自带特效
     const emptyHint =
       t.affixPool.length === 0
-        ? `<div class="tp-empty">该宝物由客户端热更表补录，锻造词条池尚未解出 —— 当前只能使用自带特效。</div>`
+        ? `<div class="tp-empty">${tUi('该宝物由客户端热更表补录，锻造词条池尚未解出 —— 当前只能使用自带特效。')}</div>`
         : '';
     return `${stepBar()}
-      <div class="tp-sub">「${t.name}」可锻造出的词条（第 4 条 · ${t.affixPool.length} 条随机其一；前 3 条为宝物自带特效）</div>
+      <div class="tp-sub">${tf('「{0}」可锻造出的词条（第 4 条 · {1} 条随机其一；前 3 条为宝物自带特效）', treasureNameVi(t), t.affixPool.length)}</div>
       ${emptyHint}
       <div class="tp-affixes">${rows}</div>
-      <div class="tp-foot"><button class="tp-back">← 上一步</button><button class="tp-skip">不锻造（仅用自带特效）</button></div>`;
+      <div class="tp-foot"><button class="tp-back">${tUi('← 上一步')}</button><button class="tp-skip">${tUi('不锻造（仅用自带特效）')}</button></div>`;
   };
 
   const step3 = (): string => {
@@ -2657,22 +2681,20 @@ export function openTreasurePicker(opts: {
     const tier = affixTier(a, value);
     const ticks = a.hint
       ? `<div class="tp-legend">
-          <span class="dot blue${tier === 'blue' ? ' on' : ''}"></span><span class="blue">蓝</span>
-          <span class="dot pink${tier === 'pink' ? ' on' : ''}"></span><span class="pink">粉</span>
-          <span class="dot red${tier === 'red' ? ' on' : ''}"></span><span class="red">红</span>
-          <span class="tp-legend-text">蓝 ≤ ${fmt(a.hint.blueMax, a)} ｜ 粉 ${fmt(a.hint.pinkMin, a)}${
-            a.hint.pinkMin === a.hint.pinkMax ? '' : '~' + fmt(a.hint.pinkMax, a)
-          } ｜ 红 ${a.hint.red == null ? '—' : fmt(a.hint.red, a)}</span>
+          <span class="dot blue${tier === 'blue' ? ' on' : ''}"></span><span class="blue">${tUi('蓝')}</span>
+          <span class="dot pink${tier === 'pink' ? ' on' : ''}"></span><span class="pink">${tUi('粉')}</span>
+          <span class="dot red${tier === 'red' ? ' on' : ''}"></span><span class="red">${tUi('红')}</span>
+          <span class="tp-legend-text">${tierHintText(a)}</span>
         </div>`
       : '';
     return `${stepBar()}
-      <div class="tp-sub">第 4 条 · 锻造词条「${a.name}」：${a.desc}</div>
+      <div class="tp-sub">${tf('第 4 条 · 锻造词条「{0}」：{1}', affixNameVi(a.name), affixDescVi(a.name, a.desc))}</div>
       <div class="tp-slider">
         <input type="range" min="${a.min}" max="${a.max}" step="1" value="${value}" class="tp-range" />
-        <div class="tp-value"><b class="${tier}">${fmt(value, a)}</b><span class="tp-tier ${tier}">当前档位：${AFFIX_TIER_NAME[tier]}</span><span class="tp-range-text">官方区间 ${fmt(a.min, a)} ~ ${fmt(a.max, a)}</span></div>
+        <div class="tp-value"><b class="${tier}">${fmt(value, a)}</b><span class="tp-tier ${tier}">${tf('当前档位：{0}', tUi(AFFIX_TIER_NAME[tier]))}</span><span class="tp-range-text">${tf('官方区间 {0} ~ {1}', fmt(a.min, a), fmt(a.max, a))}</span></div>
         ${ticks}
       </div>
-      <div class="tp-foot"><button class="tp-back">← 上一步</button><button class="tp-ok">确认佩戴</button></div>`;
+      <div class="tp-foot"><button class="tp-back">${tUi('← 上一步')}</button><button class="tp-ok">${tUi('确认佩戴')}</button></div>`;
   };
 
   const confirm = (): void => {
@@ -2739,7 +2761,7 @@ export function openTreasurePicker(opts: {
       const chip = modal.querySelector('.tp-tier');
       if (chip) {
         chip.className = `tp-tier ${t}`;
-        chip.textContent = `当前档位：${AFFIX_TIER_NAME[t]}`;
+        chip.textContent = tf('当前档位：{0}', tUi(AFFIX_TIER_NAME[t]));
       }
       modal.querySelectorAll('.tp-legend .dot').forEach((d) => {
         const el = d as HTMLElement;

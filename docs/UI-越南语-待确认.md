@@ -252,3 +252,22 @@
 | 赛季模式…（赛季下拉的悬停说明） | Chế độ mùa: … tướng chính / phó tướng / chiến pháp chính … （见下方待定） |
 
 **待定词（直译里用到，需确认）**：「主将」→ tướng chính（main general）；「引擎现状」→ hiện trạng động cơ（engine behaviour）。
+
+## 第十七批：宝物选择弹窗（「选择宝物」入口，暂定）
+
+范围：`web/teamEditor.ts` 的 `openTreasurePicker`（三步：选宝物 / 选词条 / 选数值）+ 槽位宝物卡的名字、词条与悬停提示。
+名字与词条说明走 `src/localization/treasures.ts`（已有词典）；静态文案走 `UI_TEXT_VI`（`src/localization/ui.ts`）。
+
+| 中文 | 越南语（直译，暂定） |
+|---|---|
+| ① 选宝物 / ② 选词条 / ③ 选数值 | ① Chọn bảo vật / ② Chọn thuộc tính rèn / ③ Chọn chỉ số |
+| 锻造词条（第 4 条） | Thuộc tính rèn (thuộc tính thứ 4) |
+| 稀世 | Hi Thế |
+| 蓝 / 粉 / 红（档位） | Lam / Hồng / Đỏ |
+| 当前档位 / 官方区间 | Bậc hiện tại / Khoảng chính thức |
+| 确认佩戴 / 不锻造（仅用自带特效） | Xác nhận trang bị / Không rèn (chỉ dùng hiệu ứng sẵn có) |
+| 自带特效 / 自带特效按宝物等级计算… | Hiệu ứng sẵn có / Hiệu ứng sẵn có được tính theo cấp bảo vật… |
+| 该宝物由客户端热更表补录… | Bảo vật này được bổ sung từ bảng cập nhật của client… |
+
+**待定**：「锻造词条」译为 Thuộc tính rèn（未与运营确认）；「稀世」译为 Hi Thế（未确认）。
+**未译**：自带特效的数值描述由词条模板 + 本宝物实际数值生成（见 `effectDescVi`），与词典一致；词条模板本身的越南语需运营逐条确认。
