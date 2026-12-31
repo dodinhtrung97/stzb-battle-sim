@@ -2178,7 +2178,7 @@ main {
   min-height: 0;
   min-width: 0;
   display: grid;
-  grid-template-columns: 14px 44px minmax(0, 1fr);
+  grid-template-columns: 28px 176px minmax(0, 1fr);
   gap: 4px;
   align-items: stretch;
 }
@@ -2236,8 +2236,6 @@ main {
   line-height: 1.1;
 }
 .hcard .lv { left: 2px; bottom: 1px; font-size: 8px; color: var(--color-gold); }
-/* 实际输出（战法统计）：右下角常显，与等级标签同一行高，不挤占头像 */
-.hcard .dealt { position: absolute; z-index: 2; right: 2px; bottom: 1px; font-size: 8px; color: var(--color-text); text-shadow: 0 1px 2px var(--color-bg); font-variant-numeric: tabular-nums; }
 .hcard .stars { display: none; }
 .hcard .stars i {
   width: 5px;
@@ -2261,6 +2259,48 @@ main {
   overflow: visible;
 }
 .sh-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 战法统计：第 5 列 = 实际输出合计，紧跟第三个战法格右侧；按队伍配色（红队 / 蓝队）描边与底色 */
+.sk-row { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(72px, 0.9fr); }
+.sk-total {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 3px 4px;
+  border-radius: 4px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-2);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+/* 队伍配色沿用项目变量：红队 --red / --red-soft，蓝队 --blue / --blue-soft（与站位签、兵力条同源） */
+.sk-total.red {
+  border-color: var(--red);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--red) 45%, var(--red-soft)), var(--red-soft));
+}
+.sk-total.blue {
+  border-color: var(--blue);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--blue) 45%, var(--blue-soft)), var(--blue-soft));
+}
+.sk-total-label {
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.sk-total-num {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.sk-total.is-empty { border-style: dashed; background: transparent; }
+@media (min-width: 900px) {
+  .sk-total-label { font-size: 11px; }
+  .sk-total-num { font-size: 18px; }
+}
 .sk { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .sk-h { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .sk-n {

@@ -268,6 +268,7 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '共 {0} 回合': 'Tổng {0} lượt',
   '种子': 'Seed',
   '实际输出 {0}': 'Sát thương thực tế {0}',
+  '实际输出': 'Tổng sát thương',
   '{0} 场': '{0} trận',
   '胜利': 'Thắng',
   '失败': 'Thua',
