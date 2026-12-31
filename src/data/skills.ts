@@ -1424,23 +1424,30 @@ export const SKILL_REGISTRY: Record<string, Skill> = {
     // ④ 发动时目标已有诸葛锦囊效果 → 额外恢复该目标兵力（恢复率 150%，固定）
     repeatBonus: { output: [{ kind: 'heal', rate: 150, strategyScaled: false, growthRate: 0 }] },
   },
-  /** 不动如山（郝昭主战法·回合开始被动）：2026-12 平衡调整后全属性提高 100；自身位于中军/前锋时行动阶段移除所有有害效果 */
+  /**
+   * 不动如山（郝昭主战法·被动）：
+   * ① 战斗中全属性提高 100 —— 准备阶段抢先（`prepFirst`，不看速度）结算一次，持续至战斗结束；
+   * ② 自身位于中军/前锋时，每回合行动时（`roundStartRepeat`，行动阶段、主动/普攻之前）移除所有有害效果。
+   */
   budong_rushan: {
     id: 'budong_rushan',
     name: '不动如山',
     type: 'passive',
     range: 1,
     triggerRate: 1,
-    timing: 'round_start',
+    timing: 'battle_start',
+    prepFirst: true,
     targetMode: 'self',
     tags: ['attack_buff', 'defense_buff', 'strategy_buff', 'speed_buff'],
     output: [
-      { kind: 'conditional', require: { casterPositions: ['前锋', '中军'] }, outputs: [{ kind: 'remove_debuffs', target: 'self' }] },
-      { kind: 'inflict_status', status: { type: 'attack_buff', amount: 100, duration: 1 } },
-      { kind: 'inflict_status', status: { type: 'defense_buff', amount: 100, duration: 1 } },
-      { kind: 'inflict_status', status: { type: 'strategy_buff', amount: 100, duration: 1 } },
-      { kind: 'inflict_status', status: { type: 'speed_buff', amount: 100, duration: 1 } },
+      { kind: 'inflict_status', status: { type: 'attack_buff', amount: 100, duration: 999 } },
+      { kind: 'inflict_status', status: { type: 'defense_buff', amount: 100, duration: 999 } },
+      { kind: 'inflict_status', status: { type: 'strategy_buff', amount: 100, duration: 999 } },
+      { kind: 'inflict_status', status: { type: 'speed_buff', amount: 100, duration: 999 } },
     ],
+    roundStartRepeat: {
+      output: [{ kind: 'conditional', require: { casterPositions: ['前锋', '中军'] }, outputs: [{ kind: 'remove_debuffs', target: 'self' }] }],
+    },
   },
 
   // ─── 批量4（v0.6.4）───

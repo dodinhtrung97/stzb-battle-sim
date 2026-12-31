@@ -2423,13 +2423,16 @@ function computeStoredDamage(
 export function triggerPassiveSkills(
   ctx: CombatContext,
   unit: UnitState,
-  timing: 'battle_start' | 'round_start' = 'round_start'
+  timing: 'battle_start' | 'round_start' = 'round_start',
+  /** true = 只结算 `prepFirst` 的抢先被动；false（缺省）= 只结算普通被动（两趟互不重复） */
+  prepFirst = false
 ): void {
   const enemies = unit.side === 'my' ? ctx.enemyTeam : ctx.myTeam;
   const allies = unit.side === 'my' ? ctx.myTeam : ctx.enemyTeam;
   for (const id of unit.general.passiveSkillIds) {
     const skill = resolveSkill(ctx, id);
     if (skill?.type !== 'passive' || skill.timing !== timing) continue;
+    if (Boolean(skill.prepFirst) !== prepFirst) continue;
     if (!passesCasterPosition(skill, unit)) continue; // 站位条件（同战法口径）
     // 层数型受伤减免（百战无怯）：战斗开始即满层 + 挂常驻减伤
     // （无 output / 无回合段 / 无受击段时只登记，不空跑 executeSkillWithTargets）

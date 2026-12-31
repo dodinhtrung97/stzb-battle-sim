@@ -2071,6 +2071,12 @@ export interface PassiveSkill extends BaseSkill {
    * 不含分兵溅射、反击、指挥代打（奇兵拒北）与 DoT。
    */
   attackProcBoost?: { chance: number; rate: number };
+  /**
+   * 准备阶段抢先（不动如山「战斗开始时全属性提高 100」）：`timing:'battle_start'` 的开战 output 在准备阶段
+   * 先于**其他单位**的 battle_start 被动 / 宝物 / 陈寿特性 / 一类指挥结算，**不看速度**。
+   * 同为抢先的多个单位之间仍按出手顺序。缺省 false = 沿用准备阶段出手顺序。
+   */
+  prepFirst?: true;
   /** 被动生效回合窗口（先声夺人 endRound:3）；battle_start 型不受此字段影响 */
   startRound?: number;
   endRound?: number;

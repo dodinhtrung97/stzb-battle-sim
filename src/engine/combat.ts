@@ -176,6 +176,21 @@ export function runBattle(config: BattleConfig): BattleReport {
   // 二级兵种专属/通用特性的**状态类**效果：重骑兵「重骑冲阵」（前 2 回合反击 75%）、
   // 通用特性「散射」（首次普攻附带分兵 40%）——准备阶段一次性授予，走状态冲突闸门
   for (const unit of applyOrder) grantSecondaryTroopStatuses(ctx, unit);
+  // 【准备阶段抢先】（不动如山）：其 battle_start 增益不看速度，先于宝物 / 陈寿 / 其他单位的准备阶段结算。
+  // 战报按 prep_phase 分段渲染（troop 段不展示），故抢先段必须在 `skill` 段标记下发出；
+  // 只有存在抢先被动时才发标记，避免无此类武将的对局事件流变化。
+  const hasPrepFirst = (u: UnitState): boolean =>
+    u.general.passiveSkillIds.some((id) => {
+      const s = skills.get(id);
+      return s?.type === 'passive' && s.prepFirst === true;
+    });
+  if (applyOrder.some((u) => !u.inert && hasPrepFirst(u))) {
+    events.push({ type: 'prep_phase', phase: 'skill' });
+    for (const unit of applyOrder) {
+      if (unit.inert) continue;
+      triggerPassiveSkills(ctx, unit, 'battle_start', true);
+    }
+  }
   // 【宝物】佩戴宝物的单位先在宝物阶段结算（纯提升、与其他来源不冲突），再走 battle_start 被动 / 一类指挥
   const treasureUnits = applyOrder.filter((u) => u.general.treasure);
   if (treasureUnits.length > 0) {
