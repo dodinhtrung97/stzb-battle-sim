@@ -321,4 +321,12 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '【锻造词条】': '【Thuộc tính rèn】',
   '未选择（点击图片可选）': 'Chưa chọn (bấm ảnh để chọn)',
   '（区间 {0}~{1}）': '(khoảng {0}~{1})',
+  // 战法背包
+  战法背包: 'Túi chiến pháp',
+  '共 {0} 种可装配战法（武将主战法除外），点击查看详情': 'Có {0} chiến pháp có thể trang bị (trừ chiến pháp chính của tướng), bấm để xem chi tiết',
+  '显示 {0} / {1} 种可装配战法': 'Hiển thị {0} / {1} chiến pháp có thể trang bị',
+  '共 {0} 种': 'Có {0} chiến pháp',
+  '{0} 级': '{0} cấp',
+  '筛选 ▾': 'Lọc ▾',
+  百家词条: 'Từ điều Bách gia',
 });

@@ -335,12 +335,27 @@ function skillFilterHtml(): string {
     </div>`;
 }
 
-/** 品级、类别、搜索同时匹配才显示 */
+/**
+ * 战法在界面上显示的文字（搜索口径 = 显示口径）：越南语战法名；百家战法再加越南语词条名与武将名。
+ * 查不到越南语时回落到中文（与卡片显示一致）。
+ */
+function skillSearchTexts(id: string, s: Skill): string[] {
+  const texts = [displaySkillName(id, s.name)];
+  const meta = BAIJIA_SKILL_META[id];
+  if (meta) {
+    texts.push(BAIJIA_SET_VI[meta.setName] ?? meta.setName, displayHeroName(meta.heroName));
+  }
+  return texts;
+}
+
+/** 品级、类别、搜索同时匹配才显示。搜索做去声调归一（foldSearch），「tieu」「Tiễn」都能命中 */
 function skillMatchesFilter(id: string, s: Skill, sel: SkillFilter, q: string): boolean {
   if (sel.grade && skillGrade(id) !== sel.grade) return false;
   if (sel.type && s.type !== sel.type) return false;
-  const setName = BAIJIA_SKILL_META[id]?.setName ?? '';
-  if (q && !s.name.toLowerCase().includes(q) && !setName.toLowerCase().includes(q) && !id.includes(q)) return false;
+  const needle = foldSearch(q);
+  if (needle && !id.toLowerCase().includes(needle)) {
+    if (!skillSearchTexts(id, s).some((text) => foldSearch(text).includes(needle))) return false;
+  }
   return true;
 }
 
@@ -2195,7 +2210,8 @@ function openSkillPicker(team: 'red' | 'blue', slotIndex: number, slot: SlotStat
       const item = document.createElement('div');
       item.className = 'skill-pick-item' + (used.has(id) ? ' used' : '');
       const tags = s.tags.length ? ` · ${s.tags.join(',')}` : '';
-      const tagText = t(BAIJIA_SKILL_META[id]?.setName ?? gradeLabel(skillGrade(id)));
+      const setName = BAIJIA_SKILL_META[id]?.setName;
+      const tagText = setName ? (BAIJIA_SET_VI[setName] ?? setName) : gradeLabel(skillGrade(id));
       item.innerHTML = `
         <div class="pick-line">
           ${skillIconHtml(id, 34)}
@@ -2286,14 +2302,14 @@ export function openSkillBag(): void {
   const modal = document.createElement('div');
   modal.className = 'modal page-modal bag-modal';
   modal.innerHTML = `
-    <div class="m-head"><h3>战法背包</h3><span class="m-close">×</span></div>
+    <div class="m-head"><h3>${t('战法背包')}</h3><span class="m-close">×</span></div>
     <div class="m-body">
       <div class="bag-tools">
-        <div class="pick-toolbar"><input type="text" placeholder="搜索战法名…" /></div>
+        <div class="pick-toolbar"><input type="text" placeholder="${t('搜索战法名…')}" /></div>
         ${skillFilterHtml()}
       </div>
       <div class="bag-peek" role="button" tabindex="0" aria-label="展开筛选与搜索">
-        <span class="bag-peek-text"></span><span class="bag-peek-btn">筛选 ▾</span>
+        <span class="bag-peek-text"></span><span class="bag-peek-btn">${t('筛选 ▾')}</span>
       </div>
       <div class="bag-grid"></div>
       <div class="bag-note"></div>
@@ -2310,10 +2326,10 @@ export function openSkillBag(): void {
 
   /** 收起态摘要：手机端筛选栏滚走之后，靠这一行告诉用户当前筛的是哪一档（YG 2026-11-05 第 2 条） */
   const refreshPeek = (): void => {
-    const gradeText = sel.grade === '' ? '全部' : sel.grade === 'baijia' ? '百家' : `${sel.grade} 级`;
-    const typeText = sel.type === '' ? '全部' : SKILL_TYPE_TAGS.find(([v]) => v === sel.type)?.[1] ?? sel.type;
+    const gradeText = sel.grade === '' ? t('全部') : sel.grade === 'baijia' ? t('百家') : tf('{0} 级', sel.grade);
+    const typeText = sel.type === '' ? t('全部') : t(SKILL_TYPE_TAGS.find(([v]) => v === sel.type)?.[1] ?? sel.type);
     const q = input.value.trim();
-    peekText.textContent = `品级 ${gradeText} · 类别 ${typeText}${q ? ` · “${q}”` : ''} ｜ 共 ${shown} 种`;
+    peekText.textContent = `${t('品级')} ${gradeText} · ${t('类别')} ${typeText}${q ? ` · “${q}”` : ''} ｜ ${tf('共 {0} 种', shown)}`;
   };
   // 点摘要条 = 立刻展开（向上滚 / 滚回顶部也会自动展开）
   peek.addEventListener('click', () => tools.classList.remove('is-tucked'));
@@ -2344,11 +2360,11 @@ export function openSkillBag(): void {
         lastBaijiaHero = meta.heroName;
         const head = document.createElement('div');
         head.className = 'bag-group';
-        head.textContent = `${meta.heroName} · 百家词条`;
+        head.textContent = `${displayHeroName(meta.heroName)} · ${t('百家词条')}`;
         grid.appendChild(head);
       }
       // 百家：战法名用武将原主战法名，红色标签显示具体词条（如 西陲立功 [靖边]）。
-      const tagText = meta?.setName ?? gradeLabel(skillGrade(id));
+      const tagText = meta ? (BAIJIA_SET_VI[meta.setName] ?? meta.setName) : gradeLabel(skillGrade(id));
       const item = document.createElement('div');
       item.className = 'bag-item';
       item.innerHTML = `
@@ -2362,8 +2378,8 @@ export function openSkillBag(): void {
       grid.appendChild(item);
     }
     note.textContent = shown === bagSkills.length
-      ? `共 ${bagSkills.length} 种可装配战法（武将主战法除外），点击查看详情`
-      : `显示 ${shown} / ${bagSkills.length} 种可装配战法`;
+      ? tf('共 {0} 种可装配战法（武将主战法除外），点击查看详情', bagSkills.length)
+      : tf('显示 {0} / {1} 种可装配战法', shown, bagSkills.length);
     refreshPeek();
   };
   input.addEventListener('input', draw);

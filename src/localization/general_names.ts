@@ -151,6 +151,12 @@ export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
   卫瓘: 'Vệ Quán',
   周泰: 'Chu Thái',
   妲己: 'Đát Kỷ',
+  // 百家武将（ad hoc，无官方越南语名；待官方名出来后替换）
+  张恭: 'Trương Cung',
+  朱士行: 'Chu Sĩ Hành',
+  麦子: 'Mạch Tử',
+  九色鹿: 'Cửu Sắc Lộc',
+  陶渊明: 'Đào Uyên Minh',
 });
 
 export function heroVi(chineseName: string): string | undefined {
