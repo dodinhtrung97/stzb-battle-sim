@@ -143,6 +143,19 @@ header.app .rate-logo {
   border-radius: 3px;
   box-shadow: inset 0 0 0 1px rgba(201, 164, 92, .18);
 }
+/* 左上角 logo 按钮：去掉按钮外观，外观仍由上面的 .rate-logo 决定；点击回主页 */
+header.app .logo-home {
+  flex-shrink: 0;
+  display: inline-flex;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+  border-radius: 3px;
+}
+header.app .logo-home:focus-visible { outline: 2px solid var(--color-gold, #c9a45c); outline-offset: 2px; }
 /* 顶栏搜索框：占了原品牌标题（已删除）的位置 ——
    把武将池搜索搬到固定栏，池子里就省下一整行，能在同一屏多放一行武将 */
 header.app .pool-search {

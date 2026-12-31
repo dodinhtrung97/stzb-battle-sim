@@ -64,7 +64,7 @@ import { HERO_SECONDARY_TROOPS } from '../src/data/secondaryTroops';
 import { asset } from './assets';
 import { openTutorialPanel } from './tutorial';
 import { setupTouchDrag } from './touchDrag';
-import { setupBackButton } from './backButton';
+import { closeTopOverlay, setupBackButton } from './backButton';
 import { createAdvisorHost } from './advisorHost';
 import { mountAdvisor, type AdvisorView } from './advisor/view';
 import { createBattleView } from './battleView';
@@ -830,7 +830,7 @@ export function initApp(root?: HTMLElement): void {
   const header = document.createElement('header');
   header.className = 'app';
   header.innerHTML = `
-    <img class="rate-logo" src="${asset('/rate-logo.png')}" alt="率" title="率土之滨" />
+    <button type="button" class="logo-home" data-nav="home" aria-label="${t('返回主页')}" title="${t('返回主页')}"><img class="rate-logo" src="${asset('/rate-logo.png')}" alt="率" /></button>
     <div class="pool-search" id="pool-search-slot"></div>
     <label class="season-pick" title="${t('赛季模式：常规赛季＝引擎现状；北伐副本＝开启副将机制（主将四维 = 主将 70% + 副将 30%，副将主战法占主将第二战法格）')}">
       <span class="season-label">${t('赛季')}</span>
@@ -916,6 +916,8 @@ export function initApp(root?: HTMLElement): void {
   header.querySelector('[data-nav="tutorial"]')!.addEventListener('click', () => openTutorialPanel());
   // 更新公告（公告栏）：版本 → 更新改动，数据在 web/changelog.ts
   header.querySelector('[data-nav="notice"]')!.addEventListener('click', () => openAnnouncementPanel());
+  // 左上角 率 logo：回到主页（配将台）
+  header.querySelector('.logo-home')!.addEventListener('click', () => goMainPage());
 
   // 「更多」折叠（YG 2026-11-05 B2）：手机端把 伤害测试 / 教程 / 公告 收进下拉，其余按钮才能舒展。
   // 桌面端 .nav-more-menu 是平铺的，外观与改动前一致；这里的开关只对手机端有意义。
@@ -1050,6 +1052,20 @@ function exitAdvisor(): void {
   advisorVisible = false;
   editorRoot.style.display = '';
   controlBar.style.display = '';
+  refresh();
+}
+
+/**
+ * 回到主页（配将台）：关掉推演层、所有弹窗、战报页，并退出 AI配将 / 伤害测试实验室。
+ * 与顶栏其它入口互不影响；已在主页时只是重渲染一次。
+ */
+function goMainPage(): void {
+  if (isPlaybackOpen()) closePlayback();
+  // 逐层关掉弹窗（最上层先关）；上限防止某个关闭键没真正摘掉覆盖层时死循环
+  for (let i = 0; i < 50 && closeTopOverlay(); i++) { /* 继续关下一层 */ }
+  if (app.classList.contains('report-open')) closeReportView();
+  if (advisorVisible) exitAdvisor();
+  if (labVisible) exitLab();
   refresh();
 }
 
