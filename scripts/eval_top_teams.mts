@@ -10,15 +10,20 @@
  * Process: sample teams (3 heroes, each with 2 strategems, an optional weapon and a free-point split)
  *          -> screen against all opponents -> re-verify the top teams -> output the top 10 teams.
  *          Strategems, weapons and heroes may overlap across teams (no disjoint-set rule).
- * Learning: each run reads the ledger and biases sampling toward strategems, weapons and stat
- *           splits that scored well. Half the samples stay uniform so untried options still get explored.
+ * Learning: each run reads the ledger and biases sampling toward heroes, strategems, weapons and stat
+ *           splits that scored well (guided half). Both halves also favour options and pairs that have
+ *           been screened least (novelty), so untried combinations come up before the search settles.
+ *           Hypotheses (--hypotheses <file>): named hero/strategem combinations sampled at a fixed share,
+ *           whether or not they are confirmed, and reported separately with their own results.
  *           Results are written to .eval-ledger/learnings.md.
  * Ledger: .eval-ledger/ledger.jsonl. A team already screened under the same engine fingerprint and
  *         opponent set is never re-run. Changing the engine or the opponent set invalidates old records.
  * Ranking: win rate -> advantage-draw rate -> disadvantage-draw rate -> loss rate (lower is better).
  *
  * Usage:
- *   npx tsx scripts/eval_top_teams.mts --account <account.json> [--budget 240]
+ *   npx tsx scripts/eval_top_teams.mts --account <account.json> [--budget 240] [--seeds <presets.json>]
+ *            [--hypotheses <hypotheses.json>] [--hypothesis-share 0.2]
+ *   hypotheses.json = [{ "id": "tuan-ninh", "label": "Tuân Úc + Trương Ninh", "heroes": ["h…", "h…"], "skills": [] }]
  *
  * All output is in English. Hero and strategem names are printed as their Vietnamese display names.
  */
@@ -61,6 +66,9 @@ const ACCOUNT_PATH = arg('account', '');
 const BUDGET_S = Number(arg('budget', '240'));
 const COARSE_RUNS = Math.max(2, Math.round(Number(arg('coarse', '4')) / 2) * 2);
 const VERIFY_RUNS = Math.max(20, Math.round(Number(arg('verify', '40')) / 2) * 2);
+/** Ceiling on total battles per composition, counting screen and verify records together.
+ *  A composition at or above the cap is never screened, verified or re-sampled again. */
+const CAP_BATTLES = Math.max(2, Math.round(Number(arg('cap', '4000'))));
 const SCREEN_SHARE = Number(arg('screen-share', '0.4'));
 const EXPLORE_SHARE = Number(arg('explore', '0.5'));
 const TEAMS_OUT = 10;
@@ -75,6 +83,10 @@ const SEEDS_PATH = arg('seeds', '');
 const SEED_SHARE = Math.min(1, Math.max(0, Number(arg('seed-share', '0.33'))));
 /** Of the seed samples, the share that screens the preset unchanged; the rest are mutants */
 const PRESET_AS_IS_SHARE = 0.3;
+/** Operator or agent hypotheses (JSON array of Hypothesis). Optional. */
+const HYPOTHESES_PATH = arg('hypotheses', '');
+/** Share of samples drawn from hypotheses. Sampled whether or not the pair is confirmed. */
+const HYPOTHESIS_SHARE = Math.min(1, Math.max(0, Number(arg('hypothesis-share', '0.2'))));
 
 // ─── Shared helpers ───
 
@@ -151,6 +163,26 @@ interface Slot {
 }
 type Team = Slot[];
 
+/**
+ * Pick the top N teams from the ranked list. A team is a duplicate only when another picked
+ * team has the same heroes in the same positions (same ordered hero tuple). Near-duplicates
+ * that differ in a hero or in position are kept, even if they share most members. Strategems
+ * and weapons do not make a team distinct on their own.
+ */
+function pickDistinctTop(ranked: Scored[], n: number): Scored[] {
+  const tupleKey = (s: Scored) => s.team.map((m) => m.heroId).join('|');
+  const seen = new Set<string>();
+  const picked: Scored[] = [];
+  for (const s of ranked) {
+    if (picked.length >= n) break;
+    const k = tupleKey(s);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    picked.push(s);
+  }
+  return picked;
+}
+
 function teamKey(team: Team): string {
   return team
     .map(
@@ -176,6 +208,7 @@ interface Stat {
   sum: number;
 }
 interface Learned {
+  hero: Map<string, Stat>;
   skill: Map<string, Stat>;
   treasure: Map<number, Stat>;
   /** Score of teams where this stat was the largest free-point allocation */
@@ -237,22 +270,55 @@ function dominantStat(free: Free): StatKey {
   return STATS.reduce((best, k) => (free[k] > free[best] ? k : best), STATS[0]);
 }
 
+/** Novelty: options seen fewer times in the ledger get a higher weight, so untried options come up. */
+const noveltyOf = (st: Stat | undefined): number => 1 / (1 + (st?.n ?? 0));
+
+/** Teams in the ledger that contain both features. Used to favour pairs nobody has tried yet. */
+function pairCountOf(learned: Learned | null, a: string, b: string): number {
+  if (!learned) return 0;
+  const key = a < b ? `${a}${PAIR_SEP}${b}` : `${b}${PAIR_SEP}${a}`;
+  return learned.pairs.get(key)?.n ?? 0;
+}
+
+/** Hypothesis constraint: these heroes must be in the team; `skills` go on the first of them. */
+interface Force {
+  heroes: string[];
+  skills: string[];
+}
+
 function sampleTeam(
   rng: () => number,
   heroes: string[],
   skills: string[],
   treasures: number[],
-  learned: Learned | null
+  learned: Learned | null,
+  force: Force | null = null
 ): Team | null {
   const guided = learned !== null && rng() > EXPLORE_SHARE;
-  const skillW = (id: string): number => weightOf(learned?.skill.get(id), learned?.globalMean ?? 0);
+  // Guided samples favour what did well; both halves favour what has been screened least.
+  const heroW = (id: string): number => {
+    const st = learned?.hero.get(id);
+    return (guided ? weightOf(st, learned?.globalMean ?? 0) : 1) * noveltyOf(st);
+  };
+  const skillW = (id: string): number => {
+    const st = learned?.skill.get(id);
+    return (guided ? weightOf(st, learned?.globalMean ?? 0) : 1) * noveltyOf(st);
+  };
   const treasureW = (id: number): number => weightOf(learned?.treasure.get(id), learned?.globalMean ?? 0);
+  const forcedHeroes = force?.heroes ?? [];
   for (let attempt = 0; attempt < 30; attempt += 1) {
-    const pool = [...heroes];
+    const pool = heroes.filter((h) => !forcedHeroes.includes(h));
     const picked: string[] = [];
     const groups = new Set<string>();
+    for (const h of forcedHeroes) {
+      const group = getHeroById(h)?.mutualExclusionGroup ?? null;
+      if (group && groups.has(group)) return null; // the hypothesis itself is not fieldable
+      if (group) groups.add(group);
+      picked.push(h);
+    }
     while (picked.length < 3 && pool.length > 0) {
-      const id = pool.splice(Math.floor(rng() * pool.length), 1)[0];
+      const id = pickWeighted(rng, pool, heroW);
+      pool.splice(pool.indexOf(id), 1);
       const group = getHeroById(id)?.mutualExclusionGroup ?? null;
       if (group && groups.has(group)) continue;
       if (group) groups.add(group);
@@ -262,16 +328,27 @@ function sampleTeam(
 
     const usedSkills = new Set<string>();
     const usedTreasures = new Set<number>();
-    const team: Team = picked.map((heroId) => {
+    const team: Team = picked.map((heroId, idx) => {
       const mine: string[] = [];
+      if (force && idx === 0) {
+        for (const id of force.skills) {
+          if (!skills.includes(id) || usedSkills.has(id) || mine.length >= 2) continue;
+          usedSkills.add(id);
+          mine.push(id);
+        }
+      }
       let guard = 0;
       while (mine.length < 2 && guard < 200) {
         guard += 1;
-        // The second strategem of a hero is biased toward confirmed partners of the first one
-      const partner = mine[0];
-      const cand = guided
-        ? pickWeighted(rng, skills, (id) => skillW(id) * (partner ? pairFactor(learned, `skill:${partner}`, `skill:${id}`) : 1))
-        : skills[Math.floor(rng() * skills.length)];
+        // Strategem 2 is weighted by its pair with strategem 1: confirmed synergies count more (guided
+        // samples only), and pairs nobody has tried yet count more (both halves).
+        const partner = mine[0];
+        const cand = pickWeighted(rng, skills, (id) => {
+          if (!partner) return skillW(id);
+          const a = `skill:${partner}`;
+          const b = `skill:${id}`;
+          return skillW(id) * (guided ? pairFactor(learned, a, b) : 1) / (1 + pairCountOf(learned, a, b));
+        });
         if (!cand || usedSkills.has(cand) || mine.includes(cand)) continue;
         usedSkills.add(cand);
         mine.push(cand);
@@ -363,9 +440,21 @@ interface LedgerRecord {
   origin?: Origin;
   /** Preset name for 'preset' and 'mutant' records */
   seedName?: string;
+  /** Hypothesis id for 'hypothesis' records */
+  hypothesisId?: string;
 }
 
-type Origin = 'random' | 'preset' | 'mutant';
+type Origin = 'random' | 'preset' | 'mutant' | 'hypothesis';
+
+/** A pair (or single) the operator or the agent wants tested directly, e.g. Tuân Úc with a stat-drop partner */
+interface Hypothesis {
+  id: string;
+  label: string;
+  /** Heroes that must be in the team (1–3). The first one carries `skills` when given. */
+  heroes: string[];
+  /** Strategems forced onto the first hero (0–2) */
+  skills: string[];
+}
 
 interface LedgerView {
   screen: Map<string, LedgerRecord>;
@@ -479,6 +568,7 @@ function pairFactor(learned: Learned | null, a: string, b: string): number {
 
 function learnFrom(records: LedgerRecord[]): Learned | null {
   if (records.length === 0) return null;
+  const hero = new Map<string, Stat>();
   const skill = new Map<string, Stat>();
   const treasure = new Map<number, Stat>();
   const dominant = new Map<StatKey, Stat>();
@@ -493,6 +583,7 @@ function learnFrom(records: LedgerRecord[]): Learned | null {
     const s = learnScore(rec.tally);
     total += s;
     for (const slot of rec.team) {
+      bump(hero, slot.heroId, s);
       for (const id of slot.skillIds) bump(skill, id, s);
       if (slot.treasureId != null) bump(treasure, slot.treasureId, s);
       bump(dominant, dominantStat(slot.free), s);
@@ -529,7 +620,7 @@ function learnFrom(records: LedgerRecord[]): Learned | null {
     }
   });
 
-  return { skill, treasure, dominant, pairs, globalMean };
+  return { hero, skill, treasure, dominant, pairs, globalMean };
 }
 
 // ─── Recording learnings ───
@@ -545,8 +636,17 @@ interface RunSummary {
   throughput: number;
   bestWin: number | null;
   bestLoss: number | null;
+  /** Median screen win of the teams screened in this run. Stable under more samples, unlike the best. */
+  medianWin?: number | null;
   truncated: boolean;
 }
+
+const median = (xs: number[]): number | null => {
+  if (xs.length === 0) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
 
 interface Row {
   n: number;
@@ -839,16 +939,52 @@ function mutateTeam(rng: () => number, team: Team, skills: string[], treasures: 
   return t;
 }
 
-/** Next team to screen: a preset or mutant with probability SEED_SHARE, otherwise a random sample */
+/** Hypotheses from the operator or agent: must be owned, 1–3 heroes, 0–2 strategems. Bad entries are dropped with a note. */
+function loadHypotheses(file: string, heroSet: Set<string>, skillSet: Set<string>): { hyps: Hypothesis[]; notes: string[] } {
+  const notes: string[] = [];
+  if (!file) return { hyps: [], notes };
+  const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown;
+  const list = Array.isArray(raw) ? raw : [];
+  const hyps: Hypothesis[] = [];
+  for (const item of list as Array<Partial<Hypothesis>>) {
+    const id = typeof item.id === 'string' && item.id ? item.id : `h${hyps.length + 1}`;
+    const label = typeof item.label === 'string' && item.label ? item.label : id;
+    const heroes = Array.isArray(item.heroes) ? item.heroes.filter((x): x is string => typeof x === 'string') : [];
+    const skills = Array.isArray(item.skills) ? item.skills.filter((x): x is string => typeof x === 'string') : [];
+    if (heroes.length < 1 || heroes.length > 3) {
+      notes.push(`${label}: needs 1–3 heroes, skipped`);
+      continue;
+    }
+    if (skills.length > 2) {
+      notes.push(`${label}: at most 2 strategems, skipped`);
+      continue;
+    }
+    const missingHero = heroes.find((h) => !heroSet.has(h));
+    if (missingHero) {
+      notes.push(`${label}: hero ${missingHero} is not owned, skipped`);
+      continue;
+    }
+    const missingSkill = skills.find((s) => !skillSet.has(s));
+    if (missingSkill) {
+      notes.push(`${label}: strategem ${missingSkill} is not owned, skipped`);
+      continue;
+    }
+    hyps.push({ id, label, heroes, skills });
+  }
+  return { hyps, notes };
+}
+
+/** Next team to screen. Order of rolls: preset (SEED_SHARE), then hypothesis (HYPOTHESIS_SHARE), else random. */
 function pickCandidate(
   rng: () => number,
   seeds: Seed[],
+  hyps: Hypothesis[],
   heroes: string[],
   skills: string[],
   treasures: number[],
   learned: Learned | null,
   sets: { heroSet: Set<string>; skillSet: Set<string>; treasureSet: Set<number> }
-): { team: Team; origin: Origin; seedName?: string } | null {
+): { team: Team; origin: Origin; seedName?: string; hypothesisId?: string } | null {
   if (seeds.length > 0 && rng() < SEED_SHARE) {
     const seed = seeds[Math.floor(rng() * seeds.length)];
     if (rng() < PRESET_AS_IS_SHARE) return { team: seed.team, origin: 'preset', seedName: seed.name };
@@ -856,6 +992,11 @@ function pickCandidate(
       const m = mutateTeam(rng, seed.team, skills, treasures);
       if (teamProblem(m, sets.heroSet, sets.skillSet, sets.treasureSet) === null) return { team: m, origin: 'mutant', seedName: seed.name };
     }
+  }
+  if (hyps.length > 0 && rng() < HYPOTHESIS_SHARE) {
+    const hyp = hyps[Math.floor(rng() * hyps.length)];
+    const team = sampleTeam(rng, heroes, skills, treasures, learned, { heroes: hyp.heroes, skills: hyp.skills });
+    if (team) return { team, origin: 'hypothesis', hypothesisId: hyp.id };
   }
   const team = sampleTeam(rng, heroes, skills, treasures, learned);
   return team ? { team, origin: 'random' } : null;
@@ -883,9 +1024,14 @@ function main(): void {
   const ledger = readLedger(engine, poolFp);
   const priorScreens = ledger.screen.size;
   const learned = learnFrom([...ledger.screen.values()]);
+  // Total battles already spent on each composition, screen and verify records together
+  const battlesByKey = new Map<string, number>();
+  for (const rec of ledger.all) battlesByKey.set(rec.key, (battlesByKey.get(rec.key) ?? 0) + rec.tally.runs);
+  const saturatedKeys = [...battlesByKey.values()].filter((n) => n >= CAP_BATTLES).length;
 
   const sets = { heroSet: new Set(heroes), skillSet: new Set(skills), treasureSet: new Set(treasures) };
   const { seeds, notes: seedNotes } = loadSeeds(SEEDS_PATH, sets.heroSet, sets.skillSet, sets.treasureSet);
+  const { hyps, notes: hypNotes } = loadHypotheses(HYPOTHESES_PATH, sets.heroSet, sets.skillSet);
 
   const rng = mulberry32(SAMPLER_SEED);
   const scored = new Map<string, Scored>();
@@ -894,14 +1040,16 @@ function main(): void {
   let battlesNow = 0;
   let simMs = 0;
   let truncated = false;
+  /** Screen win rates of the teams screened in this run (for the median learning check) */
+  const screenWinsNow: number[] = [];
 
   // 1. Screen: sample only teams the ledger does not already hold
   let tries = 0;
   while (Date.now() < screenDeadline && tries < MAX_SAMPLE_TRIES) {
     tries += 1;
-    const pick = pickCandidate(rng, seeds, heroes, skills, treasures, learned, sets);
+    const pick = pickCandidate(rng, seeds, hyps, heroes, skills, treasures, learned, sets);
     if (!pick) continue;
-    const { team, origin, seedName } = pick;
+    const { team, origin, seedName, hypothesisId } = pick;
     const key = teamKey(team);
     if (ledger.screen.has(key)) {
       skippedFromLedger += 1;
@@ -917,10 +1065,12 @@ function main(): void {
       break;
     }
     battlesNow += r.battles;
-    const rec: LedgerRecord = { schema: SCHEMA, phase: 'screen', key, engine, pool: poolFp, team, runsPerOpponent: COARSE_RUNS, tally: r.tally, ts: Date.now(), origin, seedName };
+    const rec: LedgerRecord = { schema: SCHEMA, phase: 'screen', key, engine, pool: poolFp, team, runsPerOpponent: COARSE_RUNS, tally: r.tally, ts: Date.now(), origin, seedName, hypothesisId };
     appendLedger(rec);
     ledger.screen.set(key, rec);
+    screenWinsNow.push(rate(r.tally.victory, r.tally.runs));
     ledger.all.push(rec);
+    battlesByKey.set(key, (battlesByKey.get(key) ?? 0) + r.tally.runs);
     scored.set(key, { team, key, screen: r.tally, verify: null, verifyRuns: 0 });
     screenedNow += 1;
   }
@@ -937,33 +1087,56 @@ function main(): void {
   }
 
   // 2. Verify: top screened teams get more battles, unless the ledger already has enough
-  const byScreen = [...scored.values()].sort((a, b) => compareRank(b.screen, a.screen));
+  // Presets as-is are the floor: verify them first so the floor is measured at the same depth.
+  const presetKeys = new Set([...ledger.screen.values()].filter((r) => r.origin === 'preset').map((r) => r.key));
+  // Each hypothesis's best screened team is also verified early, so a hypothesis is judged at full depth.
+  const hypBestKeys = new Set<string>();
+  for (const hyp of hyps) {
+    const best = [...scored.values()]
+      .filter((s) => ledger.screen.get(s.key)?.hypothesisId === hyp.id)
+      .sort((a, b) => compareRank(b.screen, a.screen))[0];
+    if (best) hypBestKeys.add(best.key);
+  }
+  const byScreen = [...scored.values()].sort(
+    (a, b) =>
+      Number(presetKeys.has(b.key)) - Number(presetKeys.has(a.key)) ||
+      Number(hypBestKeys.has(b.key)) - Number(hypBestKeys.has(a.key)) ||
+      compareRank(b.screen, a.screen),
+  );
   let verifiedNow = 0;
+  let capSkipped = 0;
   for (const s of byScreen) {
     if (s.verify && s.verifyRuns >= VERIFY_RUNS) continue;
+    // Cap: verify only with the battles left under CAP_BATTLES for this composition.
+    const used = battlesByKey.get(s.key) ?? 0;
+    const runsHere = Math.min(VERIFY_RUNS, Math.floor((CAP_BATTLES - used) / opps.length / 2) * 2);
+    if (runsHere < 2) {
+      capSkipped += 1;
+      continue;
+    }
     if (Date.now() >= deadline) {
       truncated = true;
       break;
     }
     const myGen = buildTeam(s.team);
     const s0 = Date.now();
-    const r = runVs(myGen, opps, VERIFY_RUNS, BASE_SEED + 1, deadline);
+    const r = runVs(myGen, opps, runsHere, BASE_SEED + 1, deadline);
     simMs += Date.now() - s0;
     if (!r.complete) {
       truncated = true;
       break;
     }
     battlesNow += r.battles;
-    const rec: LedgerRecord = { schema: SCHEMA, phase: 'verify', key: s.key, engine, pool: poolFp, team: s.team, runsPerOpponent: VERIFY_RUNS, tally: r.tally, ts: Date.now() };
+    const rec: LedgerRecord = { schema: SCHEMA, phase: 'verify', key: s.key, engine, pool: poolFp, team: s.team, runsPerOpponent: runsHere, tally: r.tally, ts: Date.now() };
     appendLedger(rec);
     s.verify = r.tally;
-    s.verifyRuns = VERIFY_RUNS;
+    s.verifyRuns = runsHere;
     verifiedNow += 1;
   }
 
-  // 3. Rank; the output is the top TEAMS_OUT teams. Strategems, weapons and heroes may overlap across teams.
+  // 3. Rank; the output is the top TEAMS_OUT distinct teams (distinct = different hero or position).
   const ranked = [...scored.values()].filter((s) => s.verify && s.verifyRuns > 0).sort((a, b) => compareRank(b.verify!, a.verify!));
-  const top = ranked.slice(0, TEAMS_OUT);
+  const top = pickDistinctTop(ranked, TEAMS_OUT);
   const wall = (Date.now() - t0) / 1000;
   const throughput = simMs > 0 ? battlesNow / (simMs / 1000) : 0;
   const best = ranked[0]?.verify ?? null;
@@ -980,6 +1153,7 @@ function main(): void {
     throughput,
     bestWin: best ? rate(best.victory, best.runs) : null,
     bestLoss: best ? rate(best.defeat, best.runs) : null,
+    medianWin: median(screenWinsNow),
     truncated,
   };
   fs.mkdirSync(LEDGER_DIR, { recursive: true });
@@ -1005,19 +1179,37 @@ function main(): void {
   lines.push(`- Throughput this run: ${battlesNow.toLocaleString('en-US')} battles in ${(simMs / 1000).toFixed(1)} s of simulation ≈ ${throughput.toFixed(0)} battles/s`);
   lines.push(`- Account: ${heroes.length} usable heroes, ${skills.length} equippable strategems, ${treasures.length} owned weapons`);
   lines.push(`- Screening: ${screenedNow} new teams (${COARSE_RUNS} battles per opponent). Ledger already held ${priorScreens}; skipped ${skippedFromLedger} repeat samples.`);
-  lines.push(`- Verification: ${verifiedNow} teams (${VERIFY_RUNS} battles per opponent)${truncated ? '. Time ran out; some teams were not verified.' : '.'}`);
+  lines.push(`- Verification: ${verifiedNow} teams (up to ${VERIFY_RUNS} battles per opponent, within the cap)${truncated ? '. Time ran out; some teams were not verified.' : '.'}`);
+  lines.push(`- Cap: ${CAP_BATTLES.toLocaleString('en-US')} battles per composition (screen + verify). ${saturatedKeys} compositions are at or above the cap and were not screened or verified again; ${capSkipped} verification candidates were skipped for the cap.`);
   lines.push(`- Ledger integrity: ${ledger.duplicateScreens} duplicate screening records found (should be 0).`);
   const earlierBests = runs.slice(0, -1).map((r) => r.bestWin).filter((x): x is number => x != null);
   const earlierBest = earlierBests.length > 0 ? Math.max(...earlierBests) : null;
   const thisBest = summary.bestWin;
-  lines.push(`- Learning check: best win this run ${thisBest == null ? '-' : pct(thisBest)}; best of ${earlierBests.length} earlier run(s) ${earlierBest == null ? '-' : pct(earlierBest)}.`);
+  lines.push(`- Learning check: best win this run ${thisBest == null ? '-' : pct(thisBest)}; best of ${earlierBests.length} earlier run(s) ${earlierBest == null ? '-' : pct(earlierBest)}. (The best-of value rises with sample count, so read the next line first.)`);
+  const earlierMedians = runs.slice(0, -1).map((r) => r.medianWin).filter((x): x is number => x != null);
+  const earlierMedian = median(earlierMedians);
+  const thisMedian = median(screenWinsNow);
+  lines.push(`- Learning check (fair): median screen win of this run's new teams ${thisMedian == null ? '-' : pct(thisMedian)}; median of earlier runs' medians ${earlierMedian == null ? '-' : pct(earlierMedian)} (${earlierMedians.length} run(s) with a median recorded).`);
   const screenRecs = ledger.all.filter((r) => r.phase === 'screen');
+  const heroScreens = new Map<string, number>();
+  const skillScreens = new Map<string, number>();
+  for (const r of screenRecs) {
+    for (const s of r.team) {
+      heroScreens.set(s.heroId, (heroScreens.get(s.heroId) ?? 0) + 1);
+      for (const id of s.skillIds) skillScreens.set(id, (skillScreens.get(id) ?? 0) + 1);
+    }
+  }
+  const covered = (m: Map<string, number>, ids: string[], min: number): number => ids.filter((id) => (m.get(id) ?? 0) >= min).length;
+  lines.push(`- Coverage (all screened teams in this ledger): heroes screened at least once ${covered(heroScreens, heroes, 1)} of ${heroes.length}, at least 5 times ${covered(heroScreens, heroes, 5)}; strategems at least once ${covered(skillScreens, skills, 1)} of ${skills.length}, at least 5 times ${covered(skillScreens, skills, 5)}.`);
   const bestScreenWin = (pred: (r: LedgerRecord) => boolean): number | null => {
     const wins = screenRecs.filter(pred).map((r) => rate(r.tally.victory, r.tally.runs));
     return wins.length > 0 ? Math.max(...wins) : null;
   };
   const bestRandom = bestScreenWin((r) => (r.origin ?? 'random') === 'random');
   const bestSeeded = bestScreenWin((r) => r.origin === 'preset' || r.origin === 'mutant');
+  const floorRows = [...scored.values()].filter((s) => presetKeys.has(s.key) && s.verify && s.verifyRuns > 0);
+  const floorBest = floorRows.length ? floorRows.sort((a, b) => compareRank(b.verify!, a.verify!))[0] : null;
+  lines.push(`- Floor (best preset as-is, verified): ${floorBest ? `${pct(rate(floorBest.verify!.victory, floorBest.verify!.runs))} at ${floorBest.verifyRuns} battles per opponent` : 'not verified yet'}. Best team this run: ${best ? pct(rate(best.victory, best.runs)) : '-'}.`);
   lines.push(`- Presets: ${seeds.length} loaded${SEEDS_PATH ? ` from \`${SEEDS_PATH}\`` : ' (no --seeds file)'}. Best screen win: random ${bestRandom == null ? '-' : pct(bestRandom)}, preset or mutant ${bestSeeded == null ? '-' : pct(bestSeeded)}.`);
   lines.push('');
   lines.push('## Presets and their mutants');
@@ -1040,6 +1232,30 @@ function main(): void {
     lines.push('');
     lines.push('Preset notes:');
     for (const note of seedNotes) lines.push(`- ${note}`);
+  }
+  lines.push('');
+  lines.push('## Hypotheses');
+  lines.push('');
+  if (hyps.length === 0) {
+    lines.push('No hypotheses used this run. Pass `--hypotheses <file>` to test specific pairs directly.');
+  } else {
+    lines.push(`Sampled with share ${pct(HYPOTHESIS_SHARE)} of new screens, whether or not the pair is confirmed. Results are screen-depth only; the best team of each hypothesis is verified early.`);
+    lines.push('');
+    lines.push('| Hypothesis | Teams screened | Mean screen win | Best screen win | Best team |');
+    lines.push('| --- | --- | --- | --- | --- |');
+    for (const hyp of hyps) {
+      const recs = screenRecs.filter((r) => r.hypothesisId === hyp.id);
+      const wins = recs.map((r) => rate(r.tally.victory, r.tally.runs));
+      const top1 = recs.map((r) => ({ r, t: r.tally })).sort((a, b) => compareRank(b.t, a.t))[0];
+      lines.push(
+        `| ${hyp.label} | ${recs.length} | ${wins.length ? pct(wins.reduce((a, b) => a + b, 0) / wins.length) : '-'} | ${top1 ? pct(rate(top1.t.victory, top1.t.runs)) : '-'} | ${top1 ? teamLine(top1.r.team) : '-'} |`
+      );
+    }
+  }
+  if (hypNotes.length > 0) {
+    lines.push('');
+    lines.push('Hypothesis notes:');
+    for (const note of hypNotes) lines.push(`- ${note}`);
   }
   lines.push('');
   lines.push(`## Top ${top.length} teams (strategems, weapons and heroes may overlap)`);
