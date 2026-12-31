@@ -3625,8 +3625,9 @@ main {
 .pd-slot .pd-meta { margin-top: 4px; font-size: 11px; color: var(--text-dim); }
 .pd-slot .pd-meta i { color: var(--text-weak); margin: 0 5px; font-style: normal; }
 .pd-slot.empty .pd-empty { font-size: 12px; color: var(--text-weak); letter-spacing: 2px; }
-.pd-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
-.pd-actions .btn { min-width: 96px; }
+/* 四个动作一行、等分：越南语标签比中文长，这一行收紧字距与字号（面板宽 630px 固定） */
+.pd-actions { display: flex; flex-wrap: nowrap; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.pd-actions .btn { flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 12.5px; letter-spacing: .3px; }
 .pd-actions .btn.danger { border-color: #6c3a32; color: #d88b7e; }
 .preset-foot { display: flex; align-items: center; gap: 8px; }
 .preset-foot .spacer { flex: 1 1 auto; }
@@ -3646,7 +3647,8 @@ main {
 @media (max-width: 720px) {
   .preset-body { grid-template-columns: 1fr; min-height: auto; }
   .preset-list { max-height: 42dvh; }
-  .pd-actions .btn { min-width: 0; flex: 1 1 44%; }
+  .pd-actions { flex-wrap: wrap; }
+  .pd-actions .btn { flex: 1 1 44%; }
 }
 
 /* ── 公告栏（更新公告：版本 → 更新改动）────────────────────────────
