@@ -48,7 +48,7 @@ describe('详细战报 · 控制扩散可见性', () => {
 
     // 本段两名目标 + 额外一名（曹操），战报里 3 条暴走 + 1 条「控制扩散额外命中」
     expect(text).toContain('被【双艳】的控制扩散额外命中（新增控制）');
-    expect(text).toContain('的控制扩散已用掉（本次控制额外命中 1 个目标）');
+    expect(text).toContain('khống chế lan tỏa đã dùng hết (lần này lan thêm 1 mục tiêu)');
     // 不再出现裸状态 key（用户截图里那一行）
     expect(text).not.toContain('control_spread');
 

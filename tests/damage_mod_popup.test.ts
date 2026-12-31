@@ -159,20 +159,20 @@ describe('详细战报 · 增减伤统计弹窗', () => {
     const { netLine, popupText } = openPopup(MODS_NORMAL);
 
     // 净合计行：28 − 117 = −89
-    expect(netLine).toContain('此次伤害共计降低');
+    expect(netLine).toContain('Tổng sát thương lần này giảm');
     expect(netLine).toContain('89%');
 
     // 弹窗：两栏都是账面真值，降低不被裁到 90%
-    expect(popupText).toContain('伤害提升合计：28%');
-    expect(popupText).toContain('伤害降低合计：117%');
-    expect(popupText).not.toContain('伤害降低合计：90%');
+    expect(popupText).toContain('Tổng tăng sát thương: 28%');
+    expect(popupText).toContain('Tổng giảm sát thương: 117%');
+    expect(popupText).not.toContain('Tổng giảm sát thương: 90%');
 
     // 明细逐条照实（46% 这类不再被吞成「大幅降低」）
-    expect(popupText).toContain('【谋议宏图】伤害降低 46%');
-    expect(popupText).toContain('【白刃】伤害降低 35%');
+    expect(popupText).toContain('【谋议宏图】 Sát thương giảm 46%');
+    expect(popupText).toContain('【白刃】 Sát thương giảm 35%');
 
     // 底部净合计：真实账面 −89%
-    expect(popupText).toContain('净合计：降低 89%');
+    expect(popupText).toContain('Tổng ròng: giảm 89%');
   });
 
   it('净降低超过 90% 时，净合计行注明按 90% 生效（下限只作用在总和上）', () => {
@@ -181,24 +181,24 @@ describe('详细战报 · 增减伤统计弹窗', () => {
     // 界面行显示受保护的生效值
     expect(netLine).toContain('90%');
     // 弹窗仍照实列 200%
-    expect(popupText).toContain('伤害降低合计：200%');
-    expect(popupText).toContain('净合计：降低 200%');
-    expect(popupText).toContain('已触伤害下限保护');
+    expect(popupText).toContain('Tổng giảm sát thương: 200%');
+    expect(popupText).toContain('Tổng ròng: giảm 200%');
+    expect(popupText).toContain('đã chạm mức bảo vệ sát thương tối thiểu');
   });
 
   it('「大幅度降低」的哨兵值（1000%）界面不露账面数字，一律「大幅降低」', () => {
     const { netLine, popupText } = openPopup(MODS_HUGE);
 
     // 明细条目：文案本来就是「大幅度降低」，账面 1000% 只是哨兵，不出现在玩家视野
-    expect(popupText).toContain('【磐阵善守】伤害大幅降低');
+    expect(popupText).toContain('【磐阵善守】 Sát thương giảm mạnh');
     expect(popupText).not.toContain('1000%');
 
     // 同一栏里的普通减伤照实显示（不被「大幅」吞掉）
-    expect(popupText).toContain('【谋议宏图】伤害降低 46%');
+    expect(popupText).toContain('【谋议宏图】 Sát thương giảm 46%');
 
     // 降低合计整栏也是「大幅降低」，净合计行同样注明触底按 90% 结算
-    expect(popupText).toContain('伤害降低合计：大幅降低');
-    expect(popupText).toContain('净合计：大幅降低（已触伤害下限保护');
+    expect(popupText).toContain('Tổng giảm sát thương: giảm mạnh');
+    expect(popupText).toContain('Tổng ròng: giảm mạnh (đã chạm mức bảo vệ sát thương tối thiểu');
     expect(netLine).toContain('90%');
   });
 });

@@ -135,19 +135,19 @@ describe('未雨绸缪 · 战报可读性', () => {
   it('再次发动的那一行标注来源与效果比例', () => {
     mount().setRound(1);
     const text = document.body.textContent ?? '';
-    expect(text).toContain('（未雨绸缪：再次发动，效果 50%）');
+    expect(text).toContain('(未雨绸缪: phát động lại, hiệu quả 50%)');
     // 第一次发动不带标注（不是再发动）
     const casts = Array.from(document.querySelectorAll('.ev')).filter((el) =>
-      (el.textContent ?? '').includes('发动【落雷】')
+      (el.textContent ?? '').includes('phát động【Lạc Lôi】')
     );
     expect(casts).toHaveLength(2);
-    expect((casts[0].textContent ?? '').includes('再次发动')).toBe(false);
+    expect((casts[0].textContent ?? '').includes('phát động lại')).toBe(false);
   });
 
   it('无视谋略属性的伤害行带小字标注', () => {
     mount().setRound(1);
     const text = document.body.textContent ?? '';
-    expect(text).toContain('未雨绸缪：无视目标 32% 谋略属性');
+    expect(text).toContain('(未雨绸缪: bỏ qua 32% thuộc tính Mưu của mục tiêu)');
     const marked = document.querySelectorAll('.dmg-ignore');
     expect(marked).toHaveLength(1);
   });

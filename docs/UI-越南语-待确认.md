@@ -296,3 +296,18 @@
 
 **保留中文**：名称示例「如：双减魏智」「双减魏智」「战磐魏智」按「示例名含武将名，按规则留中文」处理（同上一批）。
 **待定**：「Team meta」「Team của tôi」「Dummy team」三个叫法未与运营确认；「侍卫」在木桩提示语中暂保留中文（同既有通知）。
+
+## 战报 · 统计 / 详情（2026-12-31，暂定）
+
+| 中文 | 当前越南语（暂定） | 英文直译 | 状态 |
+|---|---|---|---|
+| 详 / 简 / 上 / 下 / 播 / 停 / 始（战报详情轨） | CT / TT / ▲ / ▼ / ▶ / ❚❚ / CB | detail / simple / prev / next / play / stop / prep | 暂定（侧栏宽仅 34px，只能用缩写与符号；悬停提示给全称） |
+| 此次伤害共计提升 / 降低 · 增减伤统计 | Tổng sát thương lần này tăng / giảm · Thống kê tăng / giảm sát thương | total damage change / modifier stats | 暂定 |
+| 大幅降低 | giảm mạnh | greatly reduced | 暂定（「大幅度」类哨兵值的统一说法） |
+| 伤害率 / 浮动 | Tỉ lệ sát thương / dao động | damage rate / fluctuation | 暂定 |
+| 当前生效几率 | Tỉ lệ hiệu lực hiện tại | current effective chance | 暂定（发动率含士气修正后的值） |
+| 玉玺结转 | chuyển ngọc tỉ | seal carry-over | 暂定（僭号天子） |
+| 坚毅 | kiên nghị | resolute (trait name) | 暂定 |
+| 武将统计 / 战法统计 | Thống kê tướng / Thống kê chiến pháp | hero / skill stats | 暂定 |
+
+**未覆盖**：战报引擎内生成的状态详情文案（如「执行来自…」「累计受到 N 次伤害」「混乱 1 回合」类，见 src/engine/action.ts 的 detail 模板）仍是中文——需要改引擎文案（会动 golden 快照）或在网页层做映射，待定。

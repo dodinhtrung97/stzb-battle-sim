@@ -180,26 +180,26 @@ describe('详细战报 · 回合前阶段标题与武将名分色', () => {
 
     const phases = [...view.el.querySelectorAll('.es-phase')].map((el) => el.textContent);
     expect(phases).toEqual([
-      '【阵容】',
-      '【阵营加成】',
-      '【称号加成】',
-      '【兵种加成】',
-      '【兵种特性加成】',
-      '【战法】',
+      '【Đội hình】',
+      '【Gia thành phe】',
+      '【Gia thành danh hiệu】',
+      '【Gia thành binh chủng】',
+      '【Gia thành đặc tính binh chủng】',
+      '【Chiến pháp】',
     ]);
 
     // formatBonusText 以两个空格分隔不同属性（引擎文本战报口径），断言前统一空白
     const text = (view.el.textContent ?? '').replace(/\s+/g, ' ');
     // 出手顺序不在战报里重复展示（用户 2026-10-19 口径）
     expect(text).not.toContain('出手顺序');
-    expect(text).toContain('红将甲 攻击+10 防御+8');
-    expect(text).toContain('红将甲 「魏之智」：谋略+32');
-    expect(text).toContain('红将甲 攻击+5 速度+5');
+    expect(text).toContain('红将甲 Công+10 Thủ+8');
+    expect(text).toContain('红将甲 「魏之智」：Mưu+32');
+    expect(text).toContain('红将甲 Công+5 Tốc+5');
     // 兵种特性：重骑兵专属「迎击」+ 自选通用「扰后」；长弓兵专属「先发 / 远离」
-    expect(text).toContain('红将甲 获得【迎击】');
-    expect(text).toContain('红将甲 获得【扰后】');
-    expect(text).toContain('蓝将甲 获得【先发】');
-    expect(text).toContain('蓝将甲 获得【远离】');
+    expect(text).toContain('红将甲 nhận【迎击】');
+    expect(text).toContain('红将甲 nhận【扰后】');
+    expect(text).toContain('蓝将甲 nhận【先发】');
+    expect(text).toContain('蓝将甲 nhận【远离】');
   });
 
   it('准备阶段：红方名字包 hn-my、蓝方名字包 hn-enemy，且不套娃', () => {
@@ -220,8 +220,8 @@ describe('详细战报 · 回合前阶段标题与武将名分色', () => {
 
     const log = view.el.querySelector('.dv-log') as HTMLElement;
     const html = log.innerHTML;
-    expect(log.querySelector('.es-phase.es-round-pre')?.textContent).toBe('【回合前阶段】');
-    expect(html.indexOf('【回合前阶段】')).toBeLessThan(html.indexOf('act-head'));
+    expect(log.querySelector('.es-phase.es-round-pre')?.textContent).toBe('【Giai đoạn trước lượt】');
+    expect(html.indexOf('【Giai đoạn trước lượt】')).toBeLessThan(html.indexOf('act-head'));
 
     // 回合前事件里的武将名也要分色（详情文本走 colorizeHeroNames 兜底）
     const text = view.el.textContent ?? '';

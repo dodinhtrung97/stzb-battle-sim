@@ -18,6 +18,7 @@ import { avatarSrc, portraitSrc, getHeroById, heroIdOf, rednessStars, skillGrade
 import { RESULT_GLYPH } from './resultGlyph';
 import { currentSkin } from './skins';
 import { displayHeroName, displaySkillName } from './displayNames';
+import { t, tf } from './i18n';
 
 /** 统计视图用的占位单位（只取 general / side，兵力与状态不参与汇总） */
 function unitsFromReport(report: BattleReport): UnitState[] {
@@ -210,7 +211,7 @@ function columnOrder(g: General): Array<{ label: string; skillId: string | null 
   const hero = getHeroById(heroIdOf(g));
   const mainId = hero?.mainSkillId && SKILL_REGISTRY[hero.mainSkillId] ? hero.mainSkillId : null;
   const cols: Array<{ label: string; skillId: string | null }> = [
-    { label: hero?.mainSkillName || '未实现', skillId: mainId },
+    { label: hero?.mainSkillName || t('未实现'), skillId: mainId },
   ];
   const extra = [...g.activeSkillIds, ...g.passiveSkillIds, ...g.commandSkillIds, ...g.pursuitSkillIds].filter(
     (id) => id !== mainId
@@ -234,7 +235,7 @@ function heroMini(g: General): string {
     <img src="${avatarSrc(heroIdOf(g))}" alt="${g.name}" draggable="false" onerror="this.style.display='none'" />
     <span class="hn">${g.name}</span>
     <span class="lv">Lv.${lv}</span>
-    <span class="stars" aria-label="红度 ${r}">${stars}</span>
+    <span class="stars" aria-label="${tf('红度 {0}', r)}">${stars}</span>
   </div>`;
 }
 
@@ -263,16 +264,16 @@ function skillCellHtml(
 ): string {
   const badge = grade ? `<i class="grade ${grade.toLowerCase()}">${grade}</i>` : '';
   const healHtml = heal > 0
-    ? ` <span class="heal">恢复 ${heal.toLocaleString()}</span>`
+    ? ` <span class="heal">${tf('恢复 {0}', heal.toLocaleString())}</span>`
     : '';
-  const dmg = `杀伤 ${damage.toLocaleString()}`;
+  const dmg = tf('杀伤 {0}', damage.toLocaleString());
   // 「通过此战法造成伤害的如果不是携带者」→ 数字可点击，点击后弹出武将明细
   const dmgHtml = isDelegatedDamage(killers, ownerId)
     ? `<a class="dmg-link sk-kill-link" href="javascript:void(0)">${dmg}</a>`
     : dmg;
   const sid = skillId ? ` data-skill-id="${skillId}"` : '';
   return `<div class="sk"${sid}>
-    <div class="sk-h">${badge}<span class="sk-n">${name}</span><span class="sk-c">次数 ${count}</span></div>
+    <div class="sk-h">${badge}<span class="sk-n">${name}</span><span class="sk-c">${tf('次数 {0}', count)}</span></div>
     <div class="sk-d">${dmgHtml}${healHtml}</div>
   </div>`;
 }
@@ -297,7 +298,7 @@ function killersOf(s: SkillStat | undefined): SkillKiller[] {
  */
 function skillRowHtml(g: General, stats: UnitDetailedStats | undefined): string {
   const cols = columnOrder(g);
-  const atk = skillCellHtml('普攻', stats?.attackCount ?? 0, stats?.attackDamage ?? 0, 0, null);
+  const atk = skillCellHtml(t('普攻'), stats?.attackCount ?? 0, stats?.attackDamage ?? 0, 0, null);
   const skills = cols.map((c) => {
     if (!c.skillId) {
       return skillCellHtml(c.label, 0, 0, 0, null);
@@ -329,9 +330,9 @@ function shareRowHtml(pct: number, healPct: number, ctrlPct: number): string {
     return `<div class="meter${kind}"><span>${label} ${fmtPct(n)}</span><span class="bar"><i style="width:${w}%"></i></span></div>`;
   };
   return `<div class="sh-row">
-    ${bar('伤害', pct, '')}
-    ${bar('恢复', healPct, ' heal')}
-    ${bar('控制', ctrlPct, ' ctrl')}
+    ${bar(t('伤害'), pct, '')}
+    ${bar(t('恢复'), healPct, ' heal')}
+    ${bar(t('控制'), ctrlPct, ' ctrl')}
   </div>`;
 }
 
@@ -344,7 +345,7 @@ function buildKillerPopup(killers: SkillKiller[], nm: (id: string) => string): H
   pop.className = 'dmg-popup sk-kill-popup';
   const title = document.createElement('div');
   title.className = 'dmg-pop-title';
-  title.textContent = '通过该战法造成杀伤的武将';
+  title.textContent = t('通过该战法造成杀伤的武将');
   pop.appendChild(title);
   for (const k of killers) {
     const item = document.createElement('div');
@@ -470,7 +471,7 @@ export function createStatsView(report: BattleReport): HTMLElement {
           return shareRowHtml(sh?.damagePct ?? 0, sh?.healPct ?? 0, sh?.controlPct ?? 0);
         })();
     return `<div class="st-row">
-      <span class="pos-tag ${side}">${g.position}</span>
+      <span class="pos-tag ${side}">${t(g.position)}</span>
       ${heroMini(g)}
       ${body}
     </div>`;
@@ -511,8 +512,8 @@ export function createStatsView(report: BattleReport): HTMLElement {
   root.innerHTML = `
     <div class="st-page">
       <aside class="st-rail">
-        <button type="button" data-stats="hero">武将统计</button>
-        <button type="button" data-stats="skill" class="is-on">战法统计</button>
+        <button type="button" data-stats="hero">${t('武将统计')}</button>
+        <button type="button" data-stats="skill" class="is-on">${t('战法统计')}</button>
       </aside>
       <div class="st-main scroll-quiet"></div>
     </div>`;
