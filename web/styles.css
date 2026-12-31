@@ -3919,28 +3919,68 @@ main {
 }
 
 /* ── 战法详情：觉醒勾选（仅可觉醒战法显示）── */
-.sd-awaken {
+.sd-awaken, .sd-own {
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--color-line);
 }
-.sd-awaken label {
+.sd-awaken label, .sd-own label {
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 13px;
   cursor: pointer;
 }
-.sd-awaken input[type='checkbox'] {
+.sd-awaken input[type='checkbox'], .sd-own input[type='checkbox'], .tp-owned input[type='checkbox'] {
   accent-color: var(--color-gold);
   width: 15px;
   height: 15px;
 }
-.sd-awaken .awaken-hint {
+.sd-awaken .awaken-hint, .sd-own .awaken-hint {
   color: #8a8579;
   font-weight: 400;
   font-size: 12px;
 }
+
+/* 「我的账号」：已拥有角标（武将池卡 / 战法背包 / 宝物网格共用的金色 ✓） */
+.own-badge {
+  display: inline-block;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+  padding: 2px 4px;
+  border-radius: 2px;
+  background: var(--color-gold);
+  color: #1d1a14;
+  pointer-events: none;
+}
+.hero-card .own-badge { position: absolute; top: 4px; right: 4px; z-index: 3; }
+.tp-card { position: relative; }
+.tp-card .own-badge { position: absolute; top: 3px; right: 3px; }
+.bag-name .own-badge { margin-left: 6px; vertical-align: middle; }
+.tp-owned { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; cursor: pointer; }
+.own-toggle { white-space: nowrap; }
+/* 「武器」背包：宝物图标 + 已拥有高亮边框（与战法背包卡同款，只多金边） */
+.bag-treasure-icon { width: 44px; height: 44px; object-fit: contain; flex: none; }
+.bag-item.owned { border-color: var(--color-gold); }
+
+/* 战法背包悬停说明（鼠标移上卡片浮出，移开即收；不拦截鼠标） */
+.skill-hover {
+  position: fixed;
+  z-index: 10000;
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  background: var(--panel-2);
+  border: 1px solid var(--color-gold);
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+}
+.skill-hover .sh-name { font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.skill-hover .sh-meta { color: #8a8579; font-size: 12px; margin: 2px 0 6px; }
+.skill-hover .sh-desc { margin: 0; }
 
 /* ── 陈寿特性：武将详情格（红框区）+ 选择弹窗 ───────────────────────── */
 

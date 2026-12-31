@@ -311,3 +311,14 @@
 | 武将统计 / 战法统计 | Thống kê tướng / Thống kê chiến pháp | hero / skill stats | 暂定 |
 
 **未覆盖**：战报引擎内生成的状态详情文案（如「执行来自…」「累计受到 N 次伤害」「混乱 1 回合」类，见 src/engine/action.ts 的 detail 模板）仍是中文——需要改引擎文案（会动 golden 快照）或在网页层做映射，待定。
+
+## 第十九批：「我的账号」标记已拥有（2026-12-31，暂定）
+
+| 中文 | 当前越南语（暂定） | 英文直译 | 状态 |
+|---|---|---|---|
+| 已拥有 | Đã sở hữu | owned | 暂定（角标 ✓、复选框、按钮状态共用） |
+| 标记已拥有 | Đánh dấu đã sở hữu | mark as owned | 暂定（武将详情底部按钮） |
+| （记入「我的账号」） | (ghi vào «Tài khoản của tôi») | (recorded in "My account") | 暂定（战法详情复选框的提示） |
+| 记入「我的账号」：以后按账号找阵容时用得上 | Ghi vào «Tài khoản của tôi»: sau này tìm đội hình theo tài khoản sẽ dùng đến | recorded in "My account": useful later for finding teams by account | 暂定（按钮悬停提示） |
+
+**待定**：「Tài khoản của tôi」这个存档名本身是我临时起的越南语名（界面上目前没有独立入口，只在提示文案里出现），正式命名待运营确认。

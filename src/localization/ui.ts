@@ -27,6 +27,17 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   设置: 'Cài đặt',
   返回配将: 'Quay lại xếp tướng',
 
+  // 「我的账号」：标记已拥有的武将 / 战法 / 宝物（provisional，见 docs/UI-越南语-待确认.md 第十九批）
+  武器: 'Vũ Khí',
+  '武器：标记自己已拥有的稀世宝物（记入「我的账号」）': 'Vũ Khí: đánh dấu các bảo vật hiếm bạn đã có (ghi vào «Tài khoản của tôi»)',
+  '搜索宝物名…': 'Tìm tên bảo vật…',
+  '已拥有 {0} / {1} 件（点击卡片切换）': 'Đã sở hữu {0} / {1} bảo vật (bấm thẻ để đổi)',
+  '共 {0} 种可装配战法（武将主战法除外），点击标记已拥有，悬停看说明': 'Có {0} chiến pháp có thể trang bị (trừ chiến pháp chính của tướng), bấm để đánh dấu đã sở hữu, rê chuột để xem mô tả',
+  已拥有: 'Đã sở hữu',
+  标记已拥有: 'Đánh dấu đã sở hữu',
+  '（记入「我的账号」）': '(ghi vào «Tài khoản của tôi»)',
+  '记入「我的账号」：以后按账号找阵容时用得上': 'Ghi vào «Tài khoản của tôi»: sau này tìm đội hình theo tài khoản sẽ dùng đến',
+
   // 赛季
   赛季: 'Mùa',
   常规赛季: 'Mùa thường',
@@ -358,7 +369,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '（区间 {0}~{1}）': '(khoảng {0}~{1})',
   // 战法背包
   战法背包: 'Túi chiến pháp',
-  '共 {0} 种可装配战法（武将主战法除外），点击查看详情': 'Có {0} chiến pháp có thể trang bị (trừ chiến pháp chính của tướng), bấm để xem chi tiết',
   '显示 {0} / {1} 种可装配战法': 'Hiển thị {0} / {1} chiến pháp có thể trang bị',
   '共 {0} 种': 'Có {0} chiến pháp',
   '{0} 级': '{0} cấp',

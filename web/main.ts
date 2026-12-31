@@ -33,6 +33,7 @@ import {
   mutualConflict,
   emptySlot,
   openSkillBag,
+  openTreasureBag,
   openHistoryPanel,
   type BattleRecord,
   type EditorHandlers,
@@ -843,6 +844,7 @@ export function initApp(root?: HTMLElement): void {
       <button type="button" class="nav-link" data-nav="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17H6z"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3"/></svg>${t('战报')}</button>
       <button type="button" class="nav-link" data-nav="presets" title="${t('预设：热门队伍一键上场，也能保存、搜索自己的预设')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10v17l-5-3.6-5 3.6z"/></svg>${t('预设')}</button>
       <button type="button" class="nav-link" data-nav="skills"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L6 13.5h4.5L10.5 21 18 10.5h-4.5z"/></svg>${t('战法')}</button>
+      <button type="button" class="nav-link" data-nav="weapons" title="${t('武器：标记自己已拥有的稀世宝物（记入「我的账号」）')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l3.5-.8L17.8 8.9a2 2 0 000-2.8l-.1-.1a2 2 0 00-2.8 0L4.6 16.5z"/><path d="M14.5 6.5l3 3"/></svg>${t('武器')}</button>
       <button type="button" class="nav-link" data-nav="advisor" title="${t('AI配将：和配将台同一页，来回切换不会中断')}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>${t('AI配将')}</button>
       <div class="nav-more">
         <button type="button" class="nav-link nav-more-btn" aria-expanded="false" aria-haspopup="true" title="${t('更多：伤害测试 / 教程 / 公告')}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>${t('更多')}</button>
@@ -903,6 +905,7 @@ export function initApp(root?: HTMLElement): void {
     openHistoryPanel(history, () => saveHistory(), reuseTeamFromReport);
   });
   header.querySelector('[data-nav="skills"]')!.addEventListener('click', () => openSkillBag());
+  header.querySelector('[data-nav="weapons"]')!.addEventListener('click', () => openTreasureBag());
   header.querySelector('[data-nav="presets"]')!.addEventListener('click', () => {
     openPresetPanel(presetPanelDeps());
   });

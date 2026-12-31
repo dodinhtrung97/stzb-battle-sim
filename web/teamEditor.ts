@@ -14,6 +14,11 @@ import { AFFIX_DESC_VI, AFFIX_VI, TREASURE_TYPE_VI, TREASURE_VI } from '../src/l
 import { BAIJIA_SET_VI, mechanismLabelVi, targetPhraseVi } from '../src/localization/skill_detail';
 import { displayHeroName, displayMainSkillPrefix, displaySkillName } from './displayNames';
 import { t, tf, t as tUi } from './i18n';
+import { getMyAccount, isOwned as isOwnedIn, onMyAccountChange, setOwned } from './myAccount';
+
+/** 「我的账号」：该对象是否已标记为拥有（界面角标 / 复选框共用） */
+const ownedMark = (kind: 'hero' | 'skill' | 'treasure', id: string): boolean => isOwnedIn(getMyAccount(), kind, id);
+const ownBadgeHtml = (): string => `<span class="own-badge" title="${t('已拥有')}">✓</span>`;
 import { EXCLUSIVE_TRAIT_VI, FAMILY_VI, TROOP_VI, traitVi } from '../src/localization/troops';
 import { CHENSHOU_VI } from '../src/localization/chenshou';
 
@@ -1014,7 +1019,8 @@ export function renderHeroPool(state: EditorState, h: EditorHandlers, searchSlot
       const reason = offlineReason(hero);
       const card = document.createElement('div');
       card.className = 'hero-card' + (reason ? ' offline' : '') + (picked.has(hero.id) ? ' picked' : '');
-      card.innerHTML = heroCardHtml(hero, levelOf.get(hero.id) ?? 40, reason, ADJUSTED_RANK_202612.has(hero.id));
+      card.innerHTML = heroCardHtml(hero, levelOf.get(hero.id) ?? 40, reason, ADJUSTED_RANK_202612.has(hero.id))
+        + (ownedMark('hero', hero.id) ? ownBadgeHtml() : '');
       card.title = reason
         ? `【已下架 · 调试显示】${reason}\n${heroMainSkillName(hero)}｜${skillDescVi(hero.mainSkillId ?? '')?.desc ?? (hero.skillDesc || '')}`
         : `${heroMainSkillName(hero)}｜${skillDescVi(hero.mainSkillId ?? '')?.desc ?? (hero.skillDesc || '')}`;
@@ -1038,6 +1044,11 @@ export function renderHeroPool(state: EditorState, h: EditorHandlers, searchSlot
     input.value = poolQuery;
   });
   bindOfflineToggle(pool, draw);
+  // 在武将详情里改了「已拥有」→ 池内角标即时刷新；池子已被重建（脱离文档）则自行退订
+  const unsubOwned = onMyAccountChange(() => {
+    if (!pool.isConnected) { unsubOwned(); return; }
+    draw();
+  });
   draw();
   return pool;
 }
@@ -1815,6 +1826,18 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
       rm.onclick = () => { h.onRemoveHero(placed!.team, placed!.idx); close(); };
       foot.appendChild(rm);
     }
+    // 「我的账号」：标记是否拥有这名武将（三种打开方式都给，池内角标随之刷新）
+    const own = document.createElement('button');
+    const paintOwn = (): void => {
+      const on = ownedMark('hero', heroId);
+      own.className = `btn ${on ? 'primary' : 'beige'} own-toggle`;
+      own.textContent = on ? `✓ ${t('已拥有')}` : t('标记已拥有');
+      own.setAttribute('aria-pressed', on ? 'true' : 'false');
+      own.title = t('记入「我的账号」：以后按账号找阵容时用得上');
+    };
+    own.onclick = () => { setOwned('hero', heroId, !ownedMark('hero', heroId)); paintOwn(); };
+    paintOwn();
+    foot.appendChild(own);
     const done = document.createElement('button');
     done.className = 'btn done beige';
     done.textContent = t('完成');
@@ -2110,12 +2133,24 @@ export function openSkillDetail(skillId: string): void {
       </div>`
           : ''
       }
+      ${
+        // 「我的账号」：武将主战法跟着武将走，不单独标记；只有可学战法（战法背包里的）才可标
+        !isLearnableSkillListed(skillId) || isMainSkill(skillId)
+          ? ''
+          : `<div class="sd-own">
+        <label><input type="checkbox" class="own-chk" ${ownedMark('skill', skillId) ? 'checked' : ''} /> ${t('已拥有')}<b class="awaken-hint">${t('（记入「我的账号」）')}</b></label>
+      </div>`
+      }
     </div>
     <div class="m-foot"><button class="btn ghost done">${t('完成')}</button></div>
   `;
   const close = () => mask.remove();
   modal.querySelector('.m-close')!.addEventListener('click', close);
   (modal.querySelector('.done') as HTMLElement).onclick = close;
+  const ownChk = modal.querySelector('.own-chk') as HTMLInputElement | null;
+  if (ownChk) {
+    ownChk.addEventListener('change', () => setOwned('skill', skillId, ownChk.checked));
+  }
   const awakenChk = modal.querySelector('.awaken-chk') as HTMLInputElement | null;
   if (awakenChk) {
     awakenChk.addEventListener('change', () => {
@@ -2292,6 +2327,46 @@ export function openHeroPicker(team: 'red' | 'blue', slotIndex: number, h: Edito
 
 // ─── 战法背包（可携带战法一览，武将主战法除外）───
 
+/**
+ * 战法背包的悬停说明：鼠标移到卡片上浮出说明（与战法详情同一份文案），移开即收。
+ * 点击卡片是「标记已拥有」，不再弹详情（详情仍可从上阵槽位进入）。
+ */
+let skillHoverEl: HTMLElement | null = null;
+function hideSkillHover(): void {
+  skillHoverEl?.remove();
+  skillHoverEl = null;
+}
+function showSkillHover(anchor: HTMLElement, skillId: string): void {
+  hideSkillHover();
+  const s = SKILL_REGISTRY[skillId];
+  if (!s) return;
+  const grade = skillGrade(skillId);
+  const meta = BAIJIA_SKILL_META[skillId];
+  const tagText = meta?.setName ? (BAIJIA_SET_VI[meta.setName] ?? meta.setName) : t(gradeLabel(grade));
+  const info = SKILL_DESCS[skillId];
+  const desc = skillDescVi(skillId)?.desc ?? info?.desc ?? t('（暂无官方描述）');
+  // 译文来源标签（与战法详情一致）：官方译文 / AI 译文，紧跟品级标签
+  const descOfficial = officialSkillDesc(skillId);
+  const el = document.createElement('div');
+  el.className = 'skill-hover';
+  el.innerHTML = `
+    <div class="sh-name">${skillVi(skillId) ?? s.name}<i class="grade grade-${grade.toLowerCase()}">${tagText}</i><span class="vi-desc-tag ${descOfficial ? 'official' : 'ai'}">${descOfficial ? 'Bản dịch chính thức' : 'Bản dịch AI'}</span></div>
+    <div class="sh-meta">${t(SKILL_TYPE_NAME[s.type])} · ${skillMeta(s)}${info?.targetType ? ` · ${t('目标：')}${targetPhraseVi(info.targetType)}` : ''}</div>
+    <p class="sh-desc">${desc}</p>
+  `;
+  document.body.appendChild(el);
+  // 贴在卡片右侧；右侧放不下就翻到左侧；底部放不下就上移
+  const r = anchor.getBoundingClientRect();
+  const w = el.offsetWidth || 300;
+  const h = el.offsetHeight || 0;
+  let left = r.right + 10;
+  if (left + w > window.innerWidth - 8) left = Math.max(8, r.left - w - 10);
+  const top = Math.max(8, Math.min(r.top, window.innerHeight - h - 8));
+  el.style.left = `${left}px`;
+  el.style.top = `${top}px`;
+  skillHoverEl = el;
+}
+
 export function openSkillBag(): void {
   // 百家战法（bj_*）已在 skills.ts 里并入 SKILL_REGISTRY，这里天然全量；
   // 「百家」分类由 draw() 里的 BAIJIA_SKILL_META 分组负责。
@@ -2337,6 +2412,7 @@ export function openSkillBag(): void {
   input.addEventListener('focus', () => tools.classList.remove('is-tucked'));
 
   const draw = () => {
+    hideSkillHover();
     grid.innerHTML = '';
     const q = input.value.trim().toLowerCase();
     shown = 0;
@@ -2366,19 +2442,27 @@ export function openSkillBag(): void {
       // 百家：战法名用武将原主战法名，红色标签显示具体词条（如 西陲立功 [靖边]）。
       const tagText = meta ? (BAIJIA_SET_VI[meta.setName] ?? meta.setName) : gradeLabel(skillGrade(id));
       const item = document.createElement('div');
-      item.className = 'bag-item';
+      item.className = `bag-item${ownedMark('skill', id) ? ' owned' : ''}`;
       item.innerHTML = `
         ${skillIconHtml(id, 44)}
         <div class="bag-info">
-          <div class="bag-name">${skillVi(id) ?? s.name}<i class="grade grade-${skillGrade(id).toLowerCase()}">${tagText}</i></div>
+          <div class="bag-name">${skillVi(id) ?? s.name}<i class="grade grade-${skillGrade(id).toLowerCase()}">${tagText}</i>${ownedMark('skill', id) ? ownBadgeHtml() : ''}</div>
           <div class="bag-meta">${t(SKILL_TYPE_NAME[s.type])} · ${skillMeta(s)}</div>
         </div>
       `;
-      item.onclick = () => openSkillDetail(id);
+      // 点击 = 标记 / 取消「已拥有」（写入「我的账号」）；悬停 = 浮出说明
+      const toggleOwn = (): void => { setOwned('skill', id, !ownedMark('skill', id)); };
+      item.onclick = toggleOwn;
+      item.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleOwn(); } };
+      item.onmouseenter = () => showSkillHover(item, id);
+      item.onmouseleave = hideSkillHover;
+      item.setAttribute('role', 'checkbox');
+      item.setAttribute('aria-checked', ownedMark('skill', id) ? 'true' : 'false');
+      item.tabIndex = 0;
       grid.appendChild(item);
     }
     note.textContent = shown === bagSkills.length
-      ? tf('共 {0} 种可装配战法（武将主战法除外），点击查看详情', bagSkills.length)
+      ? tf('共 {0} 种可装配战法（武将主战法除外），点击标记已拥有，悬停看说明', bagSkills.length)
       : tf('显示 {0} / {1} 种可装配战法', shown, bagSkills.length);
     refreshPeek();
   };
@@ -2392,8 +2476,15 @@ export function openSkillBag(): void {
         canCollapse: () => document.activeElement !== input,
       })
     : null;
+  // 战法详情里改了「已拥有」→ 背包角标即时刷新
+  const unsubOwned = onMyAccountChange(() => {
+    if (!mask.isConnected) { unsubOwned(); return; }
+    draw();
+  });
   const close = () => {
     unbindScroll?.();
+    unsubOwned();
+    hideSkillHover();
     mask.remove();
   };
   modal.querySelector('.m-close')!.addEventListener('click', close);
@@ -2583,6 +2674,73 @@ const effectDescVi = (e: TreasureEffectDef): string => {
   return /#[^#]+#/.test(tpl) ? tpl.replace(/#[^#]+#/g, v) : `${tpl} ${v}`;
 };
 
+/**
+ * 「武器」背包（顶栏入口，与「战法背包」同一套交互）：列出全部稀世宝物，
+ * 点卡片即切换「已拥有」（写入「我的账号」）。不经过配将，随时可标记。
+ */
+export function openTreasureBag(): void {
+  const mask = document.createElement('div');
+  mask.className = 'modal-mask page-mask';
+  const modal = document.createElement('div');
+  modal.className = 'modal page-modal bag-modal';
+  modal.innerHTML = `
+    <div class="m-head"><h3>${t('武器')}</h3><span class="m-close">×</span></div>
+    <div class="m-body">
+      <div class="bag-tools"><div class="pick-toolbar"><input type="text" placeholder="${t('搜索宝物名…')}" /></div></div>
+      <div class="bag-grid"></div>
+      <div class="bag-note"></div>
+    </div>
+  `;
+  const input = modal.querySelector('input') as HTMLInputElement;
+  const grid = modal.querySelector('.bag-grid') as HTMLElement;
+  const note = modal.querySelector('.bag-note') as HTMLElement;
+
+  const draw = (): void => {
+    grid.innerHTML = '';
+    const q = input.value.trim().toLowerCase();
+    let ownedN = 0;
+    for (const tr of TREASURES) {
+      const name = treasureNameVi(tr);
+      const own = ownedMark('treasure', String(tr.id));
+      if (own) ownedN += 1;
+      if (q && !name.toLowerCase().includes(q) && !tr.name.toLowerCase().includes(q)) continue;
+      const item = document.createElement('div');
+      item.className = `bag-item${own ? ' owned' : ''}`;
+      item.setAttribute('role', 'checkbox');
+      item.setAttribute('aria-checked', own ? 'true' : 'false');
+      item.tabIndex = 0;
+      item.innerHTML = `
+        <img class="bag-treasure-icon" src="${asset(tr.icon)}" alt="" onerror="this.style.display='none'" />
+        <div class="bag-info">
+          <div class="bag-name">${name}${own ? ownBadgeHtml() : ''}</div>
+          <div class="bag-meta">${treasureTypeVi(tr.type)}</div>
+        </div>
+      `;
+      const toggle = (): void => { setOwned('treasure', String(tr.id), !ownedMark('treasure', String(tr.id))); };
+      item.onclick = toggle;
+      item.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+      grid.appendChild(item);
+    }
+    note.textContent = tf('已拥有 {0} / {1} 件（点击卡片切换）', ownedN, TREASURES.length);
+  };
+  input.addEventListener('input', draw);
+
+  // 背包里改了 → 角标即时刷新（与战法背包同口径：弹窗脱离文档后自行退订）
+  const unsubOwned = onMyAccountChange(() => {
+    if (!mask.isConnected) { unsubOwned(); return; }
+    draw();
+  });
+  const close = (): void => {
+    unsubOwned();
+    mask.remove();
+  };
+  modal.querySelector('.m-close')!.addEventListener('click', close);
+  mask.appendChild(modal);
+  mask.addEventListener('click', (e) => { if (e.target === mask) close(); });
+  document.body.appendChild(mask);
+  draw();
+}
+
 export function openTreasurePicker(opts: {
   heroId: string;
   team: 'red' | 'blue';
@@ -2641,13 +2799,16 @@ export function openTreasurePicker(opts: {
       (t) => `<button class="tp-card${t.id === treasureId ? ' on' : ''}" data-tid="${t.id}" title="${treasureNameVi(t)}（${treasureTypeVi(t.type)}）">
         <img src="${asset(t.icon)}" alt="" onerror="this.style.display='none'" />
         <span class="tp-name">${treasureNameVi(t)}</span><span class="tp-type">${treasureTypeVi(t.type)}</span>
+        ${ownedMark('treasure', String(t.id)) ? ownBadgeHtml() : ''}
       </button>`,
     ).join('');
     const t = treasure();
     const eff = t.effects.map((e) => `<div class="tp-eff"><b>${affixNameVi(e.name)}</b>：${effectDescVi(e)}</div>`).join('');
     const hint = `<div class="tp-hint">${tUi('自带特效按宝物等级计算（默认 10 级：一阶/二阶 = 官方数值 × 5，三阶固定）')}</div>`;
+    // 「我的账号」：标记是否拥有当前选中的宝物（选择即看见，勾选后网格角标即时刷新）
+    const ownRow = `<label class="tp-owned"><input type="checkbox" class="tp-own-chk"${ownedMark('treasure', String(t.id)) ? ' checked' : ''} /> ${tUi('已拥有')}</label>`;
     const detail = (showName: boolean): string =>
-      `<div class="tp-detail">${showName ? `<div class="tp-detail-name">${tf('{0} · {1} · 稀世', treasureNameVi(t), treasureTypeVi(t.type))}</div>` : ''}${eff}${hint}</div>`;
+      `<div class="tp-detail">${showName ? `<div class="tp-detail-name">${tf('{0} · {1} · 稀世', treasureNameVi(t), treasureTypeVi(t.type))}</div>` : ''}${eff}${hint}${ownRow}</div>`;
     const foot = `<div class="tp-foot"><button class="tp-next">${tUi('下一步：选词条')}</button></div>`;
     if (!mobileUI) return `${stepBar()}<div class="tp-grid">${cards}</div>${detail(true)}${foot}`;
     // 手机：详情收进贴底抽屉，收起态只留 44px 把手（名字 + 详情 ▴），网格吃掉整屏高度
@@ -2732,6 +2893,10 @@ export function openTreasurePicker(opts: {
     modal.innerHTML = `<div class="tp-body">${step === 1 ? step1() : step === 2 ? step2() : step3()}</div>`;
     const nextGrid = modal.querySelector('.tp-grid') as HTMLElement | null;
     if (nextGrid && keepScroll > 0) nextGrid.scrollTop = keepScroll;
+    (modal.querySelector('.tp-own-chk') as HTMLInputElement | null)?.addEventListener('change', (e) => {
+      setOwned('treasure', String(treasureId), (e.target as HTMLInputElement).checked);
+      render();
+    });
     modal.querySelectorAll('.tp-card').forEach((el) => {
       (el as HTMLElement).onclick = () => {
         const id = Number((el as HTMLElement).dataset.tid);
