@@ -30,6 +30,7 @@ import {
   getMyAccount,
   isOwned,
   resetMyAccountCache,
+  setOwned,
   type AccountStorage,
 } from '../web/myAccount';
 
@@ -151,6 +152,37 @@ function learnableSkillIdInBag(): string {
   return Object.keys(SKILL_REGISTRY).find((k) => isLearnableSkillListed(k) && !isMainSkill(k)) ?? '';
 }
 
+describe('「只显示账号已有的」筛选按钮', () => {
+  it('武器背包：开启后只剩已拥有的宝物，再点恢复全部', () => {
+    setOwned('treasure', String(TREASURES[2].id), true);
+    openTreasureBag();
+    const toggle = () => document.querySelector('.bag-tools .own-only-input') as HTMLInputElement;
+    expect(toggle().closest('.own-switch')!.textContent).toContain(t('只显示账号已有的'));
+    expect(document.querySelectorAll('.bag-grid .bag-item').length).toBe(TREASURES.length);
+
+    toggle().checked = true;
+    toggle().dispatchEvent(new Event('change'));
+    expect(document.querySelectorAll('.bag-grid .bag-item').length).toBe(1);
+
+    toggle().checked = false;
+    toggle().dispatchEvent(new Event('change'));
+    expect(document.querySelectorAll('.bag-grid .bag-item').length).toBe(TREASURES.length);
+  });
+
+  it('武将池：开启后只剩已拥有的武将卡', () => {
+    setOwned('hero', HEROES[0].id, true);
+    const pool = renderHeroPool(emptyState(), noopHandlers);
+    document.body.appendChild(pool);
+    const total = pool.querySelectorAll('.hero-card').length;
+    const input = pool.querySelector('.own-only-input') as HTMLInputElement;
+    input.checked = true;
+    input.dispatchEvent(new Event('change'));
+    expect(pool.querySelectorAll('.hero-card').length).toBe(1);
+    expect(pool.querySelector('.hero-card')!.getAttribute('data-hero-id')).toBe(HEROES[0].id);
+    expect(total).toBeGreaterThan(1);
+  });
+});
+
 describe('「武器」背包（顶栏入口）：点卡片切换已拥有', () => {
   it('列出全部宝物；点卡片写入存档并出现角标；再点取消', () => {
     openTreasureBag();
@@ -172,9 +204,10 @@ describe('「武器」背包（顶栏入口）：点卡片切换已拥有', () =
   });
 });
 
-describe('宝物选择弹窗：第 1 步「已拥有」复选框', () => {
-  it('勾选当前选中宝物 → 写入存档，网格角标同步出现', () => {
+describe('宝物选择弹窗：第 1 步不再放「已拥有」复选框（标记请在「武器」背包里做）', () => {
+  it('详情区没有已拥有复选框，且已拥有宝物的网格角标仍然显示', () => {
     const treasure = TREASURES[0];
+    setOwned('treasure', String(treasure.id), true);
     openTreasurePicker({
       heroId: HEROES[0].id,
       team: 'red',
@@ -182,12 +215,7 @@ describe('宝物选择弹窗：第 1 步「已拥有」复选框', () => {
       slot: emptySlot(),
       handlers: noopHandlers,
     });
-    const chk = document.querySelector('.tp-own-chk') as HTMLInputElement;
-    expect(chk).not.toBeNull();
-    chk.checked = true;
-    chk.dispatchEvent(new Event('change'));
-
-    expect(isOwned(getMyAccount(), 'treasure', String(treasure.id))).toBe(true);
+    expect(document.querySelector('.tp-own-chk')).toBeNull();
     const card = document.querySelector(`.tp-card[data-tid="${treasure.id}"]`) as HTMLElement;
     expect(card.querySelector('.own-badge')).not.toBeNull();
   });

@@ -29,6 +29,7 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
 
   // 「我的账号」：标记已拥有的武将 / 战法 / 宝物（provisional，见 docs/UI-越南语-待确认.md 第十九批）
   武器: 'Vũ Khí',
+  只显示账号已有的: 'Chỉ hiển thị đã có',
   '武器：标记自己已拥有的稀世宝物（记入「我的账号」）': 'Vũ Khí: đánh dấu các bảo vật hiếm bạn đã có (ghi vào «Tài khoản của tôi»)',
   '搜索宝物名…': 'Tìm tên bảo vật…',
   '已拥有 {0} / {1} 件（点击卡片切换）': 'Đã sở hữu {0} / {1} bảo vật (bấm thẻ để đổi)',

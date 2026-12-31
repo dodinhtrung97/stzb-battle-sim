@@ -3931,7 +3931,7 @@ main {
   font-size: 13px;
   cursor: pointer;
 }
-.sd-awaken input[type='checkbox'], .sd-own input[type='checkbox'], .tp-owned input[type='checkbox'] {
+.sd-awaken input[type='checkbox'], .sd-own input[type='checkbox'] {
   accent-color: var(--color-gold);
   width: 15px;
   height: 15px;
@@ -3958,10 +3958,56 @@ main {
 .tp-card { position: relative; }
 .tp-card .own-badge { position: absolute; top: 3px; right: 3px; }
 .bag-name .own-badge { margin-left: 6px; vertical-align: middle; }
-.tp-owned { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; cursor: pointer; }
 .own-toggle { white-space: nowrap; }
 /* 「武器」背包：宝物图标 + 已拥有高亮边框（与战法背包卡同款，只多金边） */
 .bag-treasure-icon { width: 44px; height: 44px; object-fit: contain; flex: none; }
+/* 「只显示账号已有的」拨动开关 */
+.own-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+.own-switch input { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; pointer-events: none; }
+.own-switch .sw-track {
+  position: relative;
+  width: 34px;
+  height: 18px;
+  border-radius: 9px;
+  background: #4a4538;
+  border: 1px solid var(--color-line);
+  transition: background .15s;
+  flex: none;
+}
+.own-switch .sw-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #d9d2bd;
+  transition: transform .15s;
+}
+.own-switch input:checked + .sw-track { background: var(--color-gold); border-color: var(--color-gold); }
+.own-switch input:checked + .sw-track .sw-knob { transform: translateX(16px); background: #1d1a14; }
+.own-switch input:focus-visible + .sw-track { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+/* 武将池：「显示下架武将」与「只显示账号已有的」同一行 */
+.pool-opts { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 6px 0; }
+/* 战法 / 宝物「选择」弹窗：只显示已拥有开关，独占一行，与列表留出间距 */
+.pick-opts { display: flex; align-items: center; margin: 0 0 10px; }
+/* 同一行时两者都不要自带的上边距 / 下边距，否则文字与开关基线对不齐 */
+.pool-opts .offline-toggle { margin-top: 0; font-size: 12px; line-height: 18px; }
+.pool-opts .own-switch { font-size: 12px; line-height: 18px; }
+/* 战法 / 宝物背包：搜索框缩短，开关靠右贴在同一行（去掉 .pick-toolbar 的下边距，才能和开关垂直居中对齐） */
+.bag-search-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.bag-search-row .pick-toolbar { flex: 0 1 320px; min-width: 0; margin-bottom: 0; }
+.bag-search-row .own-switch { line-height: 18px; }
 .bag-item.owned { border-color: var(--color-gold); }
 
 /* 战法背包悬停说明（鼠标移上卡片浮出，移开即收；不拦截鼠标） */

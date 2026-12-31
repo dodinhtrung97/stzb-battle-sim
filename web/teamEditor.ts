@@ -19,6 +19,14 @@ import { getMyAccount, isOwned as isOwnedIn, onMyAccountChange, setOwned } from 
 /** 「我的账号」：该对象是否已标记为拥有（界面角标 / 复选框共用） */
 const ownedMark = (kind: 'hero' | 'skill' | 'treasure', id: string): boolean => isOwnedIn(getMyAccount(), kind, id);
 const ownBadgeHtml = (): string => `<span class="own-badge" title="${t('已拥有')}">✓</span>`;
+
+/** 「只显示账号已有的」开关（拨动开关，武将池 / 战法背包 / 武器背包共用） */
+const ownOnlyToggleHtml = (on: boolean): string =>
+  `<label class="own-switch" title="${t('只显示账号已有的')}"><input type="checkbox" class="own-only-input"${on ? ' checked' : ''} /><span class="sw-track"><span class="sw-knob"></span></span><span class="sw-text">${t('只显示账号已有的')}</span></label>`;
+/** 三个页面各自的开关状态（会话内保持，跨重绘不丢） */
+let poolOwnedOnly = false;
+let skillOwnedOnly = false;
+let treasureOwnedOnly = false;
 import { EXCLUSIVE_TRAIT_VI, FAMILY_VI, TROOP_VI, traitVi } from '../src/localization/troops';
 import { CHENSHOU_VI } from '../src/localization/chenshou';
 
@@ -930,6 +938,7 @@ export function resetHeroPoolView(): void {
   poolFilter.faction.clear();
   poolFilter.type.clear();
   poolQuery = '';
+  poolOwnedOnly = false;
 }
 
 /** 开关 HTML（勾选状态跟随 `poolShowOffline`）；也用于「选择武将」弹窗 */
@@ -966,7 +975,7 @@ export function renderHeroPool(state: EditorState, h: EditorHandlers, searchSlot
       <input type="text" placeholder="${t('搜索武将名 / 拼音 / 势力 / SP…')}" />
     </div>
     ${heroFilterHtml()}
-    ${offlineToggleHtml()}
+    <div class="pool-opts">${offlineToggleHtml()}${ownOnlyToggleHtml(poolOwnedOnly)}</div>
     <div class="hero-grid"></div>
   `;
   const toolbar = pool.querySelector('.toolbar') as HTMLElement;
@@ -1016,6 +1025,7 @@ export function renderHeroPool(state: EditorState, h: EditorHandlers, searchSlot
     );
     for (const hero of heroes) {
       if (!heroMatchesFilter(hero, poolFilter, q)) continue;
+      if (poolOwnedOnly && !ownedMark('hero', hero.id)) continue;
       const reason = offlineReason(hero);
       const card = document.createElement('div');
       card.className = 'hero-card' + (reason ? ' offline' : '') + (picked.has(hero.id) ? ' picked' : '');
@@ -1044,6 +1054,11 @@ export function renderHeroPool(state: EditorState, h: EditorHandlers, searchSlot
     input.value = poolQuery;
   });
   bindOfflineToggle(pool, draw);
+  const ownOnlyInput = pool.querySelector('.own-only-input') as HTMLInputElement | null;
+  ownOnlyInput?.addEventListener('change', () => {
+    poolOwnedOnly = ownOnlyInput.checked;
+    draw();
+  });
   // 在武将详情里改了「已拥有」→ 池内角标即时刷新；池子已被重建（脱离文档）则自行退订
   const unsubOwned = onMyAccountChange(() => {
     if (!pool.isConnected) { unsubOwned(); return; }
@@ -2221,6 +2236,7 @@ function openSkillPicker(team: 'red' | 'blue', slotIndex: number, slot: SlotStat
       <span class="m-close">×</span>
     </div>
     <div class="m-body">
+      <div class="pick-opts">${ownOnlyToggleHtml(skillOwnedOnly)}</div>
       ${skillFilterHtml()}
       <div class="skill-pick-list"></div>
     </div>
@@ -2242,6 +2258,7 @@ function openSkillPicker(team: 'red' | 'blue', slotIndex: number, slot: SlotStat
     const entries = Object.entries(SKILL_REGISTRY).filter(([id]) => !isMainSkill(id) && isLearnableSkillListed(id));
     for (const [id, s] of entries) {
       if (!skillMatchesFilter(id, s, sel, q)) continue;
+      if (skillOwnedOnly && !ownedMark('skill', id)) continue;
       const item = document.createElement('div');
       item.className = 'skill-pick-item' + (used.has(id) ? ' used' : '');
       const tags = s.tags.length ? ` · ${s.tags.join(',')}` : '';
@@ -2266,6 +2283,11 @@ function openSkillPicker(team: 'red' | 'blue', slotIndex: number, slot: SlotStat
   };
   input.addEventListener('input', draw);
   bindSkillFilter(modal, sel, draw);
+  const pickOwnOnly = modal.querySelector('.own-only-input') as HTMLInputElement | null;
+  pickOwnOnly?.addEventListener('change', () => {
+    skillOwnedOnly = pickOwnOnly.checked;
+    draw();
+  });
   const close = () => mask.remove();
   modal.querySelector('.m-close')!.addEventListener('click', close);
   mask.appendChild(modal);
@@ -2380,7 +2402,7 @@ export function openSkillBag(): void {
     <div class="m-head"><h3>${t('战法背包')}</h3><span class="m-close">×</span></div>
     <div class="m-body">
       <div class="bag-tools">
-        <div class="pick-toolbar"><input type="text" placeholder="${t('搜索战法名…')}" /></div>
+        <div class="bag-search-row"><div class="pick-toolbar"><input type="text" placeholder="${t('搜索战法名…')}" /></div>${ownOnlyToggleHtml(skillOwnedOnly)}</div>
         ${skillFilterHtml()}
       </div>
       <div class="bag-peek" role="button" tabindex="0" aria-label="展开筛选与搜索">
@@ -2430,6 +2452,7 @@ export function openSkillBag(): void {
       : bagSkills;
     for (const [id, s] of list) {
       if (!skillMatchesFilter(id, s, sel, q)) continue;
+      if (skillOwnedOnly && !ownedMark('skill', id)) continue;
       shown += 1;
       const meta = BAIJIA_SKILL_META[id];
       if (grouped && meta && meta.heroName !== lastBaijiaHero) {
@@ -2467,6 +2490,11 @@ export function openSkillBag(): void {
     refreshPeek();
   };
   input.addEventListener('input', draw);
+  const ownOnlyInput = modal.querySelector('.own-only-input') as HTMLInputElement | null;
+  ownOnlyInput?.addEventListener('change', () => {
+    skillOwnedOnly = ownOnlyInput.checked;
+    draw();
+  });
   bindSkillFilter(modal, sel, draw);
   // 手机端：向下滚收起搜索+筛选、向上滚/滚回顶展开（桌面端不绑，交互与改动前一致）
   const unbindScroll = isMobileUI()
@@ -2686,7 +2714,7 @@ export function openTreasureBag(): void {
   modal.innerHTML = `
     <div class="m-head"><h3>${t('武器')}</h3><span class="m-close">×</span></div>
     <div class="m-body">
-      <div class="bag-tools"><div class="pick-toolbar"><input type="text" placeholder="${t('搜索宝物名…')}" /></div></div>
+      <div class="bag-tools"><div class="bag-search-row"><div class="pick-toolbar"><input type="text" placeholder="${t('搜索宝物名…')}" /></div>${ownOnlyToggleHtml(treasureOwnedOnly)}</div></div>
       <div class="bag-grid"></div>
       <div class="bag-note"></div>
     </div>
@@ -2704,6 +2732,7 @@ export function openTreasureBag(): void {
       const own = ownedMark('treasure', String(tr.id));
       if (own) ownedN += 1;
       if (q && !name.toLowerCase().includes(q) && !tr.name.toLowerCase().includes(q)) continue;
+      if (treasureOwnedOnly && !own) continue;
       const item = document.createElement('div');
       item.className = `bag-item${own ? ' owned' : ''}`;
       item.setAttribute('role', 'checkbox');
@@ -2724,6 +2753,11 @@ export function openTreasureBag(): void {
     note.textContent = tf('已拥有 {0} / {1} 件（点击卡片切换）', ownedN, TREASURES.length);
   };
   input.addEventListener('input', draw);
+  const ownOnlyInput = modal.querySelector('.own-only-input') as HTMLInputElement | null;
+  ownOnlyInput?.addEventListener('change', () => {
+    treasureOwnedOnly = ownOnlyInput.checked;
+    draw();
+  });
 
   // 背包里改了 → 角标即时刷新（与战法背包同口径：弹窗脱离文档后自行退订）
   const unsubOwned = onMyAccountChange(() => {
@@ -2795,7 +2829,8 @@ export function openTreasurePicker(opts: {
   const mobileUI = isMobileUI();
 
   const step1 = (): string => {
-    const cards = TREASURES.map(
+    const tools = `<div class="pick-opts">${ownOnlyToggleHtml(treasureOwnedOnly)}</div>`;
+    const cards = TREASURES.filter((t) => !treasureOwnedOnly || ownedMark('treasure', String(t.id))).map(
       (t) => `<button class="tp-card${t.id === treasureId ? ' on' : ''}" data-tid="${t.id}" title="${treasureNameVi(t)}（${treasureTypeVi(t.type)}）">
         <img src="${asset(t.icon)}" alt="" onerror="this.style.display='none'" />
         <span class="tp-name">${treasureNameVi(t)}</span><span class="tp-type">${treasureTypeVi(t.type)}</span>
@@ -2805,14 +2840,12 @@ export function openTreasurePicker(opts: {
     const t = treasure();
     const eff = t.effects.map((e) => `<div class="tp-eff"><b>${affixNameVi(e.name)}</b>：${effectDescVi(e)}</div>`).join('');
     const hint = `<div class="tp-hint">${tUi('自带特效按宝物等级计算（默认 10 级：一阶/二阶 = 官方数值 × 5，三阶固定）')}</div>`;
-    // 「我的账号」：标记是否拥有当前选中的宝物（选择即看见，勾选后网格角标即时刷新）
-    const ownRow = `<label class="tp-owned"><input type="checkbox" class="tp-own-chk"${ownedMark('treasure', String(t.id)) ? ' checked' : ''} /> ${tUi('已拥有')}</label>`;
     const detail = (showName: boolean): string =>
-      `<div class="tp-detail">${showName ? `<div class="tp-detail-name">${tf('{0} · {1} · 稀世', treasureNameVi(t), treasureTypeVi(t.type))}</div>` : ''}${eff}${hint}${ownRow}</div>`;
+      `<div class="tp-detail">${showName ? `<div class="tp-detail-name">${tf('{0} · {1} · 稀世', treasureNameVi(t), treasureTypeVi(t.type))}</div>` : ''}${eff}${hint}</div>`;
     const foot = `<div class="tp-foot"><button class="tp-next">${tUi('下一步：选词条')}</button></div>`;
-    if (!mobileUI) return `${stepBar()}<div class="tp-grid">${cards}</div>${detail(true)}${foot}`;
+    if (!mobileUI) return `${stepBar()}${tools}<div class="tp-grid">${cards}</div>${detail(true)}${foot}`;
     // 手机：详情收进贴底抽屉，收起态只留 44px 把手（名字 + 详情 ▴），网格吃掉整屏高度
-    return `${stepBar()}
+    return `${stepBar()}${tools}
       <div class="tp-grid">${cards}</div>
       <div class="tp-sheet${sheetOpen ? ' is-open' : ''}">
         <div class="tp-sheet-handle" data-sheet-toggle="1" role="button" tabindex="0"
@@ -2893,8 +2926,8 @@ export function openTreasurePicker(opts: {
     modal.innerHTML = `<div class="tp-body">${step === 1 ? step1() : step === 2 ? step2() : step3()}</div>`;
     const nextGrid = modal.querySelector('.tp-grid') as HTMLElement | null;
     if (nextGrid && keepScroll > 0) nextGrid.scrollTop = keepScroll;
-    (modal.querySelector('.tp-own-chk') as HTMLInputElement | null)?.addEventListener('change', (e) => {
-      setOwned('treasure', String(treasureId), (e.target as HTMLInputElement).checked);
+    (modal.querySelector('.tp-body .own-only-input') as HTMLInputElement | null)?.addEventListener('change', (e) => {
+      treasureOwnedOnly = (e.target as HTMLInputElement).checked;
       render();
     });
     modal.querySelectorAll('.tp-card').forEach((el) => {
