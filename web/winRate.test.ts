@@ -262,15 +262,15 @@ describe('卡片 HTML（四行 + 战损比块）', () => {
     for (const cls of ['wr-victory', 'wr-edge', 'wr-deficit', 'wr-defeat']) {
       expect(html).toContain(`wr-row ${cls}`);
     }
-    expect(html).toContain('胜利');
-    expect(html).toContain('优势平');
-    expect(html).toContain('劣势平');
-    expect(html).toContain('失败');
+    expect(html).toContain('Thắng');
+    expect(html).toContain('Hòa trên thế thắng');
+    expect(html).toContain('Hòa trên thế thua');
+    expect(html).toContain('Thua');
     expect(html).toContain('40.0%'); // 优势平 2/5
     expect(html).toContain('wr-ratio');
     // (0.25 + 1 + 1 + 2 + 6) / 5 = 2.05
     expect(html).toContain('2.05');
-    expect(html).toContain('完全平并入优势平');
-    expect(html).toContain('不是总量比');
+    expect(html).toContain('gộp vào hòa trên thế thắng');
+    expect(html).toContain('không phải tổng chung');
   });
 });

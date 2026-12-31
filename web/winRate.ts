@@ -22,7 +22,7 @@ import { runBattle } from '../src/engine/combat';
 import type { General } from '../src/engine/types';
 import { collectRun, judgeOutcome } from './battleSim';
 import { isMobileUI } from './mobileUi';
-import { t } from './i18n';
+import { t, tf } from './i18n';
 
 /** 一次统计的场次（用户口径：点击「统计胜率」= 200 场快速模拟） */
 export const WIN_RATE_RUNS = 200;
@@ -425,7 +425,7 @@ function tierRowHtml(kind: TierKind, label: string, count: number, rate: number)
     <span class="wr-label">${label}</span>
     <span class="wr-pct">${pct(rate)}</span>
     <span class="wr-track"><i style="width:${w.toFixed(1)}%"></i></span>
-    <span class="wr-n">${count} 场</span>
+    <span class="wr-n">${tf('{0} 场', count)}</span>
   </div>`;
 }
 
@@ -444,17 +444,17 @@ function ratioHtml(s: WinRateStats): string {
   const skip = s.deathRatioSkipped;
   const detail =
     s.deathRatio == null
-      ? `${s.runs} 场全部是敌方零阵亡，战损比无从计算`
-      : `场均 我死 ${fmtTroops(s.meanMyDead)} · 敌死 ${fmtTroops(s.meanEnemyDead)}（计入 ${s.deathRatioSamples} 场${
-          skip > 0 ? `，跳过 ${skip} 场敌方零阵亡` : ''
-        }）`;
+      ? tf('{0} 场全部是敌方零阵亡，战损比无从计算', s.runs)
+      : `${tf('场均 我死 {0} · 敌死 {1}', fmtTroops(s.meanMyDead), fmtTroops(s.meanEnemyDead))} ${
+          skip > 0 ? tf('（计入 {0} 场，跳过 {1} 场敌方零阵亡）', s.deathRatioSamples, skip) : tf('（计入 {0} 场）', s.deathRatioSamples)
+        }`;
   return `<div class="wr-ratio">
       <div class="wr-ratio-head">
         <span class="wr-ratio-label">${t('战损比')}</span>
         <span class="wr-ratio-value">${deathRatioText(s)}</span>
-        <span class="wr-ratio-hint">我方阵亡 ÷ 敌方阵亡 · 越小越好</span>
+        <span class="wr-ratio-hint">${t('我方阵亡 ÷ 敌方阵亡 · 越小越好')}</span>
       </div>
-      <p class="wr-ratio-note">逐场求比值再取算术平均（不是总量比）；只算阵亡，伤兵 / 残兵不计。</p>
+      <p class="wr-ratio-note">${t('逐场求比值再取算术平均（不是总量比）；只算阵亡，伤兵 / 残兵不计。')}</p>
       <p class="wr-ratio-note">${detail}</p>
     </div>`;
 }
@@ -463,21 +463,21 @@ function ratioHtml(s: WinRateStats): string {
 export function resultHtml(s: WinRateStats, maxRounds: number): string {
   const seedSpan = Math.max(1, Math.ceil(s.runs / 2));
   return `<div class="wr-rows">
-      ${tierRowHtml('victory', '胜利', s.victory, s.victoryRate)}
+      ${tierRowHtml('victory', t('胜利'), s.victory, s.victoryRate)}
       ${tierRowHtml('edge', t('优势平'), s.edgeDraw, s.edgeDrawRate)}
       ${tierRowHtml('deficit', t('劣势平'), s.deficitDraw, s.deficitDrawRate)}
-      ${tierRowHtml('defeat', '失败', s.defeat, s.defeatRate)}
+      ${tierRowHtml('defeat', t('失败'), s.defeat, s.defeatRate)}
     </div>
-    <p class="wr-rule">胜利 = 斩首胜 · 优势平 = 打满占优 / 完全平 · 劣势平 = 打满劣势 · 失败 = 斩首负</p>
+    <p class="wr-rule">${t('胜利 = 斩首胜 · 优势平 = 打满占优 / 完全平 · 劣势平 = 打满劣势 · 失败 = 斩首负')}</p>
     ${ratioHtml(s)}
     <details class="wr-notes"${isMobileUI() ? '' : ' open'}>
-      <summary>判定与统计口径</summary>
-      <p class="wr-note">判定：一方大营阵亡即斩首定胜负；打满 ${maxRounds} 回合双方大营存活时判平局，按剩余兵力分优势平（我方占优）/ 劣势平（我方劣势）/ 完全平（双方兵力完全相同）。</p>
-      <p class="wr-note">四档（2026-11-06 口径）：胜利 = 斩首胜；优势平 = 打满占优 <b>+ 完全平</b>（完全平并入优势平）；劣势平 = 打满劣势；失败 = 斩首负。四档互斥，场次之和 = 总场次 ${s.runs}，百分比之和 = 100%。</p>
-      <p class="wr-note">战损比：单场 = 我方阵亡 ÷ 敌方阵亡，只算累计阵亡（伤兵 / 残兵不计）；${s.runs} 场取每场比值的算术平均，分母为 0 的场次跳过；全部跳过时显示 —。</p>
-      <p class="wr-note">每颗种子跑「正/反」两场（其中一场把两队对调，消除先手 / 站位偏向）——因此<b>把红蓝两队对调后再统计，两次胜率必然互补（和 = 100%）</b>。</p>
-      <p class="wr-note">细分：斩首胜 ${s.decapWin} · 斩首负 ${s.decapLoss}；打满 ${maxRounds} 回合 ${s.capped} 场 = 优势平 ${s.advDraw} + 完全平 ${s.evenDraw} + 劣势平 ${s.disadvDraw}。</p>
-      <p class="wr-meta">基础种子 ${s.baseSeed} · 种子 ${s.baseSeed}~${s.baseSeed + seedSpan - 1} · ${s.runs} 场 · 耗时 ${(s.ms / 1000).toFixed(1)}s</p>
+      <summary>${t('判定与统计口径')}</summary>
+      <p class="wr-note">${tf('判定：一方大营阵亡即斩首定胜负；打满 {0} 回合双方大营存活时判平局，按剩余兵力分优势平（我方占优）/ 劣势平（我方劣势）/ 完全平（双方兵力完全相同）。', maxRounds)}</p>
+      <p class="wr-note">${tf('四档（2026-11-06 口径）：胜利 = 斩首胜；优势平 = 打满占优 <b>+ 完全平</b>（完全平并入优势平）；劣势平 = 打满劣势；失败 = 斩首负。四档互斥，场次之和 = 总场次 {0}，百分比之和 = 100%。', s.runs)}</p>
+      <p class="wr-note">${tf('战损比：单场 = 我方阵亡 ÷ 敌方阵亡，只算累计阵亡（伤兵 / 残兵不计）；{0} 场取每场比值的算术平均，分母为 0 的场次跳过；全部跳过时显示 —。', s.runs)}</p>
+      <p class="wr-note">${t('每颗种子跑「正/反」两场（其中一场把两队对调，消除先手 / 站位偏向）——因此<b>把红蓝两队对调后再统计，两次胜率必然互补（和 = 100%）</b>。')}</p>
+      <p class="wr-note">${tf('细分：斩首胜 {0} · 斩首负 {1}；打满 {2} 回合 {3} 场 = 优势平 {4} + 完全平 {5} + 劣势平 {6}。', s.decapWin, s.decapLoss, maxRounds, s.capped, s.advDraw, s.evenDraw, s.disadvDraw)}</p>
+      <p class="wr-meta">${tf('基础种子 {0} · 种子 {1}~{2} · {3} 场 · 耗时 {4}s', s.baseSeed, s.baseSeed, s.baseSeed + seedSpan - 1, s.runs, (s.ms / 1000).toFixed(1))}</p>
     </details>`;
 }
 
@@ -493,24 +493,24 @@ export function openWinRatePanel(opts: WinRatePanelOptions): HTMLElement {
   const runs = Math.max(1, Math.floor(opts.runs ?? WIN_RATE_RUNS));
   const baseSeed = opts.baseSeed ?? WIN_RATE_BASE_SEED;
   const maxRounds = opts.maxRounds ?? WIN_RATE_MAX_ROUNDS;
-  const myLabel = opts.myLabel ?? '红队（我方）';
-  const enemyLabel = opts.enemyLabel ?? '蓝队（敌方）';
+  const myLabel = opts.myLabel ?? t('红队（我方）');
+  const enemyLabel = opts.enemyLabel ?? t('蓝队（敌方）');
 
   const mask = document.createElement('div');
   mask.className = 'modal-mask wr-mask';
   mask.dataset.state = 'running';
   mask.innerHTML = `
     <div class="modal wr-modal">
-      <div class="m-head"><h3>胜率统计 · ${runs} 场模拟</h3><span class="m-close">×</span></div>
+      <div class="m-head"><h3>${tf('胜率统计 · {0} 场模拟', runs)}</h3><span class="m-close">×</span></div>
       <div class="m-body wr-body">
-        <p class="wr-sub">${myLabel} vs ${enemyLabel} · 阵容/加点/站位取当前战报；每颗种子跑「正/反」两场（对调红蓝，消除先手偏向）</p>
+        <p class="wr-sub">${tf('{0} vs {1} · 阵容/加点/站位取当前战报；每颗种子跑「正/反」两场（对调红蓝，消除先手偏向）', myLabel, enemyLabel)}</p>
         <div class="wr-live">
           <div class="wr-track"><i style="width:0%"></i></div>
-          <p class="wr-note wr-status">模拟中 0 / ${runs}…</p>
+          <p class="wr-note wr-status">${tf('模拟中 {0} / {1}…', 0, runs)}</p>
         </div>
         <div class="wr-result" hidden></div>
       </div>
-      <div class="m-foot"><button type="button" class="btn wr-done">关闭</button></div>
+      <div class="m-foot"><button type="button" class="btn wr-done">${t('关闭')}</button></div>
     </div>`;
 
   const close = (): void => {
@@ -543,14 +543,14 @@ export function openWinRatePanel(opts: WinRatePanelOptions): HTMLElement {
     yieldEvery: opts.yieldEvery,
     onProgress: (done, total) => {
       bar.style.width = `${((done / total) * 100).toFixed(1)}%`;
-      status.textContent = `模拟中 ${done} / ${total}…`;
+      status.textContent = tf('模拟中 {0} / {1}…', done, total);
       opts.onProgress?.(done, total);
     },
   })
     .then(finish)
     .catch((err: unknown) => {
       live.hidden = true;
-      result.innerHTML = `<p class="wr-note">模拟失败：${String((err as Error)?.message ?? err)}</p>`;
+      result.innerHTML = `<p class="wr-note">${tf('模拟失败：{0}', String((err as Error)?.message ?? err))}</p>`;
       result.hidden = false;
       mask.dataset.state = 'error';
     });

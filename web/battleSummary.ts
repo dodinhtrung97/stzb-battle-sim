@@ -83,9 +83,9 @@ function resultStamp(result: BattleReport['result'], opts: SummaryOpts): string 
   const glyph = RESULT_GLYPH[result];
   const cls = result === 'win' ? 'stamp-win' : result === 'loss' ? 'stamp-loss' : 'stamp-draw';
   const note =
-    result === 'win' ? (opts.resultLabels?.win ?? '红队胜利')
-      : result === 'loss' ? (opts.resultLabels?.loss ?? '蓝队胜利')
-        : (opts.resultLabels?.draw ?? '双方平局');
+    result === 'win' ? (opts.resultLabels?.win ?? t('红队胜利'))
+      : result === 'loss' ? (opts.resultLabels?.loss ?? t('蓝队胜利'))
+        : (opts.resultLabels?.draw ?? t('双方平局'));
   return `
     <div class="stamp ${cls}">
       <img class="stamp-ch" src="${glyph.src}" alt="${glyph.alt}" />
@@ -122,20 +122,20 @@ function heroCard(g: General, troops: number, wounded: number, deadTroops: numbe
         <div class="plate">
           ${facIcon ? `<img class="fac" data-faction="${faction}" alt="${faction}" src="${facIcon}" />` : ''}
           <div class="sh-name">${g.name}</div>
-          <div class="sh-stars" title="红度 ${r}/5">${rednessStars(r)}</div>
+          <div class="sh-stars" title="${tf('红度 {0}/5', r)}">${rednessStars(r)}</div>
           <div class="card-bar">
             <span class="lv"><i>Lv.</i>${lv}</span>
-            <span class="troop" title="兵种">${TROOP_CHAR[g.troopType] ?? '?'}</span>
+            <span class="troop" title="${t('兵种')}">${TROOP_CHAR[g.troopType] ?? '?'}</span>
           </div>
         </div>
       </div>
-      <div class="sh-meta">${g.position}</div>
+      <div class="sh-meta">${t(g.position)}</div>
       ${troopBar(troops, wounded, deadTroops, g.maxTroops, color === 'red' ? 'bar-red' : 'bar-blue')}
       <div class="sh-troops ${color === 'red' ? 'tb-red' : 'tb-blue'}">
-        <span class="sh-troop sh-troop-main" title="兵力">${troops.toLocaleString()}</span>
+        <span class="sh-troop sh-troop-main" title="${t('兵力')}">${troops.toLocaleString()}</span>
         <!-- 伤兵块恒显示（含 0）：官方战报里兵力为 0 的阵亡卡也照样显示伤兵数（样本 0 | 2,739），且双块恒定显示可避免数字出现/消失带来的布局跳动。 -->
-        <span class="sh-troop sh-troop-wounded" title="伤兵">${wounded.toLocaleString()}</span>
-        ${dead ? '<span class="sh-troop-dead">· 阵亡</span>' : ''}
+        <span class="sh-troop sh-troop-wounded" title="${t('伤兵')}">${wounded.toLocaleString()}</span>
+        ${dead ? `<span class="sh-troop-dead">· ${t('阵亡')}</span>` : ''}
       </div>
     </div>`;
 }
@@ -143,8 +143,8 @@ function heroCard(g: General, troops: number, wounded: number, deadTroops: numbe
 /** 简略战报视图 */
 export function createBattleSummary(report: BattleReport, opts: SummaryOpts = {}): HTMLElement {
   const myLeft = opts.myLeft === true;
-  const myLabel = opts.myLabel ?? '红方（我方）';
-  const enemyLabel = opts.enemyLabel ?? '蓝方（敌方）';
+  const myLabel = opts.myLabel ?? t('红方（我方）');
+  const enemyLabel = opts.enemyLabel ?? t('蓝方（敌方）');
   const root = document.createElement('div');
   root.className = 'battle-summary';
 
@@ -179,13 +179,13 @@ export function createBattleSummary(report: BattleReport, opts: SummaryOpts = {}
       <div class="sum-side">
         <div class="ss-title">${myLeft ? myLabel : enemyLabel}</div>
         ${troopBar(myLeft ? myLeft2 : enLeft, myLeft ? myWounded : enWounded, myLeft ? myDead : enDead, myLeft ? myInitial : enInitial, leftBarCls)}
-        <div class="ss-nums">剩余 <b>${(myLeft ? myLeft2 : enLeft).toLocaleString()}</b> / ${(myLeft ? myInitial : enInitial).toLocaleString()}</div>
+        <div class="ss-nums">${t('剩余')} <b>${(myLeft ? myLeft2 : enLeft).toLocaleString()}</b> / ${(myLeft ? myInitial : enInitial).toLocaleString()}</div>
       </div>
       ${resultStamp(report.result, opts)}
       <div class="sum-side">
         <div class="ss-title">${myLeft ? enemyLabel : myLabel}</div>
         ${troopBar(myLeft ? enLeft : myLeft2, myLeft ? enWounded : myWounded, myLeft ? enDead : myDead, myLeft ? enInitial : myInitial, rightBarCls)}
-        <div class="ss-nums">剩余 <b>${(myLeft ? enLeft : myLeft2).toLocaleString()}</b> / ${(myLeft ? enInitial : myInitial).toLocaleString()}</div>
+        <div class="ss-nums">${t('剩余')} <b>${(myLeft ? enLeft : myLeft2).toLocaleString()}</b> / ${(myLeft ? enInitial : myInitial).toLocaleString()}</div>
       </div>
     </div>
     <div class="sum-roster">
@@ -194,7 +194,7 @@ export function createBattleSummary(report: BattleReport, opts: SummaryOpts = {}
       </div>
       <div class="vs-badge">
         <span>VS</span>
-        <span class="sum-rounds">共 ${report.rounds} 回合<br>种子 ${report.seed}</span>
+        <span class="sum-rounds">${tf('共 {0} 回合', report.rounds)}<br>${t('种子')} ${report.seed}</span>
       </div>
       <div class="sum-red">
         ${rightOrder.map((g, i) => (g ? heroCard(g, rightTroops[i] ?? 0, rightWounded[i] ?? 0, rightDead[i] ?? 0, rightColor) : '')).join('')}
