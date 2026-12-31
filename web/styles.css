@@ -261,7 +261,7 @@ main {
   min-height: 0;
   overflow: hidden;
   padding: 12px 20px 8px;
-  max-width: 1380px;
+  /* 不再限 1380px：内容区铺满浏览器宽度（两侧 400px 队伍栏 + 中间武将池随窗口伸缩） */
   width: 100%;
   margin: 0 auto;
   display: flex;
@@ -271,7 +271,8 @@ main {
 /* ── 选将区（三列占满内容区高度）── */
 .team-editor {
   display: grid;
-  grid-template-columns: 300px 1fr 300px;
+  /* 两侧队伍栏恒占 25%、中间武将池恒占 50%（1fr : 2fr : 1fr，gap 不会把比例挤歪） */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
   gap: 14px;
   align-items: stretch;
   flex: 1;
@@ -310,6 +311,7 @@ main {
   border: none;
   font-family: var(--font-kai);
   min-width: 0;
+  white-space: nowrap; /* 「Đội đỏ / Đội xanh」不在中间断行 */
 }
 .team-panel.red h2 { color: var(--red); }
 .team-panel.blue h2 { color: var(--blue); }
@@ -559,7 +561,9 @@ main {
 .slot-card {
   position: relative;
   height: 100%;
-  width: 56px;
+  /* 立绘条随槽位宽度放大（.slot 是 inline-size 容器，22cqi），
+     下限 56px（原尺寸）、上限 200px */
+  width: clamp(56px, 22cqi, 200px);
   flex-shrink: 0;
   aspect-ratio: auto;
   overflow: hidden;

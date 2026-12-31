@@ -21,7 +21,7 @@ import {
 } from './teamEditor';
 import { cloneSlots } from './presetStore';
 import { slotDetailHtml } from './presetPanel';
-import { t } from './i18n';
+import { t, tf } from './i18n';
 import { createBattleView, type BattleViewOpts } from './battleView';
 import { displayHeroName, displaySkillName } from './displayNames';
 import { createBattleSummary, createStatsView, type SummaryOpts } from './battleSummary';
@@ -94,8 +94,8 @@ function randomDSkills(count = 3): string[] {
 }
 
 const RED_POSITIONS: General['position'][] = ['大营', '中军', '前锋'];
-const TYPE_NAME: Record<string, string> = { cavalry: '骑兵', infantry: '步兵', archer: '弓兵' };
-const SKILL_TYPE_NAME: Record<string, string> = { active: '主动', passive: '被动', command: '指挥', pursuit: '追击' };
+const TYPE_NAME: Record<string, string> = { cavalry: t('骑兵'), infantry: t('步兵'), archer: t('弓兵') };
+const SKILL_TYPE_NAME: Record<string, string> = { active: t('主动'), passive: t('被动'), command: t('指挥'), pursuit: t('追击') };
 
 function typeName(t: string): string {
   return SKILL_TYPE_NAME[t] ?? t;
@@ -121,7 +121,7 @@ export function buildGuardTeam(): General[] {
   return RED_POSITIONS.map((position, i) => {
     const g: General = {
       id: `guard-${i}`,
-      name: '侍卫',
+      name: t('侍卫'),
       rarity: '5星',
       cost: 3,
       faction: '汉',
@@ -209,12 +209,12 @@ function renderLabTeam(): void {
   const bonus = document.createElement('button');
   bonus.className = 'btn ghost team-bonus';
   bonus.type = 'button';
-  bonus.textContent = '部队加成';
-  bonus.onclick = () => openTroopBonusPanel('我方', state.red);
+  bonus.textContent = t('部队加成');
+  bonus.onclick = () => openTroopBonusPanel(t('我方'), state.red);
   const clear = document.createElement('button');
   clear.className = 'btn ghost team-clear';
   clear.type = 'button';
-  clear.textContent = '清空本队';
+  clear.textContent = t('清空本队');
   clear.onclick = () => {
     handlers.onClearTeam('red');
     renderLabTeam();
@@ -261,7 +261,7 @@ function refreshPool(): void {
 
 /** 敌方名称：木桩队伍模式下是预设名，否则「侍卫」（战报/分析页标签共用） */
 function enemyLabel(): string {
-  return dummyTeam ? `木桩·${dummyTeam.name}` : '侍卫';
+  return dummyTeam ? tf('木桩·{0}', dummyTeam.name) : t('侍卫');
 }
 
 function bindGuardPanel(): void {
@@ -295,11 +295,11 @@ function renderRightPanel(): void {
     const team = dummyTeam;
     const count = team.slots.filter((s) => s.heroId).length;
     const swapBtn = pickDummy
-      ? `<button class="btn ghost gd-pick" type="button" title="从阵容预设里换一支队伍当木桩">换一支</button>`
+      ? `<button class="btn ghost gd-pick" type="button" title="${t('从阵容预设里换一支队伍当木桩')}">${t('换一支')}</button>`
       : '';
     guardPanel.innerHTML = `
       <div class="gd-head">
-        <h2>木桩队伍</h2>
+        <h2>${t('木桩队伍')}</h2>
         ${swapBtn}
         <button class="btn ghost gd-switch" type="button" title="${t('改用可自由调四维的侍卫木桩')}">${t('切回侍卫')}</button>
       </div>
@@ -308,7 +308,7 @@ function renderRightPanel(): void {
         <span class="gd-name" title="${team.name}">${team.name}</span>
       </div>
       <div class="pd-slots">${team.slots.map((s, i) => slotDetailHtml(s, i)).join('')}</div>
-      <div class="gd-note">模拟时敌方＝该预设 ${count} 将（士气 120）</div>
+      <div class="gd-note">${tf('模拟时敌方＝该预设 {0} 将（士气 120）', count)}</div>
     `;
     guardPanel.querySelector('.gd-switch')!.addEventListener('click', () => {
       setDummyPreset(null);
@@ -319,25 +319,25 @@ function renderRightPanel(): void {
   }
   const troopOn = (t: TroopType) => (guard.troopType === t ? ' class="on"' : '');
   const pickBtn = pickDummy
-    ? `<button class="btn ghost gd-pick" type="button" title="从阵容预设里挑一支队伍当木桩（也可以在主站「预设」里点「设为木桩队伍」）">选木桩队伍</button>`
+    ? `<button class="btn ghost gd-pick" type="button" title="${t('从阵容预设里挑一支队伍当木桩（也可以在主站「预设」里点「设为木桩队伍」）')}">${t('选木桩队伍')}</button>`
     : '';
   guardPanel.innerHTML = `
     <div class="gd-head">
-      <h2>木桩侍卫</h2>
+      <h2>${t('木桩侍卫')}</h2>
       ${pickBtn}
     </div>
-    <div class="g-row"><label>兵种</label><div class="g-troops">
-      <button type="button" data-troop="cavalry"${troopOn('cavalry')}>骑</button>
-      <button type="button" data-troop="infantry"${troopOn('infantry')}>步</button>
-      <button type="button" data-troop="archer"${troopOn('archer')}>弓</button>
+    <div class="g-row"><label>${t('兵种')}</label><div class="g-troops">
+      <button type="button" data-troop="cavalry"${troopOn('cavalry')}>${t('骑')}</button>
+      <button type="button" data-troop="infantry"${troopOn('infantry')}>${t('步')}</button>
+      <button type="button" data-troop="archer"${troopOn('archer')}>${t('弓')}</button>
     </div></div>
     <div class="g-grid">
-      <div class="g-row"><label>攻击</label><input type="number" id="g-attack" value="${guard.attack}" min="0" /></div>
-      <div class="g-row"><label>防御</label><input type="number" id="g-defense" value="${guard.defense}" min="0" /></div>
-      <div class="g-row"><label>谋略</label><input type="number" id="g-strategy" value="${guard.strategy}" min="0" /></div>
-      <div class="g-row"><label>速度</label><input type="number" id="g-speed" value="${guard.speed}" min="0" /></div>
+      <div class="g-row"><label>${t('攻击')}</label><input type="number" id="g-attack" value="${guard.attack}" min="0" /></div>
+      <div class="g-row"><label>${t('防御')}</label><input type="number" id="g-defense" value="${guard.defense}" min="0" /></div>
+      <div class="g-row"><label>${t('谋略')}</label><input type="number" id="g-strategy" value="${guard.strategy}" min="0" /></div>
+      <div class="g-row"><label>${t('速度')}</label><input type="number" id="g-speed" value="${guard.speed}" min="0" /></div>
     </div>
-    <div class="g-row g-row-full"><label>兵力</label><input type="number" id="g-troops" value="${guard.troops}" min="0" step="100" /></div>
+    <div class="g-row g-row-full"><label>${t('兵力')}</label><input type="number" id="g-troops" value="${guard.troops}" min="0" step="100" /></div>
   `;
   bindGuardPanel();
   guardPanel.querySelector('.gd-pick')?.addEventListener('click', () => pickDummy?.());
@@ -437,10 +437,10 @@ function mathStats(values: number[]): { sum: number; avg: number; max: number; m
 }
 
 const SHARE_META: Array<{ key: keyof Share; label: string; color: string }> = [
-  { key: 'attack', label: '普攻', color: '#c9a063' },
-  { key: 'main', label: '主战法', color: '#e06c5a' },
-  { key: 'extra1', label: '携带战法一', color: '#5a8fc9' },
-  { key: 'extra2', label: '携带战法二', color: '#6bbf6b' },
+  { key: 'attack', label: t('普攻'), color: '#c9a063' },
+  { key: 'main', label: t('主战法'), color: '#e06c5a' },
+  { key: 'extra1', label: t('携带战法一'), color: '#5a8fc9' },
+  { key: 'extra2', label: t('携带战法二'), color: '#6bbf6b' },
 ];
 
 /** 手写 SVG 饼图（零依赖） */
@@ -478,7 +478,7 @@ function collectMyTeam(): General[] {
 
 export function runOne(seed: number): BattleReport {
   const my = collectMyTeam();
-  if (my.length === 0) throw new Error('我方至少需要 1 名武将');
+  if (my.length === 0) throw new Error(t('我方至少需要 1 名武将'));
   const enemy = dummyTeam ? buildDummyTeam() : buildGuardTeam();
   return runBattle({ myTeam: my, enemyTeam: enemy, seed, maxRounds: MAX_ROUNDS });
 }
@@ -499,11 +499,11 @@ export function simulate(count: SimRunCount): void {
   try {
     const seeds: number[] = [];
     for (let i = 0; i < count; i++) seeds.push(Math.floor(Math.random() * 1000000));
-    seedInfo.textContent = `${seeds[0]} …（共 ${count} 个种子）`;
+    seedInfo.textContent = tf('{0} …（共 {1} 个种子）', seeds[0], count);
     lastReports = seeds.map((s) => runOne(s));
     showAnalysis();
   } catch (e) {
-    if (errBox) errBox.textContent = `模拟失败：${(e as Error).message}`;
+    if (errBox) errBox.textContent = tf('模拟失败：{0}', (e as Error).message);
   }
 }
 
@@ -535,15 +535,15 @@ function renderAnalysis(): void {
   head.className = 'la-head';
   const back = document.createElement('button');
   back.className = 'btn ghost';
-  back.textContent = '← 返回实验室';
+  back.textContent = t('← 返回实验室');
   back.onclick = backToLab;
   head.appendChild(back);
 
   const tabs: Array<[AnalysisTab, string]> = [
-    ['analysis', '伤害分析'],
-    ['summary', '简略战报'],
-    ['stats', '统计'],
-    ['detail', '战报详情'],
+    ['analysis', t('伤害分析')],
+    ['summary', t('简略战报')],
+    ['stats', t('统计')],
+    ['detail', t('战报详情')],
   ];
   const tabBar = document.createElement('div');
   tabBar.className = 'la-tabs';
@@ -561,13 +561,13 @@ function renderAnalysis(): void {
   // 场次提示：分析页看不到底栏的种子信息，这里标出本次是十次还是五十次统计
   const countTag = document.createElement('span');
   countTag.className = 'la-count';
-  countTag.textContent = `共 ${lastReports.length} 场`;
+  countTag.textContent = tf('共 {0} 场', lastReports.length);
   head.appendChild(countTag);
   // 多场：战报类 tab 提供选场
   if (lastReports.length > 1 && analysisTab !== 'analysis') {
     const sel = document.createElement('select');
     sel.innerHTML = lastReports
-      .map((r, i) => `<option value="${i}"${i === analysisPick ? ' selected' : ''}>第 ${i + 1} 场（种子 ${r.seed}，${resultName(r.result)}）</option>`)
+      .map((r, i) => `<option value="${i}"${i === analysisPick ? ' selected' : ''}>${tf('第 {0} 场（种子 {1}，{2}）', i + 1, r.seed, resultName(r.result))}</option>`)
       .join('');
     sel.addEventListener('change', () => {
       analysisPick = Number(sel.value);
@@ -595,16 +595,16 @@ function renderAnalysis(): void {
 
 function summaryOpts(): SummaryOpts {
   const e = enemyLabel();
-  return { myLeft: true, myLabel: '我方', enemyLabel: e, resultLabels: { win: '我方胜利', loss: `${e}胜利` } };
+  return { myLeft: true, myLabel: t('我方'), enemyLabel: e, resultLabels: { win: t('我方胜利'), loss: tf('{0}胜利', e) } };
 }
 
 function viewOpts(): BattleViewOpts {
   const e = enemyLabel();
-  return { myLabel: '我方', enemyLabel: e, resultWin: '我方胜利', resultLoss: `${e}胜利` };
+  return { myLabel: t('我方'), enemyLabel: e, resultWin: t('我方胜利'), resultLoss: tf('{0}胜利', e) };
 }
 
 function resultName(r: BattleReport['result']): string {
-  return r === 'win' ? '胜' : r === 'loss' ? '败' : '平';
+  return r === 'win' ? t('胜') : r === 'loss' ? t('败') : t('平');
 }
 
 /** 伤害分析：队伍统计 + 每将卡片（场均伤害 + 饼图 + 数学统计）+ 敌方侍卫折叠 */
@@ -648,8 +648,8 @@ function renderDamageAnalysis(container: HTMLElement): void {
     card.innerHTML = `
       <div class="sc-head">
         <img class="sc-avatar" src="${avatarSrc(heroIdOf(g))}" alt="" onerror="this.style.display='none'" />
-        <span>${displayHeroName(g.name)}</span><span class="sc-pos">${g.position ?? '前锋'} · Lv${g.level ?? 40}</span>
-        <span class="sc-main-skill">${mainId ? displaySkillName(mainId) : '无主战法'}</span>
+        <span>${displayHeroName(g.name)}</span><span class="sc-pos">${t(g.position ?? '前锋')} · Lv${g.level ?? 40}</span>
+        <span class="sc-main-skill">${mainId ? displaySkillName(mainId) : t('无主战法')}</span>
       </div>
       <div class="sc-body">
         <div class="sc-pie">${pieSvg(parts)}</div>
@@ -662,12 +662,12 @@ function renderDamageAnalysis(container: HTMLElement): void {
             .join('')}
         </div>
       </div>
-      <div class="sc-foot"><span>场均伤害</span><span class="sc-total">${fmt(ms.avg)}</span></div>
+      <div class="sc-foot"><span>${t('场均伤害')}</span><span class="sc-total">${fmt(ms.avg)}</span></div>
       <table class="math-table">
-        <tr><td>总伤害</td><td>${fmt(ms.sum)}</td><td>单场最高</td><td>${fmt(ms.max)}</td></tr>
-        <tr><td>单场最低</td><td>${fmt(ms.min)}</td><td>标准差</td><td>${fmt(ms.std)}</td></tr>
-        <tr><td>变异系数</td><td>${(ms.cv * 100).toFixed(1)}%</td><td>中位数</td><td>${fmt(ms.median)}</td></tr>
-        <tr><td>场均承伤</td><td>${fmt(takenAvg)}</td><td>场均治疗</td><td>${fmt(healedAvg)}</td></tr>
+        <tr><td>${t('总伤害')}</td><td>${fmt(ms.sum)}</td><td>${t('单场最高')}</td><td>${fmt(ms.max)}</td></tr>
+        <tr><td>${t('单场最低')}</td><td>${fmt(ms.min)}</td><td>${t('标准差')}</td><td>${fmt(ms.std)}</td></tr>
+        <tr><td>${t('变异系数')}</td><td>${(ms.cv * 100).toFixed(1)}%</td><td>${t('中位数')}</td><td>${fmt(ms.median)}</td></tr>
+        <tr><td>${t('场均承伤')}</td><td>${fmt(takenAvg)}</td><td>${t('场均治疗')}</td><td>${fmt(healedAvg)}</td></tr>
       </table>
     `;
     cards.appendChild(card);
@@ -690,11 +690,11 @@ function renderDamageAnalysis(container: HTMLElement): void {
     })
     .join('');
   const enemySummary = dummyTeam
-    ? `敌方木桩队伍「${dummyTeam.name}」场均 造成 / 受到 伤害`
-    : `敌方侍卫（${typeName(guard.troopType)} ×3）场均 造成 / 受到 伤害`;
+    ? tf('敌方木桩队伍「{0}」场均 造成 / 受到 伤害', dummyTeam.name)
+    : tf('敌方侍卫（{0} ×3）场均 造成 / 受到 伤害', typeName(guard.troopType));
   gs.innerHTML = `
     <summary>${enemySummary}</summary>
-    <table><thead><tr><th>单位</th><th>场均造成</th><th>场均受到</th></tr></thead><tbody>${enemyRows}</tbody></table>
+    <table><thead><tr><th>${t('单位')}</th><th>${t('场均造成')}</th><th>${t('场均受到')}</th></tr></thead><tbody>${enemyRows}</tbody></table>
   `;
   container.appendChild(gs);
 }
@@ -750,11 +750,11 @@ export function mountDamageLab(root: HTMLElement, opts: DamageLabOptions): void 
   controlBar = document.createElement('footer');
   controlBar.className = 'control-bar lab-control';
   controlBar.innerHTML = `
-    <label title="随机种子由系统自动生成，每次模拟都会更换">随机种子 <span class="fixed" id="lab-seed">自动</span></label>
-    <label>我方士气 <input type="number" id="lab-morale" value="${myMorale}" min="80" max="140" title="影响战法发动率：120 → 系数 1.12" /></label>
+    <label title="${t('随机种子由系统自动生成，每次模拟都会更换')}">随机种子 <span class="fixed" id="lab-seed">自动</span></label>
+    <label>我方士气 <input type="number" id="lab-morale" value="${myMorale}" min="80" max="140" title="${t('影响战法发动率：120 → 系数 1.12')}" /></label>
     <span class="spacer"></span>
-    <button id="sim-10" class="btn">模拟十次</button>
-    <button id="sim-50" class="btn primary">模拟五十次</button>
+    <button id="sim-10" class="btn">${t('模拟十次')}</button>
+    <button id="sim-50" class="btn primary">${t('模拟五十次')}</button>
   `;
   app.appendChild(controlBar);
   seedInfo = controlBar.querySelector('#lab-seed')!;
