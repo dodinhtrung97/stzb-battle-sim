@@ -16,6 +16,7 @@
  *   · **不静默丢**：认不出的战法、看不清的红度、对不同版本的武将，全部进 `issues` 给人看。
  */
 import { SKILL_REGISTRY } from '../src/data/skills';
+import { t, tf } from './i18n';
 import { ALL_HEROES, MAIN_SKILL_IDS, isHeroListed, type HeroJson } from './heroes';
 import { PRESET_NAME_MAX } from './presetStore';
 import type { SlotState } from './teamEditor';
@@ -175,7 +176,7 @@ export function parseTeamScanReply(text: string): TeamScanJson {
       /* 试下一个 */
     }
   }
-  throw new Error(`识图结果不是能认的 JSON（原文前 200 字：${asText(src).slice(0, 200)}）`);
+  throw new Error(tf('识图结果不是能认的 JSON（原文前 200 字：{0}）', asText(src).slice(0, 200)));
 }
 
 // ─────────────────────────── 确定性对齐（名字 → 库内 id） ───────────────────────────
@@ -220,9 +221,9 @@ export function matchTeamScan(raw: TeamScanJson, opts: MatchTeamScanOpts = {}): 
   const slots: ScanSlotResult[] = SCAN_POSITIONS.map((position, i) => {
     const hit = findSlot(position);
     const dup = input.filter((s) => asText(s.position) === position).length;
-    if (dup > 1) issues.push({ level: 'error', rule: 'position-dup', message: `「${position}」在识别结果里出现了 ${dup} 次，只取第一条`, slot: i });
+    if (dup > 1) issues.push({ level: 'error', rule: 'position-dup', message: tf('「{0}」在识别结果里出现了 {1} 次，只取第一条', position, dup), slot: i });
     if (!hit) {
-      issues.push({ level: 'warn', rule: 'position-missing', message: `没读到「${position}」，这个槽位留空（可在配将区补）`, slot: i });
+      issues.push({ level: 'warn', rule: 'position-missing', message: tf('没读到「{0}」，这个槽位留空（可在配将区补）', position), slot: i });
       return {
         position,
         raw: { position, heroName: '' },
@@ -246,15 +247,15 @@ export function matchTeamScan(raw: TeamScanJson, opts: MatchTeamScanOpts = {}): 
     const hero =
       (overrideId ? allHeroes.find((h) => h.id === overrideId) : undefined) ?? (m?.id ? allHeroes.find((h) => h.id === m.id) : undefined);
     if (!heroName && !hero) {
-      issues.push({ level: 'warn', rule: 'hero-empty', message: `「${position}」那一行没读到武将名`, slot: i });
+      issues.push({ level: 'warn', rule: 'hero-empty', message: tf('「{0}」那一行没读到武将名', position), slot: i });
     } else if (!hero) {
       issues.push({
         level: 'error',
         rule: m?.status === 'ambiguous' ? 'hero-ambiguous' : 'hero-unknown',
         message:
           m?.status === 'ambiguous'
-            ? `「${heroName}」库里有 ${m.candidates?.length ?? 0} 个版本，需要你点一下是哪一个`
-            : `库里没有「${heroName}」，这个槽位留空（若截图是 SP / XP 版本，请照抄卡面上的前缀）`,
+            ? tf('「{0}」库里有 {1} 个版本，需要你点一下是哪一个', heroName, m.candidates?.length ?? 0)
+            : tf('库里没有「{0}」，这个槽位留空（若截图是 SP / XP 版本，请照抄卡面上的前缀）', heroName),
         slot: i,
       });
     }
@@ -269,8 +270,8 @@ export function matchTeamScan(raw: TeamScanJson, opts: MatchTeamScanOpts = {}): 
         level: 'warn',
         rule: 'main-skill',
         message:
-          `${hero.name} 的三个战法里没有「${libMainName}」——按游戏顺序把第 1 条「${names[0]}」当主战法处理（不进装配槽）` +
-          `${normalizeName(names[0]) !== normalizeName(libMainName) ? '；若这条其实是装配战法，请在配将区改' : ''}`,
+          tf('{0} 的三个战法里没有「{1}」——按游戏顺序把第 1 条「{2}」当主战法处理（不进装配槽）', hero.name, libMainName, names[0]) +
+          `${normalizeName(names[0]) !== normalizeName(libMainName) ? t('；若这条其实是装配战法，请在配将区改') : ''}`,
         slot: i,
       });
     }
@@ -298,15 +299,15 @@ export function matchTeamScan(raw: TeamScanJson, opts: MatchTeamScanOpts = {}): 
         rule: sm.status === 'ambiguous' ? 'skill-ambiguous' : sm.status === 'main_skill' ? 'skill-main' : 'skill-unknown',
         message:
           sm.status === 'main_skill'
-            ? `「${n}」是武将主战法，不能作为装配战法（已跳过）`
+            ? tf('「{0}」是武将主战法，不能作为装配战法（已跳过）', n)
             : sm.status === 'ambiguous'
-              ? `「${n}」有 ${sm.candidates?.length ?? 0} 个相近战法，没敢替你定（已跳过）`
-              : `库里没有战法「${n}」（已跳过）`,
+              ? tf('「{0}」有 {1} 个相近战法，没敢替你定（已跳过）', n, sm.candidates?.length ?? 0)
+              : tf('库里没有战法「{0}」（已跳过）', n),
         slot: i,
       });
     });
     if (!opts.allowMissingSkills && names.length && names.length < SCAN_SKILLS) {
-      issues.push({ level: 'warn', rule: 'skill-count', message: `${hero?.name ?? heroName} 只读到 ${names.length} 个战法（应为 3 个）`, slot: i });
+      issues.push({ level: 'warn', rule: 'skill-count', message: tf('{0} 只读到 {1} 个战法（应为 3 个）', hero?.name ?? heroName, names.length), slot: i });
     }
 
     // ── 红度 / 等级 ──
@@ -315,12 +316,12 @@ export function matchTeamScan(raw: TeamScanJson, opts: MatchTeamScanOpts = {}): 
       ? null
       : Math.max(0, Math.min(5, Math.round(Number(hit.redness))));
     if (redness === null && hero) {
-      issues.push({ level: 'warn', rule: 'redness', message: `${hero.name} 的红度（星数）没看清，先按 0 红存，可在配将区改`, slot: i });
+      issues.push({ level: 'warn', rule: 'redness', message: tf('{0} 的红度（星数）没看清，先按 0 红存，可在配将区改', hero.name), slot: i });
     }
 
     // 下架 / 主战法未实现：不影响落库，但确认卡要标一句（避免「识别对了却搜不到」）
     const listed = hero ? isHeroListed(hero) : false;
-    const warn = hero && !listed ? (hero.mainSkillId ? '主战法已实现但暂时下架（模拟偏低）' : '主战法未实现（不能进模拟）') : undefined;
+    const warn = hero && !listed ? (hero.mainSkillId ? t('主战法已实现但暂时下架（模拟偏低）') : t('主战法未实现（不能进模拟）')) : undefined;
 
     return {
       position,
@@ -347,7 +348,7 @@ export function matchTeamScan(raw: TeamScanJson, opts: MatchTeamScanOpts = {}): 
       const owner = used.get(id);
       if (owner && owner !== s.heroName) {
         const label = registry[id]?.name ?? id;
-        issues.push({ level: 'warn', rule: 'skill-team-dup', message: `战法「${label}」在队内重复（${owner} / ${s.heroName}）`, slot: i });
+        issues.push({ level: 'warn', rule: 'skill-team-dup', message: tf('战法「{0}」在队内重复（{1} / {2}）', label, owner, s.heroName), slot: i });
       } else used.set(id, s.heroName);
     }
   });
@@ -389,7 +390,7 @@ export function toSlotStates(res: TeamScanResult): SlotState[] {
 export function scanSummaryText(res: TeamScanResult): string {
   const skills = res.slots.reduce((n, s) => n + s.extraSkillIds.length + (s.mainSkillId ? 1 : 0), 0);
   const bad = res.slots.filter((s) => !s.heroId).length;
-  return `${res.heroCount} 将 · ${skills} 战法${bad ? ` · ${bad} 个槽位没认出来` : ''}`;
+  return tf('{0} 将 · {1} 战法', res.heroCount, skills) + (bad ? tf(' · {0} 个槽位没认出来', bad) : '');
 }
 
 /** 有没有 error 级问题（确认卡用来决定是否提示“先修一下”） */

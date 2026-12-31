@@ -21,6 +21,7 @@ import {
 } from './teamEditor';
 import { cloneSlots } from './presetStore';
 import { slotDetailHtml } from './presetPanel';
+import { t } from './i18n';
 import { createBattleView, type BattleViewOpts } from './battleView';
 import { displayHeroName, displaySkillName } from './displayNames';
 import { createBattleSummary, createStatsView, type SummaryOpts } from './battleSummary';
@@ -300,7 +301,7 @@ function renderRightPanel(): void {
       <div class="gd-head">
         <h2>木桩队伍</h2>
         ${swapBtn}
-        <button class="btn ghost gd-switch" type="button" title="改用可自由调四维的侍卫木桩">切回侍卫</button>
+        <button class="btn ghost gd-switch" type="button" title="${t('改用可自由调四维的侍卫木桩')}">${t('切回侍卫')}</button>
       </div>
       <div class="gd-title">
         <span class="pi-no">#${team.no}</span>

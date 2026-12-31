@@ -41,7 +41,7 @@ import {
   awakenedSkillIds,
 } from './teamEditor';
 import { showNotice } from './notice';
-import { openPresetNameDialog, openPresetPanel, type PresetActionResult, type PresetPanelDeps } from './presetPanel';
+import { openPresetNameDialog, openPresetPanel, presetDisplayName, type PresetActionResult, type PresetPanelDeps } from './presetPanel';
 import { isHotId, loadHotPresets } from './hotPresets';
 import { applyLoadoutToSlot, rememberedLoadout, rememberSlot, rememberSlots } from './heroLoadout';
 import {
@@ -167,7 +167,8 @@ const hotPresets: TeamPreset[] = loadHotPresets();
 
 /** 预设标签：内置条目没有编号（用户口径 2026-10-16：热门预设固定一批，我的预设照旧可增删改） */
 function presetLabel(preset: TeamPreset): string {
-  return isHotId(preset.id) ? tf('热门「{0}」', preset.name) : tf('#{0}「{1}」', preset.no, preset.name);
+  // 热门条目用面板里显示的越南语标题（与列表 / 详情一致）；用户自己的预设保留原名
+  return isHotId(preset.id) ? tf('热门「{0}」', presetDisplayName(preset)) : tf('#{0}「{1}」', preset.no, preset.name);
 }
 
 /** 存档：list 为编号升序，`maxNo` 记编号水位（删除后不重号） */

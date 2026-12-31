@@ -88,6 +88,24 @@ export function fmtTime(ts: number): string {
   return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+/**
+ * 预设的显示标题。热门预设的内置名是中文组合（如「曹纯·张辽·文鸯」），越南语界面改用阵容
+ * 组合的**名（末词）**，按站位从前锋排到大营：Văn Ương / Trương Liêu / Tào Thuần → 「Ương Liêu Thuần」。
+ * 用户自己存的预设保留原名；热门条目若没有可用的武将名（空槽）回落到原名。只改显示，不改存档 / 搜索用的 `name`。
+ */
+export function presetDisplayName(p: TeamPreset): string {
+  if (!isHotId(p.id)) return p.name;
+  const given: string[] = [];
+  for (const s of [...p.slots].reverse()) {
+    const hero = s.heroId ? getHeroById(s.heroId) : undefined;
+    if (!hero) continue;
+    // XP / SP 是武将版本标记（如「Thái Sử Từ SP」），不是名字的一部分，取名前先去掉
+    const parts = displayHeroName(hero.name).replace(/\b(XP|SP)\b/g, '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length) given.push(parts[parts.length - 1]);
+  }
+  return given.length ? given.join(' ') : p.name;
+}
+
 /** 槽位一行摘要（三将名，用「、」连接；空槽标「空缺」） */
 export function slotsSummary(slots: SlotState[]): string {
   const empty = t('空缺');
@@ -291,7 +309,7 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
         ${hot ? `<span class="pi-tag hot">${t('热门')}</span>` : `<span class="pi-no">#${p.no}</span>`}
         <div class="pi-main">
           <div class="pi-head">
-            <span class="pi-name" title="${p.name}">${p.name}</span>
+            <span class="pi-name" title="${p.name}">${presetDisplayName(p)}</span>
             <span class="pi-side ${p.side}">${t(SIDE_LABEL[p.side])}</span>
           </div>
           <div class="pi-heroes">${slotsSummary(p.slots)}</div>
@@ -392,7 +410,7 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
     head.className = 'pd-head';
     head.innerHTML = `
       ${hot ? `<span class="pi-tag hot">${t('热门')}</span>` : `<span class="pi-no">#${preset.no}</span>`}
-      <span class="pd-title">${preset.name}</span>
+      <span class="pd-title" title="${preset.name}">${presetDisplayName(preset)}</span>
       <span class="pi-side ${preset.side}">${t(SIDE_LABEL[preset.side])}</span>
       <span class="pd-time">${
         hot

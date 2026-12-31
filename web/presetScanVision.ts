@@ -17,6 +17,7 @@ import {
 } from './presetScanOcr';
 import wasmModuleUrl from './ocrRuntime/ort-wasm-simd-threaded.mjs?url';
 import type { TeamScanJson } from './presetScan';
+import { tf, t } from './i18n';
 
 /** 单张原图上限（超过就明确拒绝，不静默截断） */
 export const SCAN_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
@@ -35,16 +36,16 @@ export interface RecognizeTeamOpts {
 export async function scanImageToDataUrl(file: Blob): Promise<string> {
   if (file.size > SCAN_IMAGE_MAX_BYTES) {
     throw new Error(
-      `这张截图 ${(file.size / 1024 / 1024).toFixed(1)}MB，超过 ${SCAN_IMAGE_MAX_BYTES / 1024 / 1024}MB 上限——压一下或换张图再传`
+      tf('这张截图 {0}MB，超过 {1}MB 上限——压一下或换张图再传', (file.size / 1024 / 1024).toFixed(1), SCAN_IMAGE_MAX_BYTES / 1024 / 1024)
     );
   }
   const url = await new Promise<string>((resolve, reject) => {
     const fr = new FileReader();
     fr.onload = () => resolve(String(fr.result ?? ''));
-    fr.onerror = () => reject(new Error('读不出这张图片（FileReader 失败）'));
+    fr.onerror = () => reject(new Error(t('读不出这张图片（FileReader 失败）')));
     fr.readAsDataURL(file);
   });
-  if (!/^data:image\//.test(url)) throw new Error('这不是图片文件（只支持 png / jpg / webp 截图）');
+  if (!/^data:image\//.test(url)) throw new Error(t('这不是图片文件（只支持 png / jpg / webp 截图）'));
   return url;
 }
 
@@ -52,18 +53,18 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('图片解码失败（文件损坏或不是浏览器支持的图片格式）'));
+    img.onerror = () => reject(new Error(t('图片解码失败（文件损坏或不是浏览器支持的图片格式）')));
     img.src = src;
   });
 }
 
 /** data URL → 长边 ≤1400 的 RGBA 工作画布（小图不放大）。 */
 export async function decodeScanImage(dataUrl: string): Promise<ImageData> {
-  if (!dataUrl || !/^data:image\//.test(dataUrl)) throw new Error('还没有截图——先选一张游戏阵容截图');
+  if (!dataUrl || !/^data:image\//.test(dataUrl)) throw new Error(t('还没有截图——先选一张游戏阵容截图'));
   const img = await loadImage(dataUrl);
   const w = img.naturalWidth || img.width;
   const h = img.naturalHeight || img.height;
-  if (!w || !h) throw new Error('图片宽高为 0，无法识别');
+  if (!w || !h) throw new Error(t('图片宽高为 0，无法识别'));
   const scale = Math.min(1, SCAN_OCR_MAX_EDGE / Math.max(w, h));
   const width = Math.max(1, Math.round(w * scale));
   const height = Math.max(1, Math.round(h * scale));
@@ -71,7 +72,7 @@ export async function decodeScanImage(dataUrl: string): Promise<ImageData> {
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) throw new Error('浏览器画布不可用，没法读取图片');
+  if (!ctx) throw new Error(t('浏览器画布不可用，没法读取图片'));
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, width, height);
@@ -114,7 +115,7 @@ export function loadScanOcrEngine(): Promise<ScanOcrEngine> {
     })().catch((e) => {
       enginePromise = null;
       const msg = (e as Error)?.message ?? String(e);
-      throw new Error(`本地识别引擎加载失败：${msg}`);
+      throw new Error(tf('本地识别引擎加载失败：{0}', msg));
     });
   }
   return enginePromise;

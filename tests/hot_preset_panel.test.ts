@@ -8,7 +8,7 @@
  * 2026-11-05 再改回「预设」，两组改成可切换（默认热门，搜索只作用于当前这一组）。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openPresetPanel, type PresetActionResult, type PresetPanelDeps } from '../web/presetPanel';
+import { openPresetPanel, presetDisplayName, type PresetActionResult, type PresetPanelDeps } from '../web/presetPanel';
 import { HERO_RECORDS } from '../web/heroes';
 import { hotVersion } from '../web/hotPresets';
 import { PRESET_MAX, type TeamPreset, type TeamSide } from '../web/presetStore';
@@ -70,7 +70,7 @@ describe('预设面板 · 来源切换', () => {
     mount({ getHotPresets: () => [HOT], getPresets: () => [MINE] });
     expect(texts('.preset-tab')).toEqual(['Team meta1', 'Team của tôi1']);
     expect(tabOf()).toBe('hot');
-    expect(itemNames()).toEqual([HOT.name]);
+    expect(itemNames()).toEqual([presetDisplayName(HOT)]);
     expect(texts('.preset-item .pi-tag')).toEqual(['Team meta']);
     expect(texts('.preset-item .pi-no')).toEqual([]);
     expect(texts('.preset-count')).toEqual(['Team meta: 1 team']);
@@ -120,7 +120,7 @@ describe('预设面板 · 来源切换', () => {
 
   it('内置条目只能上场 / 另存为——没有改名与删除', () => {
     mount({ getHotPresets: () => [HOT], getPresets: () => [MINE] });
-    expect(texts('.preset-detail .pd-title')).toEqual([HOT.name]);
+    expect(texts('.preset-detail .pd-title')).toEqual([presetDisplayName(HOT)]);
     expect(texts('.preset-detail .pd-time')).toEqual([`Team meta có sẵn · phiên bản ${hotVersion()}`]);
     expect(actions()).toEqual(['Vào trận đội đỏ', 'Vào trận đội xanh', 'Lưu team của tôi']);
   });

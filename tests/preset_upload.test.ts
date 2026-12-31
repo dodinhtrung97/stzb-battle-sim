@@ -69,7 +69,7 @@ describe('上传图片 · 识别队伍（确认卡）', () => {
   it('选完图自动识别，确认卡三行 = 大营/中军/前锋 + 红度 + 主战法/装配战法', async () => {
     mount();
     await flush();
-    expect(texts('.scan-pos')).toEqual(['大营', '中军', '前锋']);
+    expect(texts('.scan-pos')).toEqual(['Đại doanh', 'Trung quân', 'Tiên phong']);
     expect(texts('.scan-name')).toEqual(['司马炎', '乐进', '于禁']);
     // 等级一律 40（截图上是 50，确认卡显示落库口径）
     expect(texts('.scan-lv')).toEqual(['Lv.40', 'Lv.40', 'Lv.40']);
@@ -84,7 +84,7 @@ describe('上传图片 · 识别队伍（确认卡）', () => {
   it('点「落入队伍并保存」→ 交给 save（三槽 / 白板 0 红 / 等级 40 / 不加点 / 装配战法），成功后关窗并回调', async () => {
     const { save, onSaved } = mount();
     await flush();
-    expect(document.querySelector('.scan-save')?.textContent).toBe('落入队伍并保存');
+    expect(document.querySelector('.scan-save')?.textContent).toBe('Đưa vào đội và lưu');
     (document.querySelector('.scan-save') as HTMLElement).click();
 
     expect(save).toHaveBeenCalledTimes(1);
@@ -139,7 +139,7 @@ describe('上传图片 · 识别队伍（确认卡）', () => {
       },
     });
     await flush();
-    expect(texts('.scan-tag')).toEqual(['未识别']);
+    expect(texts('.scan-tag')).toEqual(['Chưa nhận diện']);
     const picks = [...document.querySelectorAll<HTMLElement>('.scan-pick')];
     expect(picks.length).toBeGreaterThan(1);
     picks[0].click();
@@ -155,7 +155,7 @@ describe('上传图片 · 识别队伍（确认卡）', () => {
     await flush();
     (document.querySelector('.scan-save') as HTMLElement).click();
     expect(save).not.toHaveBeenCalled();
-    expect(document.querySelector('.scan-foot-hint')?.textContent).toContain('一个武将都没认出来');
+    expect(document.querySelector('.scan-foot-hint')?.textContent).toContain('Không nhận ra tướng nào');
   });
 
   it('读图期间依次报「加载本地模型」「识别名字」进度，完成后进确认卡', async () => {
@@ -175,17 +175,17 @@ describe('上传图片 · 识别队伍（确认卡）', () => {
     mount({ recognize });
     await flush();
     expect(recognize).toHaveBeenCalledTimes(1);
-    expect(stages[0]).toContain('本地识别模型');
+    expect(stages[0]).toContain('mô hình nhận diện cục bộ');
     release(SCRIPT_SCAN);
     await flush();
-    expect(stages[1]).toContain('正在识别武将名和战法名');
+    expect(stages[1]).toContain('Đang nhận diện tên tướng');
     expect(document.querySelectorAll('.scan-row')).toHaveLength(3);
   });
 
   it('识别失败不静默：状态栏给出原因，仍停在选图页', async () => {
     const { save } = mount({ fail: '本地识别引擎加载失败：wasm 取不到' });
     await flush();
-    expect(document.querySelector('.scan-status')?.textContent).toContain('识别失败');
+    expect(document.querySelector('.scan-status')?.textContent).toContain('Nhận diện thất bại');
     expect(document.querySelector('.scan-status')?.textContent).toContain('wasm 取不到');
     expect(document.querySelector('.scan-status')?.className).toContain('bad');
     expect(save).not.toHaveBeenCalled();
@@ -235,6 +235,6 @@ describe('「预设」面板上的入口', () => {
     openPanel(vi.fn(() => ({ presetId: 'p1' })));
     (document.querySelector('.preset-upload') as HTMLElement).click();
     expect(document.querySelector('.scan-modal')).not.toBeNull();
-    expect(document.querySelector('.scan-modal .m-head h3')?.textContent).toBe('上传图片 · 识别队伍');
+    expect(document.querySelector('.scan-modal .m-head h3')?.textContent).toBe('Tải ảnh lên · Nhận diện team');
   });
 });

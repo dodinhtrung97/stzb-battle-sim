@@ -16,6 +16,7 @@ import { matchTeamScan, scanSummaryText, toSlotStates, type ScanSlotResult, type
 import { SIDE_LABEL, type TeamSide } from './presetStore';
 import { avatarSrc, rednessStars, TROOP_CHAR } from './heroes';
 import type { SlotState } from './teamEditor';
+import { t, tf } from './i18n';
 
 export interface PresetScanSaveInput {
   name: string;
@@ -44,7 +45,7 @@ export interface PresetUploadHandle {
 const esc = (s: unknown): string =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
-const POS_LABEL = ['大营', '中军', '前锋'];
+const POS_LABEL = ['大营', '中军', '前锋'].map((p) => t(p));
 
 /** 单槽一行：位置 / 头像 / 名字 / 红度 / 三个战法 / 备注（候选、未命中、下架） */
 function slotRowHtml(s: ScanSlotResult, i: number): string {
@@ -54,35 +55,35 @@ function slotRowHtml(s: ScanSlotResult, i: number): string {
     const cands = s.candidates
       .map(
         (c) =>
-          `<button type="button" class="btn beige scan-pick" data-pos="${esc(s.position)}" data-id="${esc(c.id)}" title="库里对得上这个名字的版本，点一下用它">${esc(c.name)}（${esc(c.faction)}·${esc(c.troopType)}）</button>`
+          `<button type="button" class="btn beige scan-pick" data-pos="${esc(s.position)}" data-id="${esc(c.id)}" title="${t('库里对得上这个名字的版本，点一下用它')}">${esc(c.name)}（${esc(c.faction)}·${esc(c.troopType)}）</button>`
       )
       .join('');
     return `<div class="scan-row bad">
       <span class="scan-pos">${esc(pos)}</span>
       <span class="scan-av none">?</span>
       <div class="scan-main">
-        <div class="scan-hero"><span class="scan-name">${esc(s.raw.heroName || '（没读到）')}</span><span class="scan-tag">未识别</span></div>
-        <div class="scan-note">这个槽位会留空——也可以点下面的按钮直接指定${cands ? '：' : '（库里没有这个名字，确认是不是 SP / XP 版本）'}</div>
+        <div class="scan-hero"><span class="scan-name">${esc(s.raw.heroName || t('（没读到）'))}</span><span class="scan-tag">${t('未识别')}</span></div>
+        <div class="scan-note">${t('这个槽位会留空——也可以点下面的按钮直接指定')}${cands ? '：' : t('（库里没有这个名字，确认是不是 SP / XP 版本）')}</div>
         ${cands ? `<div class="scan-cands">${cands}</div>` : ''}
       </div>
     </div>`;
   }
   const skills = [
-    s.mainSkillName ? `<span class="scan-skill main" title="主战法（随武将自带）">${esc(s.mainSkillName)}</span>` : '',
+    s.mainSkillName ? `<span class="scan-skill main" title="${t('主战法（随武将自带）')}">${esc(s.mainSkillName)}</span>` : '',
     ...s.extraSkillNames.map((n) => `<span class="scan-skill">${esc(n)}</span>`),
   ].join('');
   const cands = s.candidates.length
     ? `<div class="scan-cands">${s.candidates
         .map(
           (c) =>
-            `<button type="button" class="btn beige scan-pick" data-pos="${esc(s.position)}" data-id="${esc(c.id)}" title="同名多版，点一下换这个">${esc(c.name)}（${esc(c.faction)}·${esc(c.troopType)}）</button>`
+            `<button type="button" class="btn beige scan-pick" data-pos="${esc(s.position)}" data-id="${esc(c.id)}" title="${t('同名多版，点一下换这个')}">${esc(c.name)}（${esc(c.faction)}·${esc(c.troopType)}）</button>`
         )
         .join('')}</div>`
     : '';
   const notes = [
-    s.unmatchedSkills.length ? `没认出来的战法：${s.unmatchedSkills.map((n) => `「${esc(n)}」`).join('')}（已跳过，可在配将区补）` : '',
+    s.unmatchedSkills.length ? `${t('没认出来的战法：')}${s.unmatchedSkills.map((n) => `「${esc(n)}」`).join('')}${t('（已跳过，可在配将区补）')}` : '',
     s.warn ? esc(s.warn) : '',
-    s.rawLevel && s.rawLevel !== 40 ? `截图 Lv${s.rawLevel} → 按 40 级存（口径如此）` : '',
+    s.rawLevel && s.rawLevel !== 40 ? tf('截图 Lv{0} → 按 40 级存（口径如此）', s.rawLevel) : '',
   ].filter(Boolean);
   return `<div class="scan-row">
       <span class="scan-pos">${esc(pos)}</span>
@@ -94,7 +95,7 @@ function slotRowHtml(s: ScanSlotResult, i: number): string {
           <span class="scan-red" title="红度 ${s.redness}/5">${rednessStars(s.redness)}</span>
           <span class="scan-troop">${esc(TROOP_CHAR[(s.raw.troopType ?? '')] ?? s.raw.troopType ?? '')}</span>
         </div>
-        <div class="scan-skills">${skills || '<span class="scan-skill none">没读到战法</span>'}</div>
+        <div class="scan-skills">${skills || `<span class="scan-skill none">${t('没读到战法')}</span>`}</div>
         ${notes.length ? `<div class="scan-note">${notes.join(' · ')}</div>` : ''}
         ${cands}
       </div>
@@ -122,7 +123,7 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
   modal.className = 'modal page-modal scan-modal';
   modal.innerHTML = `
     <div class="m-head">
-      <h3>上传图片 · 识别队伍</h3>
+      <h3>${t('上传图片 · 识别队伍')}</h3>
       <span class="spacer"></span>
       <span class="m-close">×</span>
     </div>
@@ -152,7 +153,7 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
     if (scanning || destroyed) return;
     const file = files[0];
     if (!file) return;
-    setStatus('正在读取图片…', 'busy');
+    setStatus(t('正在读取图片…'), 'busy');
     try {
       const url = await scanImageToDataUrl(file);
       images = [url];
@@ -162,7 +163,7 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
       render();
       await run();
     } catch (e) {
-      setStatus(`图片读不了：${(e as Error)?.message ?? String(e)}`, 'bad');
+      setStatus(tf('图片读不了：{0}', (e as Error)?.message ?? String(e)), 'bad');
     }
   }
 
@@ -170,18 +171,18 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
     if (scanning) return;
     const image = images[0];
     if (!image) {
-      setStatus('先选一张「阵容详情」截图', 'bad');
+      setStatus(t('先选一张「阵容详情」截图'), 'bad');
       return;
     }
     const recognize = deps.recognize ?? recognizeTeam;
     scanning = true;
-    setStatus('正在本地识别…', 'busy');
+    setStatus(t('正在本地识别…'), 'busy');
     try {
       raw = await recognize(image, {
         onProgress: (stage) => {
           if (destroyed) return;
           setStatus(
-            stage === 'engine' ? '正在加载本地识别模型（首次约十余 MB）…' : '正在识别武将名和战法名…',
+            stage === 'engine' ? t('正在加载本地识别模型（首次约十余 MB）…') : t('正在识别武将名和战法名…'),
             'busy'
           );
         },
@@ -191,7 +192,7 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
       render();
     } catch (e) {
       const msg = (e as Error)?.message ?? String(e);
-      setStatus(`识别失败：${msg}`, 'bad');
+      setStatus(tf('识别失败：{0}', msg), 'bad');
     } finally {
       scanning = false;
     }
@@ -213,12 +214,12 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
     body.innerHTML = result ? reviewHtml(result) : pickHtml();
     foot.innerHTML = result
       ? `<span class="scan-foot-hint"></span><span class="spacer"></span>
-         <button type="button" class="btn beige scan-reset">重选图片</button>
-         <button type="button" class="btn beige scan-cancel">取消</button>
-         <button type="button" class="btn scan-save">落入队伍并保存</button>`
-      : `<span class="scan-foot-hint">本地脚本识别：三将（自动区分 SP / XP）· 每人战法｜默认白板 0 红、等级 40、不加点；兵种 / 宝物你自己加</span>
+         <button type="button" class="btn beige scan-reset">${t('重选图片')}</button>
+         <button type="button" class="btn beige scan-cancel">${t('取消')}</button>
+         <button type="button" class="btn scan-save">${t('落入队伍并保存')}</button>`
+      : `<span class="scan-foot-hint">${t('本地脚本识别：三将（自动区分 SP / XP）· 每人战法｜默认白板 0 红、等级 40、不加点；兵种 / 宝物你自己加')}</span>
          <span class="spacer"></span>
-         <button type="button" class="btn beige scan-cancel">取消</button>`;
+         <button type="button" class="btn beige scan-cancel">${t('取消')}</button>`;
 
     // 顶部关闭 / 取消
     foot.querySelector('.scan-cancel')?.addEventListener('click', close);
@@ -291,7 +292,7 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
       const hint = foot.querySelector('.scan-foot-hint') as HTMLElement;
       if (!result) return;
       if (result.heroCount === 0) {
-        hint.textContent = '一个武将都没认出来——换张清晰的截图，或在配将区手动配置';
+        hint.textContent = t('一个武将都没认出来——换张清晰的截图，或在配将区手动配置');
         return;
       }
       // 名字以输入框当前值为准（`nameText` 只用来跨重画保住用户改过的内容）
@@ -312,12 +313,12 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
       : '';
     return `
       <div class="scan-drop" role="button" tabindex="0">
-        <div class="scan-drop-title">把阵容截图拖进来</div>
-        <div class="scan-drop-sub">或点这里选图 / 直接 Ctrl+V 粘贴。支持「配将台阵容」「部队阵容」两种截图：一张图 = 一支队伍（大营 / 中军 / 前锋三行）。</div>
+        <div class="scan-drop-title">${t('把阵容截图拖进来')}</div>
+        <div class="scan-drop-sub">${t('或点这里选图 / 直接 Ctrl+V 粘贴。支持「配将台阵容」「部队阵容」两种截图：一张图 = 一支队伍（大营 / 中军 / 前锋三行）。')}</div>
         <input type="file" class="scan-file" accept="image/*" hidden />
       </div>
       ${thumb}
-      <div class="scan-status">${images.length ? '' : '支持 png / jpg / webp，单张 8MB 以内'}</div>
+      <div class="scan-status">${images.length ? '' : t('支持 png / jpg / webp，单张 8MB 以内')}</div>
     `;
   }
 
@@ -330,21 +331,21 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
       .join('');
     return `
       <div class="scan-review-head">
-        <span class="scan-review-title">识别结果</span>
+        <span class="scan-review-title">${t('识别结果')}</span>
         <span class="scan-sum">${esc(scanSummaryText(res))}</span>
-        ${res.unrecognized.length ? `<span class="scan-unrec">看不清：${esc(res.unrecognized.slice(0, 4).join('；'))}</span>` : ''}
+        ${res.unrecognized.length ? `<span class="scan-unrec">${t('看不清：')}${esc(res.unrecognized.slice(0, 4).join('；'))}</span>` : ''}
       </div>
       <div class="scan-rows">${res.slots.map((s, i) => slotRowHtml(s, i)).join('')}</div>
       ${issueHtml ? `<div class="scan-issues">${issueHtml}</div>` : ''}
       <div class="scan-form">
-        <label class="scan-name-wrap">预设名<input class="scan-name-input" type="text" maxlength="20" placeholder="如：识图·司马炎-乐进-于禁" /></label>
+        <label class="scan-name-wrap">${t('预设名')}<input class="scan-name-input" type="text" maxlength="20" placeholder="如：识图·司马炎-乐进-于禁" /></label>
         <div class="scan-side">
-          <span class="scan-side-label">落哪一队</span>
-          <button type="button" class="btn beige scan-side-btn${side === 'red' ? ' on' : ''}" data-side="red">${SIDE_LABEL.red}</button>
-          <button type="button" class="btn beige scan-side-btn${side === 'blue' ? ' on' : ''}" data-side="blue">${SIDE_LABEL.blue}</button>
+          <span class="scan-side-label">${t('落哪一队')}</span>
+          <button type="button" class="btn beige scan-side-btn${side === 'red' ? ' on' : ''}" data-side="red">${t(SIDE_LABEL.red)}</button>
+          <button type="button" class="btn beige scan-side-btn${side === 'blue' ? ' on' : ''}" data-side="blue">${t(SIDE_LABEL.blue)}</button>
         </div>
       </div>
-      <div class="scan-hint-line">识别出的武将默认白板（0 红）不加点、等级一律 40；兵种转换 / 兵系特性 / 宝物留空，落库后在配将区自己加。确认后会存入「我的预设」，并用这套阵容替换所选队伍。</div>
+      <div class="scan-hint-line">${t('识别出的武将默认白板（0 红）不加点、等级一律 40；兵种转换 / 兵系特性 / 宝物留空，落库后在配将区自己加。确认后会存入「我的预设」，并用这套阵容替换所选队伍。')}</div>
     `;
   }
 

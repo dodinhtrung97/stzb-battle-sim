@@ -86,7 +86,7 @@ describe('截图 A（司马炎 / 乐进 / 于禁）', () => {
   it('自动预设名 = 识图·三名，且没有 error 级问题', () => {
     expect(res.name).toBe('识图·司马炎-乐进-于禁');
     expect(res.issues.filter((i) => i.level === 'error')).toEqual([]);
-    expect(scanSummaryText(res)).toBe('3 将 · 9 战法');
+    expect(scanSummaryText(res)).toBe('3 tướng · 9 chiến pháp');
   });
 });
 
@@ -147,7 +147,7 @@ describe('主战法纪律（把主战法塞进装配槽 = 引擎会判定两次�
     });
     expect(res.slots[0].extraSkillNames).toEqual(['白刃']);
     expect(res.slots[0].unmatchedSkills).toEqual([mainOfLijin]);
-    expect(res.issues.some((i) => i.message.includes('武将主战法'))).toBe(true);
+    expect(res.issues.some((i) => i.rule === 'skill-main')).toBe(true);
   });
 });
 
@@ -215,7 +215,7 @@ describe('解析与命名', () => {
     const body = JSON.stringify({ slots: [{ position: '大营', heroName: '司马炎', redness: 5, skillNames: ['谋议宏图'] }] });
     expect(parseTeamScanReply('好的：\n```json\n' + body + '\n```').slots).toHaveLength(1);
     expect(parseTeamScanReply(`说明文字 ${body} 结尾`).slots[0].heroName).toBe('司马炎');
-    expect(() => parseTeamScanReply('我读不出来这张图')).toThrow(/不是能认的 JSON/);
+    expect(() => parseTeamScanReply('我读不出来这张图')).toThrow(/JSON/);
   });
 
   it('字段别名 / 字符串红度 / 缺字段都容错，但绝不补内容', () => {
