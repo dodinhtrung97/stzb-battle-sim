@@ -69,6 +69,12 @@ export interface UnitDetailedStats {
   attackCount: number;
   /** 普通攻击造成的总伤害 */
   attackDamage: number;
+  /**
+   * 武将实际输出：本人**亲手打出**的全部伤害（普攻 + 战法 + 分兵 + DoT，按 `sourceId` 归属）。
+   * 与战法栏的杀伤不同：指挥代打（西陵克晋 / 奇兵拒北）/ 分兵的伤害在战法栏记在施法者名下，
+   * 但打人的仍是友军，本字段记在打人的友军名下，与战报逐行相加的结果一致。
+   */
+  dealtDamage: number;
   /** 按战法拆分（按首次出现顺序） */
   skills: SkillStat[];
 }
@@ -90,6 +96,7 @@ export function computeDetailedStats(events: BattleEvent[], units: UnitState[]):
         side: u?.side ?? 'my',
         attackCount: 0,
         attackDamage: 0,
+        dealtDamage: 0,
         skills: [],
       };
       byId.set(unitId, s);
@@ -152,6 +159,14 @@ export function computeDetailedStats(events: BattleEvent[], units: UnitState[]):
     }
   }
 
+  // 实际输出：按打人者（sourceId）归属，独立于战法栏的 creditToId / casterId 归属
+  for (const ev of events) {
+    if (ev.type === 'attack_hit' || ev.type === 'damage' || ev.type === 'split_damage' || ev.type === 'dot_tick') {
+      const dealer = ensure(ev.sourceId);
+      dealer.dealtDamage += ev.damage;
+    }
+  }
+
   // 以参战顺序输出，未行动的单位也出现在表中
   return units.map((u) => byId.get(u.general.id) ?? {
     unitId: u.general.id,
@@ -159,6 +174,7 @@ export function computeDetailedStats(events: BattleEvent[], units: UnitState[]):
     side: u.side,
     attackCount: 0,
     attackDamage: 0,
+    dealtDamage: 0,
     skills: [],
   });
 }
@@ -291,13 +307,10 @@ export function computeContributionShares(events: BattleEvent[], units: UnitStat
   for (const ev of events) {
     if (ev.type === 'attack_hit') {
       ensure(ev.sourceId).damage += ev.damage;
-    } else if (ev.type === 'damage' && ev.skillId) {
-      ensure(damageOwnerId(ev)).damage += ev.damage;
-    } else if (ev.type === 'split_damage' && ev.skillId) {
-      // 分兵溅射计入来源战法施法者的伤害（原实现两处都不计 → 伤害占比被低估）
-      ensure(damageOwnerId(ev)).damage += ev.damage;
-    } else if (ev.type === 'dot_tick' && ev.skillId) {
-      ensure(ev.casterId).damage += ev.damage;
+    } else if (ev.type === 'damage' || ev.type === 'split_damage' || ev.type === 'dot_tick') {
+      // 武将伤害占比按**打人者**归属（与 dealtDamage 一致）：代打 / 分兵的伤害记在实际打出的武将名下；
+      // 队伍合计不变（归属方与打人者同属一侧）。
+      ensure(ev.sourceId).damage += ev.damage;
     } else if (ev.type === 'heal') {
       ensure(ev.sourceId).heal += ev.amount;
     } else if (ev.type === 'skill_cast') {

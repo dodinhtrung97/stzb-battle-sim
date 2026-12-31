@@ -2236,6 +2236,8 @@ main {
   line-height: 1.1;
 }
 .hcard .lv { left: 2px; bottom: 1px; font-size: 8px; color: var(--color-gold); }
+/* 实际输出（战法统计）：右下角常显，与等级标签同一行高，不挤占头像 */
+.hcard .dealt { position: absolute; z-index: 2; right: 2px; bottom: 1px; font-size: 8px; color: var(--color-text); text-shadow: 0 1px 2px var(--color-bg); font-variant-numeric: tabular-nums; }
 .hcard .stars { display: none; }
 .hcard .stars i {
   width: 5px;

@@ -227,14 +227,23 @@ function columnOrder(g: General): Array<{ label: string; skillId: string | null 
  * 统计行左侧头像卡：`avatarSrc`（_s.jpg）+ 姓名 + 等级 + 红度点。
  * @param g 武将
  */
-function heroMini(g: General): string {
+/** 紧凑数字：≥1 万按千位缩写（15119 → 15.1k），否则原样千分位。 */
+function compactNum(n: number): string {
+  return n >= 10000 ? `${(n / 1000).toFixed(1)}k` : n.toLocaleString();
+}
+
+function heroMini(g: General, dealt?: number): string {
   const r = g.redness ?? 0;
   const lv = g.level ?? 40;
   const stars = Array.from({ length: 5 }, (_, i) => `<i${i < r ? ' class="on"' : ''}></i>`).join('');
-  return `<div class="hcard" data-name="${g.name}">
+  // 实际输出 = 本人亲手打出的伤害（打人者口径，与战报逐行相加一致）；战法格里的杀伤按战法归属，可能含代打
+  const title = dealt === undefined ? '' : ` title="${tf('实际输出 {0}', dealt.toLocaleString())}"`;
+  // 卡片右下角常显「实际输出」（紧凑写法：15.1k；完整数字见 title）
+  const out = dealt === undefined ? '' : `<span class="dealt">${compactNum(dealt)}</span>`;
+  return `<div class="hcard" data-name="${g.name}"${title}>
     <img src="${avatarSrc(heroIdOf(g))}" alt="${g.name}" draggable="false" onerror="this.style.display='none'" />
     <span class="hn">${g.name}</span>
-    <span class="lv">Lv.${lv}</span>
+    <span class="lv">Lv.${lv}</span>${out}
     <span class="stars" aria-label="${tf('红度 {0}', r)}">${stars}</span>
   </div>`;
 }
@@ -472,7 +481,7 @@ export function createStatsView(report: BattleReport): HTMLElement {
         })();
     return `<div class="st-row">
       <span class="pos-tag ${side}">${t(g.position)}</span>
-      ${heroMini(g)}
+      ${heroMini(g, mode === 'skill' ? byId.get(g.id)?.dealtDamage : undefined)}
       ${body}
     </div>`;
   };
