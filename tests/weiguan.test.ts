@@ -177,8 +177,8 @@ describe('持节镇西：攻击/谋略/防御叠层', () => {
         e.type === 'status_inflicted' && e.statusType === 'attack_buff'
     );
     expect(ev?.detail).toBe(
-      '【ally】执行来自【weiguan】的【持节镇西】效果！\n' +
-        '【ally】的攻击属性提高了33(133)'
+      '【ally】nhận hiệu quả【Trấn Tây】từ【weiguan】!\n' +
+        '【ally】thuộc tính Công tăng 33(133)'
     );
     // 打敌军：出手方只加攻击，不加防御（防御仅受击前）
     expect(buffLayers(ally, 'defense_buff')).toBe(0);
@@ -237,8 +237,8 @@ describe('持节镇西：攻击/谋略/防御叠层', () => {
         e.type === 'status_inflicted' && e.statusType === 'strategy_buff'
     );
     expect(stgEv?.detail).toBe(
-      '【ally】执行来自【weiguan】的【持节镇西】效果！\n' +
-        '【ally】的谋略属性提高了32(182)'
+      '【ally】nhận hiệu quả【Trấn Tây】từ【weiguan】!\n' +
+        '【ally】thuộc tính Mưu tăng 32(182)'
     );
     const dmg = ctx.events.find(
       (e): e is Extract<(typeof ctx.events)[number], { type: 'damage' }> =>
@@ -291,7 +291,7 @@ describe('持节镇西：攻击/谋略/防御叠层', () => {
       (e): e is Extract<(typeof ctx.events)[number], { type: 'status_inflicted' }> =>
         e.type === 'status_inflicted' && e.statusType === 'strategy_buff'
     );
-    expect(stgEv?.detail).toContain('谋略属性提高了');
+    expect(stgEv?.detail).toContain('thuộc tính Mưu tăng');
     expect(stgEv?.detail).not.toContain('防御属性');
 
     // 跳伤是同一笔伤害的延迟兑现 → 不再叠第二层
@@ -327,7 +327,7 @@ describe('持节镇西：攻击/谋略/防御叠层', () => {
       (e): e is Extract<(typeof ctx.events)[number], { type: 'status_inflicted' }> =>
         e.type === 'status_inflicted' && e.statusType === 'defense_buff'
     );
-    expect(defEv?.detail).toContain('防御属性提高了');
+    expect(defEv?.detail).toContain('thuộc tính Thủ tăng');
     expect(defEv?.detail).not.toContain('攻击属性');
   });
 
@@ -351,7 +351,7 @@ describe('持节镇西：攻击/谋略/防御叠层', () => {
         e.type === 'status_inflicted' && e.statusType === 'defense_buff'
     );
     // ally 默认防御 100 +32 = 132
-    expect(defEv?.detail).toContain('防御属性提高了32(132)');
+    expect(defEv?.detail).toContain('thuộc tính Thủ tăng 32(132)');
     expect(defEv?.detail).not.toContain('层');
   });
 });
@@ -425,7 +425,7 @@ describe('持节镇西：叠层上限与衰减', () => {
       .slice(mark)
       .filter((e): e is Extract<typeof e, { type: 'status_inflicted' }> => e.type === 'status_inflicted' && e.statusType === 'attack_buff');
     expect(layerEvents).toHaveLength(1);
-    expect(layerEvents[0].detail).toContain('攻击属性提高了33(133)');
+    expect(layerEvents[0].detail).toContain('thuộc tính Công tăng 33(133)');
 
     // 行动结束：本次行动新叠的 1 层仍在身（已计入本次行动 → remaining 0，下次行动开始时移除）
     expect(buffLayers(ally, 'attack_buff')).toBe(1);
@@ -548,8 +548,8 @@ describe('持节镇西：战斗级（40级面板）', () => {
         e.type === 'status_inflicted' && e.statusType === 'attack_buff' && e.unitId === 'taishici'
     );
     expect(atkLayers.length).toBeGreaterThan(0);
-    expect(atkLayers[0].detail).toContain('执行来自');
-    expect(atkLayers[0].detail).toMatch(/攻击属性提高了\d+\(\d+\)/);
+    expect(atkLayers[0].detail).toContain('nhận hiệu quả');
+    expect(atkLayers[0].detail).toMatch(/thuộc tính Công tăng \d+\(\d+\)/);
     expect(atkLayers[0].detail).not.toContain('层');
   });
 
@@ -599,7 +599,7 @@ describe('持节镇西：战斗级（40级面板）', () => {
       const layer = next as Extract<BattleEvent, { type: 'status_inflicted' }>;
       expect(layer.unitId).toBe(h.targetId);
       expect(['attack_buff', 'defense_buff', 'strategy_buff']).toContain(layer.statusType);
-      expect(layer.detail).toContain('持节镇西');
+      expect(layer.detail).toContain('Trấn Tây');
     }
   });
 });

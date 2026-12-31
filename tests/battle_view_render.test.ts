@@ -196,10 +196,10 @@ describe('详细战报 · 回合前阶段标题与武将名分色', () => {
     expect(text).toContain('红将甲 「魏之智」：Mưu+32');
     expect(text).toContain('红将甲 Công+5 Tốc+5');
     // 兵种特性：重骑兵专属「迎击」+ 自选通用「扰后」；长弓兵专属「先发 / 远离」
-    expect(text).toContain('红将甲 nhận【迎击】');
-    expect(text).toContain('红将甲 nhận【扰后】');
-    expect(text).toContain('蓝将甲 nhận【先发】');
-    expect(text).toContain('蓝将甲 nhận【远离】');
+    expect(text).toContain('红将甲 nhận【Nghênh kích】');
+    expect(text).toContain('红将甲 nhận【Nhiễu hậu】');
+    expect(text).toContain('蓝将甲 nhận【Tiên phát】');
+    expect(text).toContain('蓝将甲 nhận【Viễn ly】');
   });
 
   it('准备阶段：红方名字包 hn-my、蓝方名字包 hn-enemy，且不套娃', () => {

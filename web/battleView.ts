@@ -9,6 +9,7 @@ import { SKILL_REGISTRY } from '../src/data/skills';
 import { avatarSrc, heroIdOf } from './heroes';
 import { RESULT_GLYPH } from './resultGlyph';
 import { skillVi, statusVi } from '../src/localization';
+import { traitVi } from '../src/localization/troops';
 import { displayHeroName, displaySkillName } from './displayNames';
 import { t, tf } from './i18n';
 
@@ -614,7 +615,7 @@ function renderPrepEvents(
         appendPhaseLine(
           container,
           'good',
-          tf('{0} 获得【{1}】', heroApi.nameHtml(entry.unitId), escapeHtml(entry.trait))
+          tf('{0} 获得【{1}】', heroApi.nameHtml(entry.unitId), escapeHtml(traitVi(entry.trait)))
         );
       }
     }
@@ -793,7 +794,7 @@ function renderEvents(
         if (isAttrReportDetail(ev.detail) || /】使【/.test(ev.detail)) {
           // 属性增减 / 持节镇西：官方两行，不再套「获得：」
           for (const line of ev.detail.split('\n')) {
-            add('status', line.replace(/(提高了|降低了)(.+)$/, '$1<b>$2</b>'));
+            add('status', line.replace(/(tăng|giảm) (.+)$/, '$1 <b>$2</b>'));
           }
         } else {
           add('status', tf('{0} 获得：{1}', nm(ev.unitId), ev.detail));
@@ -911,7 +912,7 @@ function renderEvents(
 
 /** 属性增减 / 持节镇西战报行：官方口径，不套「获得：」 */
 function isAttrReportDetail(detail: string): boolean {
-  return detail.includes('执行来自') || /的(攻击|防御|谋略|速度)属性(提高了|降低了)/.test(detail);
+  return detail.includes('nhận hiệu quả') || /thuộc tính (Công|Thủ|Mưu|Tốc) (tăng|giảm) /.test(detail);
 }
 
 /** 动兵力行统一后缀：结算后剩余兵力（引擎在事件里带 afterTroops；缺省不显示） */

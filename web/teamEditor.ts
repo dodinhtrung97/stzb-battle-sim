@@ -14,7 +14,7 @@ import { AFFIX_DESC_VI, AFFIX_VI, TREASURE_TYPE_VI, TREASURE_VI } from '../src/l
 import { BAIJIA_SET_VI, mechanismLabelVi, targetPhraseVi } from '../src/localization/skill_detail';
 import { displayHeroName, displayMainSkillPrefix, displaySkillName } from './displayNames';
 import { t, tf, t as tUi } from './i18n';
-import { EXCLUSIVE_TRAIT_VI, FAMILY_VI, TRAIT_VI, TROOP_VI } from '../src/localization/troops';
+import { EXCLUSIVE_TRAIT_VI, FAMILY_VI, TROOP_VI, traitVi } from '../src/localization/troops';
 import { CHENSHOU_VI } from '../src/localization/chenshou';
 
 /** 陈寿特性文案（全名 / 短名 / 效果 / 备注）查表，未收录回落中文 */
@@ -814,7 +814,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
   const troopName = slot.secondaryTroop ?? TYPE_NAME[hero.troopType] ?? '兵种';
   const troopFamily = slot.secondaryTroop ? SECONDARY_TROOPS[slot.secondaryTroop]?.family : '';
   const metaTip = `${t('等级')} ${slot.level} · ${TROOP_VI[troopName] ?? t(troopName)}${troopFamily ? `（${FAMILY_VI[troopFamily] ?? troopFamily}）` : ''}${
-    traits.length ? ` · ${t('特性')} ${traits.map((x) => TRAIT_VI[x] ?? x).join('、')}` : ''
+    traits.length ? ` · ${t('特性')} ${traits.map((x) => traitVi(x)).join('、')}` : ''
   }`;
   /** 北伐副本：槽位卡上标出副将（常规赛季 / 未佩戴 → 不画） */
   const season = h.season ?? 'classic';
@@ -847,7 +847,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
       <div class="slot-meta" title="${metaTip}">
         <span class="sm-lv">Lv.${slot.level}</span>
         <span class="sm-sep">·</span>
-        <span class="sm-troop">${TROOP_VI[troopName] ?? t(troopName)}${traits.length ? `<i>（${traits.map((x) => TRAIT_VI[x] ?? x).join(' + ')}）</i>` : ''}</span>
+        <span class="sm-troop">${TROOP_VI[troopName] ?? t(troopName)}${traits.length ? `<i>（${traits.map((x) => traitVi(x)).join(' + ')}）</i>` : ''}</span>
         ${deputyHero ? `<span class="sm-deputy" title="副将「${displayHeroName(deputyHero.name)}」：主将四维 = 主将 70% + 副将 30%，副将主战法占主将第二战法格">副将 ${displayHeroName(deputyHero.name)}</span>` : ''}
       </div>
       <div class="hero-skills"></div>
@@ -1458,7 +1458,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     const traitSlots = Array.from({ length: TRAIT_SLOTS_MAX }, (_, i) => {
       const picked = learned[i];
       const chosen = picked
-        ? `<button class="trait-chip picked" data-slot="${i}" title="点击更换/清空">${TRAIT_VI[picked] ?? picked}<i class="chip-x">×</i></button>`
+        ? `<button class="trait-chip picked" data-slot="${i}" title="点击更换/清空">${traitVi(picked)}<i class="chip-x">×</i></button>`
         : `<button class="trait-chip empty" data-slot="${i}">+ ${t('选择特性')}</button>`;
       return `<div class="trait-slot"><span class="ts-label">${t('特性')} ${i + 1}</span>${chosen}</div>`;
     }).join('');
@@ -1468,7 +1468,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
       : `<div class="trait-pool">${pool
           .map((t) => {
             const used = learned.includes(t);
-            return `<button class="trait-option ${used ? 'used' : ''}" data-pick="${t}" ${used ? 'disabled' : ''}>${TRAIT_VI[t] ?? t}</button>`;
+            return `<button class="trait-option ${used ? 'used' : ''}" data-pick="${t}" ${used ? 'disabled' : ''}>${traitVi(t)}</button>`;
           })
           .join('')}</div>`;
 

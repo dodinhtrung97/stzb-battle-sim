@@ -32,11 +32,12 @@ import type {
   WoundedMortalityConfig,
 } from './types';
 import type { Rng } from './rng';
-import { statusVi } from '../localization';
+import { statusVi, skillVi, TREASURE_VI, AFFIX_VI, CHENSHOU_VI, UI_TEXT_VI } from '../localization';
 import { calcDamage, applyTroopCap, scaledValue, roundRate, sumRates, buffMult, calcHealAmount, moraleRate, applyIgnoreDef, troopCounterReduce, HUGE_MODIFIER_RATE } from './formulas';
 import { troopCounterReduceOf as secondaryCounterReduceOf, traitCombatModifiers, traitStatBonus, statModOf, effectiveTroopLine, SECONDARY_TROOPS, type TraitCombatContext } from './secondaryTroop';
 import { TREASURE_SOURCE_PREFIX, isTreasureSource, treasureLabel } from './treasure-source';
-import { isChenshouSource, chenshouLabel } from './chenshou-source';
+import { isChenshouSource, chenshouLabel, CHENSHOU_SOURCE_PREFIX } from './chenshou-source';
+import { CHENSHOU_BY_ID } from '../data/chenshouFeatures';
 import { isFacilitySource } from './facility-source';
 import { asSubSkillOf, labelSubSkillEvents } from './subSkill';
 import { TREASURES_BY_ID, TREASURE_LEVEL_DEFAULT, treasureEffectValue } from '../data/treasures';
@@ -2694,11 +2695,14 @@ const ATTR_STAT_KIND = {
   speed_buff: 'speed',
 } as const;
 
+/** 战报越南语：查 UI_TEXT_VI（键 = 中文原文），查不到回落中文 */
+const uiVi = (zh: string): string => UI_TEXT_VI[zh] ?? zh;
+
 const ATTR_STAT_LABEL = {
-  attack_buff: '攻击属性',
-  defense_buff: '防御属性',
-  strategy_buff: '谋略属性',
-  speed_buff: '速度属性',
+  attack_buff: `thuộc tính ${uiVi('攻击')}`,
+  defense_buff: `thuộc tính ${uiVi('防御')}`,
+  strategy_buff: `thuộc tính ${uiVi('谋略')}`,
+  speed_buff: `thuộc tính ${uiVi('速度')}`,
 } as const;
 
 /**
@@ -2711,15 +2715,15 @@ export function formatAttrChangeDetail(
   type: keyof typeof ATTR_STAT_LABEL,
   opts: { amount: number; percent?: boolean; before: number; after: number; srcPrefix?: string }
 ): string {
-  const verb = opts.amount >= 0 ? '提高了' : '降低了';
+  const verb = opts.amount >= 0 ? uiVi('提升') : uiVi('降低');
   const label = ATTR_STAT_LABEL[type];
   const p = opts.srcPrefix ?? '';
   if (opts.percent) {
     const pct = Math.abs(opts.amount);
     const delta = Math.abs(opts.after - opts.before);
-    return `${p}【${target.general.name}】的${label}${verb}${pct}%(${delta})(${opts.after})`;
+    return `${p}【${target.general.name}】${label} ${verb} ${pct}%(${delta})(${opts.after})`;
   }
-  return `${p}【${target.general.name}】的${label}${verb}${Math.abs(opts.amount)}(${opts.after})`;
+  return `${p}【${target.general.name}】${label} ${verb} ${Math.abs(opts.amount)}(${opts.after})`;
 }
 
 /**
@@ -2757,13 +2761,13 @@ function addStackLayer(
   unit.statuses.push(status);
   const after = effectiveStat(unit, kind);
   const caster = casterName(ctx, eff.casterId);
-  const skillName = resolveSkill(ctx, eff.skillId)?.name ?? eff.skillId;
+  const skillName = skillVi(eff.skillId) ?? resolveSkill(ctx, eff.skillId)?.name ?? eff.skillId;
   ctx.events.push({
     type: 'status_inflicted',
     unitId: unit.general.id,
     statusType: type,
     detail:
-      `【${unit.general.name}】执行来自【${caster}】的【${skillName}】效果！\n` +
+      `【${unit.general.name}】nhận hiệu quả【${skillName}】từ【${caster}】!\n` +
       formatAttrChangeDetail(unit, type, { amount, before, after }),
   });
 }
@@ -5741,7 +5745,7 @@ function pushStatus(
     type: 'status_inflicted',
     unitId: target.general.id,
     statusType: type,
-    detail: `${isTreasureSource(sourceSkillId) ? `宝物【${treasureLabel(sourceSkillId)}】` : isChenshouSource(sourceSkillId) ? `陈寿特性【${chenshouLabel(sourceSkillId)}】` : ''}${statusName(type)} ${remaining} 回合`,
+    detail: `${isTreasureSource(sourceSkillId) ? `${uiVi('宝物')}【${treasureNameVi(sourceSkillId)}】` : isChenshouSource(sourceSkillId) ? `${uiVi('陈寿特性')}【${chenshouNameVi(sourceSkillId)}】` : ''}${statusName(type)} ${remaining} ${uiVi('回合')}`,
   });
 }
 
@@ -6824,6 +6828,20 @@ function collectDamageModifiers(
 
 function statusName(type: StatusType): string {
   return statusVi(type) ?? type;
+}
+
+/** 宝物来源 → 越南语展示名（TREASURE_VI 按数字 id；词条按 AFFIX_VI） */
+function treasureNameVi(sourceSkillId: string): string {
+  const rest = sourceSkillId.slice(TREASURE_SOURCE_PREFIX.length);
+  const [head, tail] = rest.split(':');
+  if (head === 'affix') return AFFIX_VI[tail ?? ''] ?? tail ?? '';
+  return TREASURE_VI[head] ?? treasureLabel(sourceSkillId);
+}
+
+/** 陈寿特性来源 → 越南语展示名（CHENSHOU_VI 按官方全名） */
+function chenshouNameVi(sourceSkillId: string): string {
+  const def = CHENSHOU_BY_ID[sourceSkillId.slice(CHENSHOU_SOURCE_PREFIX.length)];
+  return (def && CHENSHOU_VI[def.name]) || chenshouLabel(sourceSkillId);
 }
 
 function skillTypeName(type: SkillType): string {

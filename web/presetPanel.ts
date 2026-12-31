@@ -22,7 +22,7 @@ import type { SlotState } from './teamEditor';
 import { displayHeroName, displaySkillName } from './displayNames';
 import { t, tf } from './i18n';
 import { AFFIX_VI, TREASURE_VI } from '../src/localization/treasures';
-import { FAMILY_VI, TRAIT_VI, TROOP_VI } from '../src/localization/troops';
+import { FAMILY_VI, TROOP_VI, traitVi } from '../src/localization/troops';
 
 /** 面板动作结果：`error` 有值 = 失败（面板内提示），`presetId` = 新建/覆盖后的预设（自动选中） */
 export interface PresetActionResult {
@@ -152,7 +152,7 @@ function troopText(slot: SlotState, heroTroop: string | undefined): string {
     const d = SECONDARY_TROOPS[slot.secondaryTroop];
     const traits = (slot.secondaryTraits ?? []).filter(Boolean);
     const family = d?.family ? (FAMILY_VI[d.family] ?? d.family) : '';
-    const traitText = traits.map((x) => TRAIT_VI[x] ?? x).join('/');
+    const traitText = traits.map((x) => traitVi(x)).join('/');
     return `${TROOP_VI[slot.secondaryTroop] ?? slot.secondaryTroop}（${family}${traits.length ? tf(' · 特性 {0}', traitText) : ''}）`;
   }
   return TYPE_NAME[heroTroop ?? ''] ?? '—';

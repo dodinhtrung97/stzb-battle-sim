@@ -210,7 +210,7 @@ describe('许褚【裸衣鏖战】攻击 -15%', () => {
 
     const ev = ctx.events.find((e) => e.type === 'status_inflicted' && e.statusType === 'attack_buff');
     const detail = ev && 'detail' in ev ? ev.detail : '';
-    expect(detail).toBe('【a】的攻击属性降低了15%(30)(170)');
+    expect(detail).toBe('【a】thuộc tính Công giảm 15%(30)(170)');
   });
 });
 

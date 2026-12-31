@@ -202,7 +202,7 @@ describe('设施加成：整场战斗（准备阶段 + 事件顺序）', () => {
     const speedLine = facilityEvents(rep.events).find(
       (e) => e.side === 'my' && e.facilityId === 'jifeng' && e.unitId === 'a'
     );
-    expect(speedLine?.detail).toMatch(/速度属性提高了10\(\d+\)/);
+    expect(speedLine?.detail).toMatch(/thuộc tính Tốc tăng 10\(\d+\)/);
     const after = Number(speedLine?.detail.match(/\((\d+)\)$/)?.[1]);
     expect(after).toBeGreaterThanOrEqual(50 + 20 + 10);
   });

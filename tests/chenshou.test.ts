@@ -208,7 +208,7 @@ describe('陈寿特性 · 端到端', () => {
     const hit = evs.find((e) => e.type === 'status_inflicted' && e.statusType === 'attack_buff');
     expect(hit).toBeTruthy();
     // 面板 100 → +10% = 110；文案走属性类专用分支（与宝物同口径：只有通用兜底分支带「宝物【】」式来源前缀）
-    expect((hit as { detail: string }).detail).toContain('攻击属性提高');
+    expect((hit as { detail: string }).detail).toContain('thuộc tính Công tăng');
   });
 
   it('未使用特性 → 事件流没有 chenshou 阶段、也没有相关状态（反向对照）', () => {

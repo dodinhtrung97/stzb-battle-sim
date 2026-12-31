@@ -156,3 +156,18 @@ export const EXCLUSIVE_TRAIT_VI: Readonly<Record<string, string>> = Object.freez
   '木械：受妖术、恐慌、动摇伤害 −30%，受火攻、燃烧伤害 +15%': 'Mộc giới: nhận sát thương Yêu thuật, Hoảng loạn, Dao động −30%, nhận sát thương Hỏa công, Cháy +15%',
   '粮援：第 2/4/6/8 回合行动前恢复兵力（恢复率 60%）': 'Lương viện: trước hành động ở lượt 2/4/6/8 hồi phục binh lực (tỷ lệ hồi 60%)',
 });
+
+/**
+ * 特性名 → 越南语短名。通用特性查 TRAIT_VI；专属特性（如「冲阵」「轻装」「迎击」）
+ * 原文只存在于 EXCLUSIVE_TRAIT_VI 的整句键里（「冲阵：…」），取其冒号前的译名。
+ * 查不到回落原文。
+ */
+export function traitVi(name: string): string {
+  const direct = TRAIT_VI[name];
+  if (direct) return direct;
+  const prefix = `${name}：`;
+  for (const [zh, vi] of Object.entries(EXCLUSIVE_TRAIT_VI)) {
+    if (zh.startsWith(prefix)) return vi.split(':')[0].trim();
+  }
+  return name;
+}
