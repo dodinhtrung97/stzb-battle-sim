@@ -68,12 +68,12 @@ afterEach(() => {
 describe('预设面板 · 来源切换', () => {
   it('默认看「热门预设」：切换器带两组条数，列表只列热门那一条', () => {
     mount({ getHotPresets: () => [HOT], getPresets: () => [MINE] });
-    expect(texts('.preset-tab')).toEqual(['热门预设1', '我的预设1']);
+    expect(texts('.preset-tab')).toEqual(['Team meta1', 'Team của tôi1']);
     expect(tabOf()).toBe('hot');
     expect(itemNames()).toEqual([HOT.name]);
-    expect(texts('.preset-item .pi-tag')).toEqual(['热门']);
+    expect(texts('.preset-item .pi-tag')).toEqual(['Team meta']);
     expect(texts('.preset-item .pi-no')).toEqual([]);
-    expect(texts('.preset-count')).toEqual(['热门预设 1 条']);
+    expect(texts('.preset-count')).toEqual(['Team meta: 1 team']);
   });
 
   it('切到「我的预设」→ 列表与详情都跟着换，动作为重命名 / 删除', () => {
@@ -82,9 +82,9 @@ describe('预设面板 · 来源切换', () => {
     expect(tabOf()).toBe('mine');
     expect(itemNames()).toEqual([MINE.name]);
     expect(texts('.preset-item .pi-no')).toEqual(['#1']);
-    expect(texts('.preset-count')).toEqual([`我的预设 1 / ${PRESET_MAX} 条`]);
+    expect(texts('.preset-count')).toEqual([`Team của tôi: 1 / ${PRESET_MAX} team`]);
     expect(texts('.preset-detail .pd-title')).toEqual([MINE.name]);
-    expect(actions()).toEqual(['上场到红队', '上场到蓝队', '重命名', '删除']);
+    expect(actions()).toEqual(['Vào trận đội đỏ', 'Vào trận đội xanh', 'Đổi tên', 'Xóa']);
   });
 
   it('搜索只作用于当前这一组（热门搜不到，切过去才命中）', () => {
@@ -93,7 +93,7 @@ describe('预设面板 · 来源切换', () => {
     search.value = '我的队伍';
     search.dispatchEvent(new Event('input'));
     expect(itemCount()).toBe(0);
-    expect(texts('.preset-count')).toEqual(['筛选出 0 / 1 条']);
+    expect(texts('.preset-count')).toEqual(['Lọc ra 0 / 1 team']);
     expect(tabOf()).toBe('hot');
     switchTo('mine');
     expect(itemNames()).toEqual([MINE.name]);
@@ -121,8 +121,8 @@ describe('预设面板 · 来源切换', () => {
   it('内置条目只能上场 / 另存为——没有改名与删除', () => {
     mount({ getHotPresets: () => [HOT], getPresets: () => [MINE] });
     expect(texts('.preset-detail .pd-title')).toEqual([HOT.name]);
-    expect(texts('.preset-detail .pd-time')).toEqual([`内置热门预设 · 版本 ${hotVersion()}`]);
-    expect(actions()).toEqual(['上场到红队', '上场到蓝队', '另存为我的预设']);
+    expect(texts('.preset-detail .pd-time')).toEqual([`Team meta có sẵn · phiên bản ${hotVersion()}`]);
+    expect(actions()).toEqual(['Vào trận đội đỏ', 'Vào trận đội xanh', 'Lưu team của tôi']);
   });
 
   it('「另存为我的预设」写进用户层，并把面板切到「我的预设」', () => {
@@ -150,7 +150,7 @@ describe('预设面板 · 来源切换', () => {
     mount({ getPresets: () => [MINE] });
     expect((document.querySelector('.preset-tabs') as HTMLElement).hidden).toBe(true);
     expect(itemNames()).toEqual([MINE.name]);
-    expect(texts('.preset-count')).toEqual([`我的预设 1 / ${PRESET_MAX} 条`]);
-    expect(actions()).toEqual(['上场到红队', '上场到蓝队', '重命名', '删除']);
+    expect(texts('.preset-count')).toEqual([`Team của tôi: 1 / ${PRESET_MAX} team`]);
+    expect(actions()).toEqual(['Vào trận đội đỏ', 'Vào trận đội xanh', 'Đổi tên', 'Xóa']);
   });
 });

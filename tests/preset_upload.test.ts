@@ -218,7 +218,7 @@ describe('「预设」面板上的入口', () => {
     openPanel(vi.fn(() => ({ presetId: 'p1' })));
     const btn = document.querySelector('.preset-modal .m-head .preset-upload') as HTMLElement;
     expect(btn).not.toBeNull();
-    expect(btn.textContent).toBe('上传图片');
+    expect(btn.textContent).toBe('Tải ảnh lên');
     // 同一行里排在关闭键之前
     const head = document.querySelector('.preset-modal .m-head') as HTMLElement;
     expect([...head.children].map((c) => c.className).indexOf('btn beige preset-upload')).toBeLessThan(

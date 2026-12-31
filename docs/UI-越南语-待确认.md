@@ -271,3 +271,28 @@
 
 **待定**：「锻造词条」译为 Thuộc tính rèn（未与运营确认）；「稀世」译为 Hi Thế（未确认）。
 **未译**：自带特效的数值描述由词条模板 + 本宝物实际数值生成（见 `effectDescVi`），与词典一致；词条模板本身的越南语需运营逐条确认。
+
+## 第十八批：顶栏「预设」弹窗（Team có sẵn，暂定）
+
+范围：`web/presetPanel.ts`（预设面板、保存 / 重命名 / 另存为弹窗、详情与空态）+ `web/presetPanel.ts` 的 `slotDetailHtml`（木桩队伍面板共用）。
+上传识图弹窗（`web/presetUpload.ts`）与伤害测试实验室另行处理。
+
+| 中文 | 越南语（直译，暂定） |
+|---|---|
+| 热门预设 / 热门 | Team meta（沿用「热门」译法） |
+| 我的预设 | Team của tôi |
+| 内置 · 不可编辑 / 内置热门预设 · 版本 {0} | Có sẵn · không sửa được / Team meta có sẵn · phiên bản {0} |
+| 设为木桩队伍 | Đặt làm Dummy team（沿用「木桩队伍」译法） |
+| 另存为我的预设 / 存为我的预设 | Lưu team của tôi（按钮，缩短以便四键同排）/ Lưu vào team của tôi |
+| 上场到红队 / 上场到蓝队 | Vào trận đội đỏ / Vào trận đội xanh |
+| 保存红队 / 保存蓝队 | Lưu đội đỏ / Lưu đội xanh |
+| 上传图片 | Tải ảnh lên |
+| 筛选出 {0} / {1} 条 · 热门预设 {0} 条 · 我的预设 {0} / {1} 条 | Lọc ra {0} / {1} team · Team meta: {0} team · Team của tôi: {0} / {1} team |
+| 空缺 / 无加点 / 加点 | Trống / Không cộng điểm / Điểm cộng |
+| 未佩戴宝物 / （未锻造） | Chưa trang bị bảo vật / (chưa rèn) |
+| 装配战法 / （主战法）/ 无战法（主战法未实装） | Chiến pháp trang bị / (CP chính) / Không có chiến pháp (CP chính chưa triển khai) |
+| 重命名 / 保存名称 / 再点一次确认删除 | Đổi tên / Lưu tên / Bấm lần nữa để xác nhận xóa |
+| 预设名 / 我的预设名 / 取消 | Tên team / Tên team của tôi / Hủy |
+
+**保留中文**：名称示例「如：双减魏智」「双减魏智」「战磐魏智」按「示例名含武将名，按规则留中文」处理（同上一批）。
+**待定**：「Team meta」「Team của tôi」「Dummy team」三个叫法未与运营确认；「侍卫」在木桩提示语中暂保留中文（同既有通知）。

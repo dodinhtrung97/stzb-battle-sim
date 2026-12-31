@@ -65,20 +65,20 @@ export const FAMILY_VI: Readonly<Record<string, string>> = Object.freeze({
 /** 通用特性（兵系特性池）→ 越南语 */
 export const TRAIT_VI: Readonly<Record<string, string>> = Object.freeze({
   守备: 'Phòng bị',
-  利刃: 'Lợi nhận',
+  利刃: 'Lợi nhẫn',
   列阵: 'Liệt trận',
   勇毅: 'Dũng nghị',
   文韬: 'Văn thao',
   地利: 'Địa lợi',
   齐射: 'Tề xạ',
   直射: 'Trực xạ',
-  散射: 'Tán xạ',
+  散射: 'Tản xạ',
   迂回: 'Vu hồi',
   出奇: 'Xuất kỳ',
   疾行: 'Tật hành',
-  难测: 'Nan trắc',
+  难测: 'Khó đoán',
   扰后: 'Nhiễu hậu',
-  挫锐: 'Tỏa nhuệ',
+  挫锐: 'Áp chế nhuệ khí',
 });
 
 /** 专属特性（兵种自带、不可更换）原文整句 → 越南语 */

@@ -20,7 +20,9 @@ import { SECONDARY_TROOPS } from '../src/engine/secondaryTroop';
 import { openPresetUploadDialog, type PresetScanSaveInput } from './presetUpload';
 import type { SlotState } from './teamEditor';
 import { displayHeroName, displaySkillName } from './displayNames';
-import { t } from './i18n';
+import { t, tf } from './i18n';
+import { AFFIX_VI, TREASURE_VI } from '../src/localization/treasures';
+import { FAMILY_VI, TRAIT_VI, TROOP_VI } from '../src/localization/troops';
 
 /** 面板动作结果：`error` 有值 = 失败（面板内提示），`presetId` = 新建/覆盖后的预设（自动选中） */
 export interface PresetActionResult {
@@ -67,16 +69,16 @@ export interface PresetPanelHandle {
 /** 左列当前看的是哪一组来源 */
 type PresetTab = 'hot' | 'mine';
 
-const TAB_LABEL: Record<PresetTab, string> = { hot: '热门预设', mine: '我的预设' };
+const tabLabel = (tab: PresetTab): string => t(tab === 'hot' ? '热门预设' : '我的预设');
 
-const POS_LABEL = ['大营', '中军', '前锋'];
+const POS_LABEL = ['大营', '中军', '前锋'].map((p) => t(p));
 const FREE_LABEL: Array<[keyof SlotState['freePoints'], string]> = [
   ['attack', t('攻击')],
   ['defense', t('防御')],
   ['strategy', t('谋略')],
   ['speed', t('速度')],
 ];
-const TYPE_NAME: Record<string, string> = { cavalry: '骑兵', infantry: '步兵', archer: '弓兵' };
+const TYPE_NAME: Record<string, string> = { cavalry: t('骑兵'), infantry: t('步兵'), archer: t('弓兵') };
 
 /** 时间格式化：MM-DD HH:mm（列表与详情共用，测试可断言固定格式） */
 export function fmtTime(ts: number): string {
@@ -88,9 +90,10 @@ export function fmtTime(ts: number): string {
 
 /** 槽位一行摘要（三将名，用「、」连接；空槽标「空缺」） */
 export function slotsSummary(slots: SlotState[]): string {
-  const names = slots.map((s) => (s.heroId ? displayHeroName(getHeroById(s.heroId)?.name ?? s.heroId) : '空缺'));
-  const filled = names.filter((n) => n !== '空缺');
-  return filled.length ? filled.join('、') : '空缺';
+  const empty = t('空缺');
+  const names = slots.map((s) => (s.heroId ? displayHeroName(getHeroById(s.heroId)?.name ?? s.heroId) : empty));
+  const filled = names.filter((n) => n !== empty);
+  return filled.length ? filled.join(', ') : empty;
 }
 
 /** 战法名（主战法在左，其后装配战法；未实装的主战法回退到武将档案里的名字） */
@@ -99,7 +102,7 @@ function skillNames(slot: SlotState): Array<{ name: string; main: boolean; grade
   const out: Array<{ name: string; main: boolean; grade: string }> = [];
   if (slot.heroId && hero?.mainSkillId) {
     const s = SKILL_REGISTRY[hero.mainSkillId];
-    out.push({ name: displaySkillName(hero.mainSkillId, s?.name ?? hero.mainSkillName ?? '（主战法）'), main: true, grade: skillGrade(hero.mainSkillId) });
+    out.push({ name: displaySkillName(hero.mainSkillId, s?.name ?? hero.mainSkillName ?? t('（主战法）')), main: true, grade: skillGrade(hero.mainSkillId) });
   }
   for (const id of slot.extraSkillIds) {
     const s = SKILL_REGISTRY[id];
@@ -111,17 +114,18 @@ function skillNames(slot: SlotState): Array<{ name: string; main: boolean; grade
 /** 加点摘要：只列非 0 项（如「谋略+20 速度+10」） */
 function freePointsText(slot: SlotState): string {
   const parts = FREE_LABEL.filter(([k]) => slot.freePoints[k] > 0).map(([k, label]) => `${label}+${slot.freePoints[k]}`);
-  return parts.length ? parts.join(' ') : '无加点';
+  return parts.length ? parts.join(' ') : t('无加点');
 }
 
-/** 宝物摘要：名称 +（锻造词条 数值） */
+/** 宝物摘要：名称 +（锻造词条 数值）；名称与词条走越南语表（`src/localization/treasures.ts`），缺则回退中文 */
 function treasureText(slot: SlotState): string {
   const cur = slot.treasure;
-  const t = cur ? TREASURES_BY_ID[cur.treasureId] : null;
-  if (!cur || !t) return '未佩戴宝物';
+  const def = cur ? TREASURES_BY_ID[cur.treasureId] : null;
+  if (!cur || !def) return t('未佩戴宝物');
   const affix = cur.affix ? AFFIXES[cur.affix.name] : null;
   const v = cur.affix && affix ? ` ${cur.affix.value}${affix.unit === 'percent' ? '%' : ''}` : '';
-  return `${t.name}${cur.affix ? `（${cur.affix.name}${v}）` : '（未锻造）'}`;
+  const name = TREASURE_VI[String(def.id)] ?? def.name;
+  return `${name}${cur.affix ? `（${AFFIX_VI[cur.affix.name] ?? cur.affix.name}${v}）` : t('（未锻造）')}`;
 }
 
 /** 兵种摘要：二级兵种（+兵系家族）或基础兵种 */
@@ -129,7 +133,9 @@ function troopText(slot: SlotState, heroTroop: string | undefined): string {
   if (slot.secondaryTroop) {
     const d = SECONDARY_TROOPS[slot.secondaryTroop];
     const traits = (slot.secondaryTraits ?? []).filter(Boolean);
-    return `${slot.secondaryTroop}（${d?.family ?? ''}${traits.length ? ` · 特性 ${traits.join('/')}` : ''}）`;
+    const family = d?.family ? (FAMILY_VI[d.family] ?? d.family) : '';
+    const traitText = traits.map((x) => TRAIT_VI[x] ?? x).join('/');
+    return `${TROOP_VI[slot.secondaryTroop] ?? slot.secondaryTroop}（${family}${traits.length ? tf(' · 特性 {0}', traitText) : ''}）`;
   }
   return TYPE_NAME[heroTroop ?? ''] ?? '—';
 }
@@ -139,14 +145,14 @@ export function slotDetailHtml(slot: SlotState, i: number): string {
   const pos = POS_LABEL[i] ?? '';
   const hero = slot.heroId ? getHeroById(slot.heroId) : undefined;
   if (!slot.heroId || !hero) {
-    return `<div class="pd-slot empty"><span class="pd-pos">${pos}</span><span class="pd-empty">空缺</span></div>`;
+    return `<div class="pd-slot empty"><span class="pd-pos">${pos}</span><span class="pd-empty">${t('空缺')}</span></div>`;
   }
   const skills = skillNames(slot);
   const skillHtml = skills.length
     ? skills
-        .map((s) => `<span class="pd-skill${s.main ? ' main' : ''}" data-grade="${s.grade}" title="${s.main ? '主战法' : '装配战法'}">${s.name}</span>`)
+        .map((s) => `<span class="pd-skill${s.main ? ' main' : ''}" data-grade="${s.grade}" title="${s.main ? t('主战法') : t('装配战法')}">${s.name}</span>`)
         .join('')
-    : `<span class="pd-skill none">无战法（主战法未实装）</span>`;
+    : `<span class="pd-skill none">${t('无战法（主战法未实装）')}</span>`;
   return `<div class="pd-slot">
       <span class="pd-pos">${pos}</span>
       <img class="pd-av" src="${avatarSrc(hero.id)}" alt="" onerror="this.style.display='none'" />
@@ -154,11 +160,11 @@ export function slotDetailHtml(slot: SlotState, i: number): string {
         <div class="pd-hero-line">
           <span class="pd-hero-name">${displayHeroName(hero.name)}</span>
           <span class="pd-lv">Lv.${slot.level}</span>
-          <span class="pd-red" title="红度 ${slot.redness}/5">${rednessStars(slot.redness)}</span>
+          <span class="pd-red" title="${tf('红度 {0}/5', slot.redness)}">${rednessStars(slot.redness)}</span>
           <span class="pd-troop">${troopText(slot, hero.troopType)}</span>
         </div>
         <div class="pd-skills">${skillHtml}</div>
-        <div class="pd-meta">加点 ${freePointsText(slot)}<i>·</i>${treasureText(slot)}</div>
+        <div class="pd-meta">${t('加点')} ${freePointsText(slot)}<i>·</i>${treasureText(slot)}</div>
       </div>
     </div>`;
 }
@@ -182,13 +188,13 @@ export function openPresetNameDialog(opts: {
   modal.innerHTML = `
     <div class="m-head"><h3>${opts.title}</h3><span class="m-close">×</span></div>
     <div class="m-body">
-      <div class="pn-hint">${opts.hint ?? '给这支队伍取个名字（如「双减魏智」「战磐魏智」），下次可直接上场'}</div>
-      <input class="pn-input" type="text" maxlength="20" placeholder="${opts.placeholder ?? '预设名'}" />
+      <div class="pn-hint">${opts.hint ?? t('给这支队伍取个名字（如「双减魏智」「战磐魏智」），下次可直接上场')}</div>
+      <input class="pn-input" type="text" maxlength="20" placeholder="${opts.placeholder ?? t('预设名')}" />
       <div class="pn-error"></div>
     </div>
     <div class="m-foot">
-      <button class="btn beige pn-cancel" type="button">取消</button>
-      <button class="btn pn-ok" type="button">${opts.confirmText ?? '保存预设'}</button>
+      <button class="btn beige pn-cancel" type="button">${t('取消')}</button>
+      <button class="btn pn-ok" type="button">${opts.confirmText ?? t('保存预设')}</button>
     </div>
   `;
   const input = modal.querySelector('.pn-input') as HTMLInputElement;
@@ -239,18 +245,18 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
   modal.className = 'modal page-modal preset-modal';
   // 「上传图片」入口在标题行右端（× 左边，用户 2026-10-21 在截图上标注的位置）
   const uploadBtn = deps.saveScanned
-    ? '<button class="btn beige preset-upload" type="button" title="上传游戏「阵容详情」截图，自动识别三将 / 红度 / 战法，确认后存进「我的预设」">上传图片</button>'
+    ? `<button class="btn beige preset-upload" type="button" title="${t('上传游戏「阵容详情」截图，自动识别三将 / 红度 / 战法，确认后存进「我的预设」')}">${t('上传图片')}</button>`
     : '';
   modal.innerHTML = `
     <div class="m-head">
-      <h3>预设</h3>
-      <input class="preset-search" type="text" placeholder="搜索预设名 / 武将名 / #编号…" />
+      <h3>${t('预设')}</h3>
+      <input class="preset-search" type="text" placeholder="${t('搜索预设名 / 武将名 / #编号…')}" />
       ${uploadBtn}
       <span class="m-close">×</span>
     </div>
     <div class="m-body preset-body">
       <div class="preset-col">
-        <div class="preset-tabs" role="tablist" aria-label="预设来源"></div>
+        <div class="preset-tabs" role="tablist" aria-label="${t('预设来源')}"></div>
         <div class="preset-list"></div>
       </div>
       <div class="preset-detail"></div>
@@ -258,9 +264,9 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
     <div class="m-foot preset-foot">
       <span class="preset-count"></span>
       <span class="spacer"></span>
-      <button class="btn beige preset-save" data-side="red" type="button">保存红队</button>
-      <button class="btn beige preset-save" data-side="blue" type="button">保存蓝队</button>
-      <button class="btn beige preset-done" type="button">完成</button>
+      <button class="btn beige preset-save" data-side="red" type="button">${t('保存红队')}</button>
+      <button class="btn beige preset-save" data-side="blue" type="button">${t('保存蓝队')}</button>
+      <button class="btn beige preset-done" type="button">${t('完成')}</button>
     </div>
   `;
   const tabsBar = modal.querySelector('.preset-tabs') as HTMLElement;
@@ -282,14 +288,14 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
     item.dataset.presetId = p.id;
     item.dataset.no = String(p.no);
     item.innerHTML = `
-        ${hot ? '<span class="pi-tag hot">热门</span>' : `<span class="pi-no">#${p.no}</span>`}
+        ${hot ? `<span class="pi-tag hot">${t('热门')}</span>` : `<span class="pi-no">#${p.no}</span>`}
         <div class="pi-main">
           <div class="pi-head">
             <span class="pi-name" title="${p.name}">${p.name}</span>
-            <span class="pi-side ${p.side}">${SIDE_LABEL[p.side]}</span>
+            <span class="pi-side ${p.side}">${t(SIDE_LABEL[p.side])}</span>
           </div>
           <div class="pi-heroes">${slotsSummary(p.slots)}</div>
-          <div class="pi-time">${hot ? '内置 · 不可编辑' : fmtTime(p.updatedAt)}</div>
+          <div class="pi-time">${hot ? t('内置 · 不可编辑') : fmtTime(p.updatedAt)}</div>
         </div>
       `;
     item.onclick = () => {
@@ -318,7 +324,7 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
       btn.dataset.tab = key;
       btn.setAttribute('role', 'tab');
       btn.setAttribute('aria-selected', String(tab === key));
-      btn.innerHTML = `${TAB_LABEL[key]}<span class="pt-n">${counts[key]}</span>`;
+      btn.innerHTML = `${tabLabel(key)}<span class="pt-n">${counts[key]}</span>`;
       btn.addEventListener('click', () => {
         if (tab === key) return;
         tab = key;
@@ -333,13 +339,13 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
   /** 空态：分「搜不到」与「这一组本来就空」两种，按组给下一步 */
   const emptyHtml = (poolSize: number, filtered: boolean): string => {
     if (filtered && poolSize > 0) {
-      const other = tab === 'hot' ? '「我的预设」' : '「热门预设」';
-      return `<div class="preset-empty">没有匹配「${query.trim()}」的预设<br /><span>换个关键词，或切到${other}看看</span></div>`;
+      const other = tab === 'hot' ? t('「我的预设」') : t('「热门预设」');
+      return `<div class="preset-empty">${tf('没有匹配「{0}」的预设', query.trim())}<br /><span>${tf('换个关键词，或切到{0}看看', other)}</span></div>`;
     }
     if (tab === 'hot') {
-      return `<div class="preset-empty">热门预设暂时是空的<br /><span>切到「我的预设」看看自己存的队伍</span></div>`;
+      return `<div class="preset-empty">${t('热门预设暂时是空的')}<br /><span>${t('切到「我的预设」看看自己存的队伍')}</span></div>`;
     }
-    return `<div class="preset-empty">还没有自己的预设<br /><span>配置好一边队伍后，点该队标题行的「保存预设」，或用右下角「保存红队 / 保存蓝队」；也可以从「热门预设」里「另存为我的预设」</span></div>`;
+    return `<div class="preset-empty">${t('还没有自己的预设')}<br /><span>${t('配置好一边队伍后，点该队标题行的「保存预设」，或用右下角「保存红队 / 保存蓝队」；也可以从「热门预设」里「另存为我的预设」')}</span></div>`;
   };
 
   /**
@@ -359,10 +365,10 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
 
     const filtered = query.trim().length > 0;
     countBox.textContent = filtered
-      ? `筛选出 ${list.length} / ${pool.length} 条`
+      ? tf('筛选出 {0} / {1} 条', list.length, pool.length)
       : tab === 'hot'
-        ? `热门预设 ${hotAll.length} 条`
-        : `我的预设 ${mineAll.length} / ${PRESET_MAX} 条`;
+        ? tf('热门预设 {0} 条', hotAll.length)
+        : tf('我的预设 {0} / {1} 条', mineAll.length, PRESET_MAX);
 
     listBox.innerHTML = '';
     if (list.length === 0) {
@@ -377,7 +383,7 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
     detailBox.innerHTML = '';
     if (!preset) {
       detailBox.innerHTML = `<div class="hist-empty">${
-        tab === 'hot' ? '从左侧选一支热门队伍查看详情' : '从左侧选一条自己的预设查看详情'
+        tab === 'hot' ? t('从左侧选一支热门队伍查看详情') : t('从左侧选一条自己的预设查看详情')
       }</div>`;
       return;
     }
@@ -385,13 +391,14 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
     const head = document.createElement('div');
     head.className = 'pd-head';
     head.innerHTML = `
-      ${hot ? '<span class="pi-tag hot">热门</span>' : `<span class="pi-no">#${preset.no}</span>`}
+      ${hot ? `<span class="pi-tag hot">${t('热门')}</span>` : `<span class="pi-no">#${preset.no}</span>`}
       <span class="pd-title">${preset.name}</span>
-      <span class="pi-side ${preset.side}">${SIDE_LABEL[preset.side]}</span>
+      <span class="pi-side ${preset.side}">${t(SIDE_LABEL[preset.side])}</span>
       <span class="pd-time">${
         hot
-          ? `内置热门预设 · 版本 ${hotVersion()}`
-          : `保存 ${fmtTime(preset.createdAt)}${preset.updatedAt !== preset.createdAt ? ` · 更新 ${fmtTime(preset.updatedAt)}` : ''}`
+          ? tf('内置热门预设 · 版本 {0}', hotVersion())
+          : tf('保存 {0}', fmtTime(preset.createdAt)) +
+            (preset.updatedAt !== preset.createdAt ? tf(' · 更新 {0}', fmtTime(preset.updatedAt)) : '')
       }</span>
     `;
     const slots = document.createElement('div');
@@ -402,22 +409,22 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
     // 木桩模式（从实验室打开）＝「设为木桩队伍」当主按钮（金色 btn），上场按钮退成米黄 beige（用户 2026-09-22 按键标准）
     const primaryApply = (side: TeamSide): string => (preset.side === side && !deps.dummyMode ? '' : ' beige');
     const dummyBtn = deps.useAsDummy
-      ? `<button class="btn${deps.dummyMode ? '' : ' beige'}" data-act="dummy" type="button" title="把这支队伍设为伤害测试的木桩对手，并直接进入伤害测试实验室（可随时「切回侍卫」）">设为木桩队伍</button>`
+      ? `<button class="btn${deps.dummyMode ? '' : ' beige'}" data-act="dummy" type="button" title="${t('把这支队伍设为伤害测试的木桩对手，并直接进入伤害测试实验室（可随时「切回侍卫」）')}">${t('设为木桩队伍')}</button>`
       : '';
     // 内置热门是固定层：只能上场 / 设为木桩 / 另存为我的预设，不提供改名与删除（用户 2026-10-16 口径）
     const copyBtn =
       hot && deps.saveAsMine
-        ? `<button class="btn beige" data-act="copy" type="button" title="把这支热门队伍复制成你自己的预设，之后可自由修改">另存为我的预设</button>`
+        ? `<button class="btn beige" data-act="copy" type="button" title="${t('把这支热门队伍复制成你自己的预设，之后可自由修改')}">${t('另存为我的预设')}</button>`
         : '';
     const editBtns = hot
       ? ''
       : `
-      <button class="btn beige" data-act="rename" type="button">重命名</button>
-      <button class="btn beige danger" data-act="remove" type="button">${armedDelete ? '再点一次确认删除' : '删除'}</button>
+      <button class="btn beige" data-act="rename" type="button">${t('重命名')}</button>
+      <button class="btn beige danger" data-act="remove" type="button">${armedDelete ? t('再点一次确认删除') : t('删除')}</button>
     `;
     actions.innerHTML = `
-      <button class="btn${primaryApply('red')}" data-act="apply-red" type="button">上场到红队</button>
-      <button class="btn${primaryApply('blue')}" data-act="apply-blue" type="button">上场到蓝队</button>
+      <button class="btn${primaryApply('red')}" data-act="apply-red" type="button">${t('上场到红队')}</button>
+      <button class="btn${primaryApply('blue')}" data-act="apply-blue" type="button">${t('上场到蓝队')}</button>
       ${dummyBtn}
       ${copyBtn}
       ${editBtns}
@@ -439,11 +446,11 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
     // 另存为我的预设：内置条目 → 用户存档（同边同名 = 覆盖；落存档后就是可编辑的自己的预设）
     actions.querySelector('[data-act="copy"]')?.addEventListener('click', () => {
       openPresetNameDialog({
-        title: '另存为我的预设',
-        hint: `把热门预设「${preset.name}」复制成你自己的预设，之后可自由修改（同边同名会覆盖旧预设）`,
+        title: t('另存为我的预设'),
+        hint: tf('把热门预设「{0}」复制成你自己的预设，之后可自由修改（同边同名会覆盖旧预设）', preset.name),
         initial: preset.name,
-        placeholder: '我的预设名',
-        confirmText: '存为我的预设',
+        placeholder: t('我的预设名'),
+        confirmText: t('存为我的预设'),
         onSubmit: (name) => {
           const r = deps.saveAsMine!(preset, name);
           if (r.error) return r.error;
@@ -459,10 +466,10 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
     });
     actions.querySelector('[data-act="rename"]')?.addEventListener('click', () => {
       openPresetNameDialog({
-        title: `重命名预设 #${preset.no}`,
-        hint: `当前名称「${preset.name}」`,
+        title: tf('重命名预设 #{0}', preset.no),
+        hint: tf('当前名称「{0}」', preset.name),
         initial: preset.name,
-        confirmText: '保存名称',
+        confirmText: t('保存名称'),
         onSubmit: (name) => {
           const r = deps.rename(preset.id, name);
           if (r.error) return r.error;
@@ -517,8 +524,8 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
     btn.addEventListener('click', () => {
       const side = (btn.dataset.side === 'blue' ? 'blue' : 'red') as TeamSide;
       openPresetNameDialog({
-        title: `保存预设 · ${SIDE_LABEL[side]}`,
-        hint: `把当前${SIDE_LABEL[side]}的三将配置（战法 / 兵种 / 宝物 / 加点）存为预设，下次一键上场`,
+        title: tf('保存预设 · {0}', t(SIDE_LABEL[side])),
+        hint: tf('把当前{0}的三将配置（战法 / 兵种 / 宝物 / 加点）存为预设，下次一键上场', t(SIDE_LABEL[side])),
         placeholder: '如：双减魏智',
         onSubmit: (name) => {
           const r = deps.saveCurrent(side, name);
