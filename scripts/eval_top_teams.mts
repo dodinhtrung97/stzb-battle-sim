@@ -8,8 +8,8 @@
  *   a level-40, redness-0 hero, split however the search finds best.
  * Opponents: the 17 Team meta presets (web/data/hot_presets.json).
  * Process: sample teams (3 heroes, each with 2 strategems, an optional weapon and a free-point split)
- *          -> screen against all opponents -> re-verify the top teams -> pick 5 teams that share no
- *          strategem and no weapon (greedy, in rank order).
+ *          -> screen against all opponents -> re-verify the top teams -> output the top 10 teams.
+ *          Strategems, weapons and heroes may overlap across teams (no disjoint-set rule).
  * Learning: each run reads the ledger and biases sampling toward strategems, weapons and stat
  *           splits that scored well. Half the samples stay uniform so untried options still get explored.
  *           Results are written to .eval-ledger/learnings.md.
@@ -63,8 +63,7 @@ const COARSE_RUNS = Math.max(2, Math.round(Number(arg('coarse', '4')) / 2) * 2);
 const VERIFY_RUNS = Math.max(20, Math.round(Number(arg('verify', '40')) / 2) * 2);
 const SCREEN_SHARE = Number(arg('screen-share', '0.4'));
 const EXPLORE_SHARE = Number(arg('explore', '0.5'));
-const TEAMS_OUT = 5;
-const TOP_LIST = 10;
+const TEAMS_OUT = 10;
 const MORALE = 120;
 const BASE_SEED = 20260922;
 const SAMPLER_SEED = Number(arg('sampler-seed', '20261211'));
@@ -670,7 +669,8 @@ function teamLine(team: Team): string {
     .map((s) => {
       const h = getHeroById(s.heroId)!;
       const skills = s.skillIds.map((id) => displaySkillName(id)).join(' + ');
-      const weapon = s.treasureId != null ? ` + ${displayWeapon(s.treasureId)}` : '';
+      // Weapons are treasures (宝物), not strategems: label them so they are not read as skills.
+      const weapon = s.treasureId != null ? ` | weapon: ${displayWeapon(s.treasureId)}` : '';
       const f = STATS.filter((k) => s.free[k] > 0).map((k) => `${k[0].toUpperCase()}${s.free[k]}`).join(' ');
       return `${displayHeroName(h.name)} [${skills}${weapon}] {${f}}`;
     })
@@ -683,20 +683,6 @@ interface Scored {
   screen: Tally;
   verify: Tally | null;
   verifyRuns: number;
-}
-
-/** Greedy pick: rank order, skipping any team that shares a strategem or weapon with an earlier pick */
-function pickDisjoint(sorted: Scored[], want: number): Scored[] {
-  const chosen: Scored[] = [];
-  const used = new Set<string>();
-  for (const s of sorted) {
-    const ids = s.team.flatMap((x) => [...x.skillIds, ...(x.treasureId != null ? [`w:${x.treasureId}`] : [])]);
-    if (ids.some((id) => used.has(id))) continue;
-    chosen.push(s);
-    for (const id of ids) used.add(id);
-    if (chosen.length >= want) break;
-  }
-  return chosen;
 }
 
 function runVs(myGen: General[], opps: Opponent[], runs: number, seed: number, deadline: number): { tally: Tally; complete: boolean; battles: number } {
@@ -763,8 +749,6 @@ function teamProblem(team: Team, heroSet: Set<string>, skillSet: Set<string>, tr
   if (team.length !== 3) return 'needs 3 heroes';
   const heroIds = new Set<string>();
   const groups = new Set<string>();
-  const skillsSeen = new Set<string>();
-  const weaponsSeen = new Set<number>();
   for (const s of team) {
     if (!heroSet.has(s.heroId)) return `hero ${s.heroId} is not owned`;
     if (heroIds.has(s.heroId)) return 'the same hero appears twice';
@@ -775,13 +759,9 @@ function teamProblem(team: Team, heroSet: Set<string>, skillSet: Set<string>, tr
     if (s.skillIds.length < 1 || s.skillIds.length > 2) return `${s.heroId} needs 1 or 2 strategems`;
     for (const id of s.skillIds) {
       if (!skillSet.has(id)) return `strategem ${id} is not owned`;
-      if (skillsSeen.has(id)) return 'a strategem is used twice';
-      skillsSeen.add(id);
     }
     if (s.treasureId != null) {
       if (!treasureSet.has(s.treasureId)) return `weapon ${s.treasureId} is not owned`;
-      if (weaponsSeen.has(s.treasureId)) return 'a weapon is used twice';
-      weaponsSeen.add(s.treasureId);
     }
     const budget = freePointBudget(s.heroId, REDNESS, LEVEL);
     if (STATS.reduce((a, k) => a + s.free[k], 0) !== budget) return `free points for ${s.heroId} do not match the budget`;
@@ -981,9 +961,9 @@ function main(): void {
     verifiedNow += 1;
   }
 
-  // 3. Rank and pick five teams with no shared strategem or weapon
+  // 3. Rank; the output is the top TEAMS_OUT teams. Strategems, weapons and heroes may overlap across teams.
   const ranked = [...scored.values()].filter((s) => s.verify && s.verifyRuns > 0).sort((a, b) => compareRank(b.verify!, a.verify!));
-  const five = pickDisjoint(ranked, TEAMS_OUT);
+  const top = ranked.slice(0, TEAMS_OUT);
   const wall = (Date.now() - t0) / 1000;
   const throughput = simMs > 0 ? battlesNow / (simMs / 1000) : 0;
   const best = ranked[0]?.verify ?? null;
@@ -1062,21 +1042,11 @@ function main(): void {
     for (const note of seedNotes) lines.push(`- ${note}`);
   }
   lines.push('');
-  lines.push(`## Recommended: ${five.length} of ${TEAMS_OUT} teams with no shared strategem or weapon`);
-  if (five.length < TEAMS_OUT) {
-    lines.push('');
-    lines.push(`Only ${five.length} disjoint teams could be built from the verified set. Each extra team needs 2 unused strategems per hero, so a small strategem pool or heavy overlap among the top teams limits the count. Run again with more time to verify more teams.`);
-  }
+  lines.push(`## Top ${top.length} teams (strategems, weapons and heroes may overlap)`);
   lines.push('');
   lines.push(head);
   lines.push(sep);
-  five.forEach((s, i) => lines.push(row(s, i)));
-  lines.push('');
-  lines.push(`## Individual team ranking (top ${TOP_LIST}, strategems may repeat)`);
-  lines.push('');
-  lines.push(head);
-  lines.push(sep);
-  ranked.slice(0, TOP_LIST).forEach((s, i) => lines.push(row(s, i)));
+  top.forEach((s, i) => lines.push(row(s, i)));
   lines.push('');
   lines.push(`> Ranking: win rate → advantage-draw rate → disadvantage-draw rate → loss rate (lower loss is better). Opponent set: ${opps.length} Team meta teams, ${VERIFY_RUNS} battles each; all figures come from the engine. Learnings: \`.eval-ledger/learnings.md\`.`);
   const report = lines.join('\n');
