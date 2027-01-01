@@ -774,6 +774,34 @@ main {
   font-style: normal;
   color: var(--text-weak);
 }
+/* 配将槽位「部队加成」行（等级·兵种行下方）：兵种 / 势力 / 称号各一行，只列已生效的加成。
+   矮槽位放不下时裁掉本块，不挤战法栏。 */
+.slot .slot-buffs {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+.slot .slot-buffs .sb-row { flex-shrink: 0; }
+.slot .slot-buffs .sb-tag,
+.slot .slot-buffs .sb-name { margin-right: 6px; white-space: nowrap; }
+.slot .slot-buffs .sb-tag {
+  padding: 0 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  font-size: .9em;
+  color: var(--text-dim);
+}
+.slot .slot-buffs .sb-name { color: var(--gold-bright); }
+.slot .slot-buffs .title .sb-tag { border-color: var(--gold); color: var(--gold); }
+.slot .slot-buffs .sb-stats {
+  color: color-mix(in srgb, var(--green) 55%, var(--color-text));
+  font-variant-numeric: tabular-nums;
+}
 /* 窄槽位（≤250px）：宝物名 + 稀有度会折成多行 → 只留宝物名与词条（稀有度/等级看 tooltip）。
    槽位宽度随配将面板宽度变化，媒体查询测不到，故用容器查询（Chrome 105+；不支持时优雅退回多行展示）。 */
 .slot { container-type: inline-size; }
@@ -783,6 +811,26 @@ main {
   .slot .slot-treasure.empty { min-height: 20px; }
   .slot .slot-treasure .st-name i { display: none; }
   .slot .slot-meta { font-size: 9.5px; gap: 3px; }
+  .slot .slot-buffs { font-size: 9.5px; gap: 2px; }
+}
+/* 矮窗口（笔记本 1366×768 一类，槽位仅约 135px 高）：收紧宝物条与战法图标，
+   加成只留名称（数值看 tooltip / 「部队加成」弹层），保证等级行与加成行都看得见。 */
+@media (max-height: 820px) and (orientation: landscape) {
+  .slot .slot-label { letter-spacing: 0; white-space: nowrap; }
+  .slot .slot-avatar,
+  .slot .slot-treasure .st-name i { display: none; }
+  .slot .slot-treasure .st-img { width: 24px; height: 24px; }
+  .slot .slot-treasure .st-info { gap: 0; }
+  .slot .slot-treasure .st-name,
+  .slot .slot-treasure .st-affix { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot .slot-meta { flex-shrink: 0; }
+  .slot .slot-buffs { flex-direction: row; flex-wrap: wrap; gap: 0 4px; margin-top: 0; flex-shrink: 0; }
+  .slot .slot-buffs .sb-tag,
+  .slot .slot-buffs .sb-stats { display: none; }
+  .slot .slot-buffs .sb-name { margin-right: 0; }
+  .slot .slot-buffs .sb-row + .sb-row::before { content: '· '; color: var(--text-weak); }
+  .slot .hero-skills { --sslot-size: 36px; }
+  .slot .slot-skill-name { white-space: nowrap; }
 }
 .slot .hero-skills {
   --sslot-size: 48px;

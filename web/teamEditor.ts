@@ -12,7 +12,7 @@ import { SKILL_REGISTRY } from '../src/data/skills';
 import { officialSkillDesc, skillDescVi, skillVi } from '../src/localization';
 import { AFFIX_DESC_VI, AFFIX_VI, TREASURE_TYPE_VI, TREASURE_VI } from '../src/localization/treasures';
 import { BAIJIA_SET_VI, mechanismLabelVi, targetPhraseVi } from '../src/localization/skill_detail';
-import { displayHeroName, displayMainSkillPrefix, displaySkillName } from './displayNames';
+import { displayHeroName, displayMainSkillPrefix, displaySkillName, displayTitleName } from './displayNames';
 import { t, tf, t as tUi } from './i18n';
 import { getMyAccount, isOwned as isOwnedIn, onMyAccountChange, setOwned } from './myAccount';
 
@@ -64,6 +64,7 @@ import {
   type GeneralTrait,
   type SecondaryTroopType,
 } from '../src/engine/secondaryTroop';
+import { TITLE_REGISTRY } from '../src/data/titles';
 import { HERO_SECONDARY_TROOPS } from '../src/data/secondaryTroops';
 import {
   CHENSHOU_BY_ID,
@@ -617,11 +618,65 @@ function renderTeamPanel(
 
   const slotsBox = document.createElement('div');
   slotsBox.className = 'slots';
+  const buffs = slotBuffsHtml(slots, h.season ?? 'classic');
   slots.forEach((slot, i) => {
-    slotsBox.appendChild(renderSlot(team, i, slot, defs[i][0], h));
+    slotsBox.appendChild(renderSlot(team, i, slot, defs[i][0], h, buffs[i]));
   });
   panel.appendChild(slotsBox);
   return panel;
+}
+
+/**
+ * 按当前槽位算本队部队加成（弹层与槽位卡共用，口径与 `runBattle` 一致）。
+ * `bySlot` 与槽位下标对齐，空槽为 null。
+ */
+function teamBonusOf(slots: SlotState[], season: SeasonMode) {
+  const POS: Array<General['position']> = ['大营', '中军', '前锋'];
+  // 与 `main.ts` 的 collectTeam 同一条合成路径（北伐副本带副将时含 70/30 加权）
+  const bySlot = slots.map((s, i) => (s.heroId ? buildGeneralForSlot(s, POS[i], 120, season) ?? null : null));
+  const generals = bySlot.filter((g): g is General => g !== null);
+  // 【陈寿·纵横 / 出师】阵营与统率改写 —— 与 `runBattle` 同口径，必须在 `computeTroopBonuses` **之前**：
+  // 否则「纵横」改了阵营的武将自己会按旧阵营计数（如 XP关兴＆张苞 带「纵横·魏」却吃不到魏加成），
+  // 且同阵营其他人的加成率也会按旧人数算（2 人 8% 而非 3 人 10%）。
+  applyChenshouPrepass(generals);
+  return { bySlot, generals, result: computeTroopBonuses(generals) };
+}
+
+/**
+ * 槽位卡「部队加成」行（等级·兵种行下方）：兵种 / 势力 / 称号各一行，只列该武将实际吃到的加成。
+ * 返回值与槽位下标对齐；没有任何加成的槽位为空串。
+ */
+export function slotBuffsHtml(slots: SlotState[], season: SeasonMode = 'classic'): string[] {
+  const { bySlot, generals, result } = teamBonusOf(slots, season);
+  const statsText = (b: FormationBonus): string =>
+    (['attack', 'strategy', 'defense', 'speed'] as const)
+      .filter((k) => b[k] !== 0)
+      .map((k) => `${STAT_CN[k]} +${b[k]}`)
+      .join(' · ');
+  const row = (kind: string, tag: string, name: string, effect: string): string =>
+    `<div class="sb-row ${kind}" title="${tag}: ${name} — ${effect}"><span class="sb-tag">${tag}</span><span class="sb-name">${name}</span><span class="sb-stats">${effect}</span></div>`;
+  return bySlot.map((g) => {
+    if (!g) return '';
+    const rows: string[] = [];
+    for (const cat of ['troop', 'faction', 'title'] as const) {
+      for (const line of result.lines.filter((l) => l.unitId === g.id && l.category === cat)) {
+        const stats = statsText(line.bonuses);
+        if (cat === 'troop') {
+          const family = effectiveTroopLine(g);
+          const n = generals.filter((x) => effectiveTroopLine(x) === family).length;
+          rows.push(row(cat, t('兵种'), `${t(TYPE_CHAR[family])} ×${n}`, stats));
+        } else if (cat === 'faction') {
+          const n = generals.filter((x) => x.faction === g.faction).length;
+          rows.push(row(cat, t('势力'), `${t(g.faction)} ×${n}`, stats));
+        } else {
+          const heal = TITLE_REGISTRY.find((x) => x.id === line.titleId)?.onHealDamageReduce;
+          const extra = heal ? ` · ${tf('受到恢复后受伤 -{0}%（最多 {1} 层）', Math.round(heal.rate * 100), heal.maxStacks)}` : '';
+          rows.push(row(cat, t('称号'), displayTitleName(line.titleId ?? '', line.titleName), stats + extra));
+        }
+      }
+    }
+    return rows.length ? `<div class="slot-buffs">${rows.join('')}</div>` : '';
+  });
 }
 
 /**
@@ -629,20 +684,7 @@ function renderTeamPanel(
  * 按当前槽位组装 General，只展示本队阵营/称号/兵种加成。空槽跳过；站位顺序与槽位一致（大营/中军/前锋）。
  */
 export function openTroopBonusPanel(teamLabel: string, slots: SlotState[], season: SeasonMode = 'classic'): void {
-  const POS: Array<General['position']> = ['大营', '中军', '前锋'];
-  const generals: General[] = [];
-  for (let i = 0; i < slots.length; i++) {
-    const s = slots[i];
-    if (!s.heroId) continue;
-    // 与 `main.ts` 的 collectTeam 同一条合成路径（北伐副本带副将时含 70/30 加权）
-    const g = buildGeneralForSlot(s, POS[i], 120, season);
-    if (g) generals.push(g);
-  }
-  // 【陈寿·纵横 / 出师】阵营与统率改写 —— 与 `runBattle` 同口径，必须在 `computeTroopBonuses` **之前**：
-  // 否则「纵横」改了阵营的武将自己会按旧阵营计数（如 XP关兴＆张苞 带「纵横·魏」却吃不到魏加成），
-  // 且同阵营其他人的加成率也会按旧人数算（2 人 8% 而非 3 人 10%）。
-  applyChenshouPrepass(generals);
-  const result = computeTroopBonuses(generals);
+  const { generals, result } = teamBonusOf(slots, season);
 
   // 阵营 / 兵种按人数取多数（兵种按**有效兵系**：二级兵种转换后算新兵系，与 computeTroopBonuses 口径一致）
   const facCount = new Map<string, number>();
@@ -757,24 +799,25 @@ function statCell(key: string, v: number): string {
  */
 export function slotTreasureHtml(slot: SlotState): string {
   const cur = slot.treasure;
-  const t = cur ? TREASURES_BY_ID[cur.treasureId] : null;
-  if (!cur || !t) return `<span class="slot-treasure empty" title="在武将详情中佩戴宝物">未佩戴宝物</span>`;
-  const level = cur.level ?? 10;
+  const def = cur ? TREASURES_BY_ID[cur.treasureId] : null;
+  if (!cur || !def) return `<span class="slot-treasure empty" title="${t('在武将详情中佩戴宝物')}">${t('未佩戴宝物')}</span>`;
+  const name = treasureNameVi(def);
+  const rarity = tf('稀世 {0} 级', cur.level ?? 10);
   const affix = cur.affix ? AFFIXES[cur.affix.name] : null;
   const value = cur.affix && affix ? `${cur.affix.value}${affix.unit === 'percent' ? '%' : ''}` : '';
   const tier = affix && cur.affix ? affixTier(affix, cur.affix.value) : 'none';
-  const effText = t.effects.map((e) => `${e.name}：${e.desc}`).join('\n');
-  const tip = `${t.name}（${t.type}）· 稀世 ${level} 级\n【自带特效】\n${effText}\n【锻造词条】${
-    affix && cur.affix ? `${affix.name} ${value}（区间 ${affix.min}~${affix.max}）` : '未锻造'
+  const effText = def.effects.map((e) => `${affixNameVi(e.name)}: ${effectDescVi(e)}`).join('\n');
+  const tip = `${name} (${treasureTypeVi(def.type)}) · ${rarity}\n${t('【自带特效】')}\n${effText}\n${t('【锻造词条】')}${
+    affix && cur.affix ? `${affixNameVi(affix.name)} ${value} ${tf('（区间 {0}~{1}）', affix.min, affix.max)}` : t('未锻造')
   }`;
   const affixHtml =
     affix && cur.affix
-      ? `<span class="st-affix ${tier}">${affix.name}<b>${value}</b></span>`
-      : `<span class="st-affix none">未锻造</span>`;
+      ? `<span class="st-affix ${tier}">${affixNameVi(affix.name)}<b>${value}</b></span>`
+      : `<span class="st-affix none">${t('未锻造')}</span>`;
   return `<span class="slot-treasure" title="${tip}">
-      <img class="st-img" src="${asset(t.icon)}" alt="${t.name}" onerror="this.style.display='none'" />
+      <img class="st-img" src="${asset(def.icon)}" alt="${name}" onerror="this.style.display='none'" />
       <span class="st-info">
-        <span class="st-name">${t.name}<i>稀世 ${level} 级</i></span>
+        <span class="st-name">${name}<i>${rarity}</i></span>
         ${affixHtml}
       </span>
     </span>`;
@@ -782,7 +825,7 @@ export function slotTreasureHtml(slot: SlotState): string {
 
 /** 槽位卡（左画像右信息）。主站红蓝配将区与伤害测试实验室共用；同时是 Drop-Zone：
  *  武将池卡 → 空槽放入 / 已选槽替换（onPickHero）；已入队卡可再拖：队内换位、跨队移动（onMoveSlot）。 */
-export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, label: string, h: EditorHandlers): HTMLElement {
+export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, label: string, h: EditorHandlers, buffsHtml = ''): HTMLElement {
   const el = document.createElement('div');
   el.className = 'slot';
   el.dataset.team = team;
@@ -853,7 +896,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
     </div>
     <div class="slot-main">
       <div class="hero-line">
-        <span class="slot-label">${label}</span>
+        <span class="slot-label">${t(label)}</span>
         <img class="slot-avatar" src="${avatar}" alt="" onerror="this.style.display='none'" />
         ${slotTreasureHtml(slot)}
       </div>
@@ -863,6 +906,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
         <span class="sm-troop">${TROOP_VI[troopName] ?? t(troopName)}${traits.length ? `<i>（${traits.map((x) => traitVi(x)).join(' + ')}）</i>` : ''}</span>
         ${deputyHero ? `<span class="sm-deputy" title="副将「${displayHeroName(deputyHero.name)}」：主将四维 = 主将 70% + 副将 30%，副将主战法占主将第二战法格">副将 ${displayHeroName(deputyHero.name)}</span>` : ''}
       </div>
+      ${buffsHtml}
       <div class="hero-skills"></div>
     </div>
   `;

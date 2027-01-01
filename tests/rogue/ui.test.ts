@@ -243,7 +243,7 @@ describe('肉鸽界面', () => {
     const slot = root.querySelector('.team-panel.red .slot[data-hero-id="h479"]') as HTMLElement;
     expect(slot.querySelector('.slot-skill .sslot-icon')).toBeTruthy();
     expect(slot.querySelector('.sm-troop')?.textContent).toContain('兵');
-    expect(slot.textContent).toContain('未佩戴宝物');
+    expect(slot.textContent).toContain(t('未佩戴宝物'));
     slot.click();
     const modal = document.querySelector('.hero-detail-modal');
     // 界面文案已越南语优先（中文兜底）：断言按 t() 取当前显示文字，不硬编码语种
