@@ -6447,7 +6447,7 @@ export const SKILL_REGISTRY: Record<string, Skill> = {
         targetSide: 'enemy',
         targetMode: 'group',
         groupCount: [1, 2],
-        status: { type: 'damage_boost', rate: -HUGE_MODIFIER_RATE, duration: 2, direction: 'caused' },
+        status: { type: 'damage_boost', rate: -HUGE_MODIFIER_RATE, duration: 1, direction: 'caused' },
       },
     ],
   },

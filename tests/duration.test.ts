@@ -482,3 +482,44 @@ describe('例外：priority / counter 仍是「行动开始前递减 + 即时移
     expect(presence('B')).toEqual([true, false, false, false]);
   });
 });
+
+describe('Mai Phục (shimian_maifu): 1–2 random enemies, always 1 round', () => {
+  /** Releases a prepared cast, then returns the weakened enemies before, during and after their next action */
+  function weakenedAfterCast(seed: number): { hit: number; duringNextAction: number; afterwards: number } | null {
+    const ctx = makeCtx();
+    ctx.rng = new Rng(seed);
+    const caster = makeUnit('caster', { attackRange: 5 });
+    caster.general.activeSkillIds = ['shimian_maifu'];
+    const enemies = (['前锋', '中军', '大营'] as const).map((position, i) => {
+      const e = makeUnit(`e${i}`, { position });
+      e.side = 'enemy';
+      e.general.maxTroops = 100000;
+      e.troops = 100000;
+      return e;
+    });
+    ctx.myTeam = [caster];
+    ctx.enemyTeam = enemies;
+    const weakened = (): number => enemies.filter((e) => hasStatus(e, 'damage_boost')).length;
+
+    ctx.currentRound = 1;
+    actUnit(ctx, caster);
+    if (caster.preparations.length === 0) return null;
+    ctx.currentRound = 2;
+    actUnit(ctx, caster);
+    const hit = weakened();
+    enemies.forEach((e) => actUnit(ctx, e));
+    const duringNextAction = weakened();
+    ctx.currentRound = 3;
+    enemies.forEach((e) => actUnit(ctx, e));
+    return { hit, duringNextAction, afterwards: weakened() };
+  }
+
+  it('hits 1 or 2 enemies and covers exactly one of their actions', () => {
+    const casts = Array.from({ length: 60 }, (_, seed) => weakenedAfterCast(seed + 1)).filter((c) => c !== null);
+    expect(new Set(casts.map((c) => c.hit))).toEqual(new Set([1, 2]));
+    for (const c of casts) {
+      expect(c.duringNextAction).toBe(c.hit);
+      expect(c.afterwards).toBe(0);
+    }
+  });
+});
