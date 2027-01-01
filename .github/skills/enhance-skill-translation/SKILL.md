@@ -66,12 +66,13 @@ When an item is a general's main skill (its scan `category` is `main skill of <g
 ## Update rules
 
 - Edit the current split source-of-truth file, never the compatibility barrel:
-  - `src/localization/skills.ts`: `SKILL_VI`, `SKILL_DESC_VI`, `OFFICIAL_SKILL_DESC_IDS`
+  - `src/localization/skills.ts`: `SKILL_VI`, `SKILL_DESC_VI`, `OFFICIAL_SKILL_NAME_IDS`, `OFFICIAL_SKILL_DESC_IDS`
   - `src/localization/general_names.ts`: `HERO_VI`
   - `src/localization/status_effects.ts`: `STATUS_VI`, `OFFICIAL_STATUS_IDS`
 - `SKILL_VI`: confirmed Vietnamese skill name keyed by source skill id.
 - `HERO_VI`: confirmed Vietnamese general name keyed by Chinese source name.
 - `SKILL_DESC_VI`: Vietnamese full-level and level-1 descriptions keyed by source skill id.
+- `OFFICIAL_SKILL_NAME_IDS`: add a skill id only when the name was confirmed from an official Vietnamese client screenshot or the operator confirms it is official; never mark it with a trailing comment.
 - `OFFICIAL_SKILL_DESC_IDS`: add a skill id only when the description was confirmed from an official Vietnamese client screenshot or exact official client text.
 - `STATUS_VI`: Vietnamese status term keyed by English engine status key.
 - `OFFICIAL_STATUS_IDS`: add a status key only when the term was confirmed from an official client screenshot or exact official client text.
@@ -93,7 +94,7 @@ When an item is a general's main skill (its scan `category` is `main skill of <g
 ## Resume across chats
 
 The persistent status is the `src/localization/` module:
-- `src/localization/skills.ts`: `SKILL_VI`, `SKILL_DESC_VI`, `OFFICIAL_SKILL_DESC_IDS`
+- `src/localization/skills.ts`: `SKILL_VI`, `SKILL_DESC_VI`, `OFFICIAL_SKILL_NAME_IDS`, `OFFICIAL_SKILL_DESC_IDS`
 - `src/localization/general_names.ts`: `HERO_VI`
 - `src/localization/status_effects.ts`: `STATUS_VI`, `OFFICIAL_STATUS_IDS`
 - `src/localization/index.ts`: compatibility re-exports only; do not edit dictionaries there

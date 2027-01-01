@@ -1,11 +1,5 @@
-/**
- * 陈寿特性（赛季特色）的越南语（暂定）：全名 / 短名 / 效果文案 / 备注。
- * 键 = 中文原文（与 HERO_VI / SKILL_VI 同口径）；查不到时调用方回落到中文。
- * 属性词：攻击→Công、防御→Thủ、谋略→Mưu、速度→Tốc（术语表，2026-12-30）。
- * ⚠️ 全部为暂定译文，未经官方客户端核对。
- */
-export const CHENSHOU_VI: Readonly<Record<string, string>> = Object.freeze({
-  // 全名
+/** Full trait names. */
+const CHENSHOU_FULL_NAME_VI: Readonly<Record<string, string>> = {
   '陈寿·出师·持重': 'Trần Thọ · Xuất sư · Trì trọng',
   '陈寿·出师·争先': 'Trần Thọ · Xuất sư · Tranh tiên',
   '陈寿·纵横': 'Trần Thọ · Tung hoành',
@@ -23,8 +17,10 @@ export const CHENSHOU_VI: Readonly<Record<string, string>> = Object.freeze({
   '陈寿·征募·俭': 'Trần Thọ · Chinh mộ · Kiệm',
   '陈寿·长驱': 'Trần Thọ · Trường khu',
   '陈寿·拔城': 'Trần Thọ · Bạt thành',
+};
 
-  // 短名（列表与右栏标题）
+/** Short trait names, used in the list and the right-column heading. */
+const CHENSHOU_SHORT_NAME_VI: Readonly<Record<string, string>> = {
   '出师·持重': 'Xuất sư · Trì trọng',
   '出师·争先': 'Xuất sư · Tranh tiên',
   纵横: 'Tung hoành',
@@ -42,8 +38,10 @@ export const CHENSHOU_VI: Readonly<Record<string, string>> = Object.freeze({
   '征募·俭': 'Chinh mộ · Kiệm',
   长驱: 'Trường khu',
   拔城: 'Bạt thành',
+};
 
-  // 效果文案
+/** Trait effect descriptions. */
+const CHENSHOU_EFFECT_VI: Readonly<Record<string, string>> = {
   '令武将的统率值提升0.5，并提升一定的属性，不同武将有所不同': 'Tăng 0.5 Cost cho tướng, đồng thời tăng một số thuộc tính tùy theo từng tướng',
   '令武将的统率值降低0.5': 'Giảm 0.5 Cost của tướng',
   '令武将改为享受特定阵营的战斗、政策加成': 'Khiến tướng hưởng gia thành chiến đấu và chính sách của phe được chỉ định',
@@ -61,8 +59,10 @@ export const CHENSHOU_VI: Readonly<Record<string, string>> = Object.freeze({
   '自身征兵资源消耗降低5%': 'Giảm 5% tài nguyên chiêu mộ tiêu hao của bản thân',
   '自身行军速度提升10': 'Tăng 10 tốc độ hành quân của bản thân',
   '自身的攻城属性提升8': 'Tăng 8 thuộc tính công thành của bản thân',
+};
 
-  // 备注（引擎口径说明）
+/** Notes on how the engine treats each trait. */
+const CHENSHOU_NOTE_VI: Readonly<Record<string, string>> = {
   '包内只给统率 +0.5；「提升一定的属性，不同武将有所不同」无区间数据 → 只结算统率': 'Dữ liệu gốc chỉ có Cost +0.5; phần "tăng một số thuộc tính tùy tướng" không có dữ liệu khoảng → chỉ tính Cost',
   '需选定目标阵营；结算时把该武将的阵营改为所选阵营（影响阵营加成计数）': 'Cần chọn phe mục tiêu; khi tính, phe của tướng được đổi thành phe đã chọn (ảnh hưởng đếm gia thành phe)',
   '包内为随机分配 → 引擎禁随机：总量滑杆 + 玩家自行分配到四维（合计 = 总量）': 'Dữ liệu gốc phân bổ ngẫu nhiên → engine cấm ngẫu nhiên: thanh tổng + tự phân bổ vào bốn thuộc tính (tổng = tổng điểm)',
@@ -71,4 +71,17 @@ export const CHENSHOU_VI: Readonly<Record<string, string>> = Object.freeze({
   '内政（征兵资源）——战斗模拟器量不出，仅 UI 展示': 'Nội chính (tài nguyên chiêu mộ) — mô phỏng chiến đấu không đo được, chỉ hiển thị trên UI',
   '大地图行军速度——战斗模拟器量不出，仅 UI 展示': 'Tốc độ hành quân trên bản đồ lớn — mô phỏng chiến đấu không đo được, chỉ hiển thị trên UI',
   '攻城属性——引擎无攻城维（对部队战斗无影响），仅 UI 展示': 'Thuộc tính công thành — engine không có chiều công thành (không ảnh hưởng chiến đấu), chỉ hiển thị trên UI',
+};
+
+/**
+ * Vietnamese text for Chen Shou traits (season feature), keyed by the Chinese source text.
+ * Callers fall back to Chinese when a key is missing.
+ * Stat terms: 攻击 → Công, 防御 → Thủ, 谋略 → Mưu, 速度 → Tốc.
+ * All entries are provisional and unchecked against the official client.
+ */
+export const CHENSHOU_VI: Readonly<Record<string, string>> = Object.freeze({
+  ...CHENSHOU_FULL_NAME_VI,
+  ...CHENSHOU_SHORT_NAME_VI,
+  ...CHENSHOU_EFFECT_VI,
+  ...CHENSHOU_NOTE_VI,
 });

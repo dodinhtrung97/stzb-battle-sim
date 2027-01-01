@@ -1,135 +1,135 @@
-/** Vietnamese skill names confirmed by the user. Source skill ids remain the lookup keys. */
+/** Vietnamese skill names keyed by source skill id. Names missing from OFFICIAL_SKILL_NAME_IDS are provisional. */
 export const SKILL_VI: Readonly<Record<string, string>> = Object.freeze({
-  yalv_shishi: 'Suy Nghĩ Đúng Lúc', // official: client screenshot (A 指挥)
-  jianlan: 'Tiễn Lam', // official: client screenshot (B 主动, 弓, 距离 4)
-  chexuan: 'Xa Huyền', // official: client screenshot (B 主动, 骑, 距离 3)
-  lianzhan: 'Liên Chiến', // official: client screenshot (B 主动, 骑步弓, 距离 1, 自身)
-  xianchu_liqi: 'Mượn Dùng', // official: client screenshot (B 指挥, 弓, 距离 5, 全体友军)
-  yuanjun_mice: 'Bí Kíp Viện Quân', // official: client screenshot (B 指挥, 骑步弓, 距离 3, 友方群体 2 目标)
-  yangjing_xurui: 'Tinh Nhuệ', // official: client screenshot (B 主动, 骑步弓, 距离 3, 友方群体 2 目标)
-  heliu: 'Hợp Lưu', // official: client screenshot (B 主动, 骑步弓, 距离 3, 自身 + 友军单体)
-  qiongzui_mengda: 'Truy Sát', // official: client screenshot (B 指挥, 骑步弓, 距离 3, 友方群体 2 目标)
-  yangwei: 'Dương Uy', // official: client screenshot (B 追击, 骑步弓, 攻击目标)
-  huima: 'Hồi Mã', // official: client screenshot (B 被动, 骑步弓, 距离 1, 自身)
-  fangyuan: 'Phạm Vi', // official: client screenshot (B 指挥, 步, 距离 3, 全体友军)
-  shushu: 'Sơ Số', // official: client screenshot (B 指挥, 弓, 距离 2, 全体友军)
-  henge: 'Hoành Ách', // official: client screenshot (B 指挥, 骑步, 距离 2, 全体友军)
-  fengshi: 'Phong Thỉ', // official: client screenshot (B 指挥, 骑, 距离 3, 全体友军)
-  yulin: 'Ngư Lân', // official: client screenshot (B 指挥, 弓, 距离 2, 全体友军)
-  heyi: 'Hạc Dực', // official: client screenshot (B 指挥, 弓, 距离 3, 全体友军)
-  sata_ruxing: 'Táp Đạp', // official: client screenshot (B 主动, 骑, 距离 2, 友方群体 2 目标)
-  fenghuo_fuzhou: 'Lửa Chiến Chinh', // official: client screenshot (B 主动, 距离 5, 敌军单体)
-  hubu_guanyou: 'Hổ Bộ', // official: client screenshot (B 主动, 距离 1, 自身)
-  wenfa: 'Văn Phạt', // official: client screenshot (B 追击, 弓, 攻击目标)
-  yuangong_mice: 'Bí Kíp Viễn Công', // official: client screenshot (B 指挥, 弓, 距离 3, 自身)
-  lianhuan: 'Liên Hoàn', // official: client screenshot (B 主动, 骑步弓, 距离 4, 敌军单体)
-  tieji_jinge: 'Thiết Kim Qua', // official: client screenshot (B 主动, 步, 距离 4, 敌军群体 2-3 目标)
-  xuying_daijie: 'Doanh Kiệt', // official: client screenshot (B 主动, 骑步弓, 距离 4, 敌军单体)
-  jifeng_xunlei: 'Tấn Lôi', // official: client screenshot (B 指挥, 弓, 距离 1, 自身)
-  huoji: 'Hỏa Tích', // official: client screenshot (B 追击, 弓, 攻击目标)
-  wangming_yibo: 'Nhất Bác', // official: client screenshot (B 主动, 骑步弓, 距离 3, 敌军群体 2 目标)
-  shanji: 'Thiểm Kích', // official: client screenshot (B 主动, 步, 距离 4, 敌军群体 2 目标)
-  yizhibaoyuan: 'Dĩ Trực Báo Oán', // official: client screenshot (B 指挥, 弓, 距离 5, 自身)
-  mouding_houdong: 'Lập Mưu', // operator-provided text (B 被动, 骑步弓, 距离 2, 自身)
-  shengbing_qiuzhan: 'Cầu Chiến', // official: client screenshot (B 指挥, 弓, 距离 2, 自身)
-  meiren_ji: 'Mỹ Nhân Kế', // official: client screenshot (B 指挥, 骑步弓, 距离 5, 全体友军)
-  jiding_shanyue: 'Kế Định', // official: client screenshot (B 主动, 弓, 距离 4, 敌军群体 2 目标)
-  quanzhu_weiyi: 'Toàn Chủ Ủy Dị', // official: client screenshot (B 主动, 弓, 距离 5, 敌军全体)
-  rengong_jiangjun: 'Nhân Công Tướng', // official: client screenshot (B 指挥, 距离 3, 我军全体)
-  sishisan_gong: 'Tam Công', // official: client screenshot (B 主动, 距离 5, 敌军单体)
-  digong_jiangjun: 'Địa Công Tướng', // official: client screenshot (B 主动, 弓, 距离 4, 敌军群体 2 目标)
-  fufu_linwei: 'Nguy Cấp', // official: client screenshot (B 主动, 弓, 距离 4, 敌军群体 2 目标)
-  erfu_zhiyong: 'Nhị Phu Dũng', // official: client screenshot (B 主动, 骑, 距离 4, 敌军群体 2 目标)
-  hujia_lichou: 'Ly Sầu', // official: client screenshot (B 主动, 骑弓, 距离 2, 我军群体 2 目标)
-  dingjun_juezhan: 'Định Quân Chiến', // official: client screenshot (B 主动, 骑, 距离 3, 敌军单体)
-  jiezhong_jinzhi: 'Tận Trí', // official: client screenshot (B 主动, 弓, 距离 2, 我军全体)
-  tengjia_tuji: 'Đằng Giáp', // official: client screenshot (B 被动, 步, 距离 1, 自身)
-  yanchu_bike: 'Ngôn Xuất Tất Khắc', // official: client screenshot (B 指挥, 弓, 距离 2, 我军全体)
-  xiaoxiong: 'Kiêu Hùng', // official: client screenshot (B 被动, 弓, 距离 1, 自身); 追加段与原中文不一致，见说明
-  hezhong: 'Hợp Chúng', // official: client screenshot (B 被动, 弓, 距离 1, 自身)
-  jizhan: 'Tật Chiến', // official: client screenshot (B 主动, 步, 距离 1, 自身)
-  bingjin: 'Cùng Tiến', // official: client screenshot (B 主动, 骑弓, 距离 1, 自身)
-  lijun: 'Lịch Quân', // official: client screenshot (B 主动, 步, 距离 3, 敌军单体)
-  wenqi: 'Văn Khởi', // official: operator-confirmed name
-  fenxian: 'Phân Hiểm', // official: client screenshot (B 被动, 弓, 距离 1, 自身)
-  wufeng: 'Võ Phong', // official: client screenshot (B 主动, 骑, 距离 4, 敌军单体)
-  luedi_zhili: 'Đoạt Lợi', // official: client screenshot (B 追击, 弓, 距离 —, 攻击目标)
-  xingbing_zhiji: 'Hình Binh Cực', // official: client screenshot (B 指挥, 骑步弓, 距离 2, 我军全体)
-  qizheng_zhishi: 'Kỳ Chính Thế', // official: client screenshot (B 主动, 弓, 距离 4, 敌军单体)
-  qingnang_miyao: 'Thanh Nang', // official: client screenshot (B 被动)
-  cuoshou_buji: 'Bất Cập', // official: client screenshot (B 指挥)
-  qianli_danqi: 'Đơn Kỵ', // official: client screenshot (B 追击, 关羽)
-  xiaoji: 'Kiêu Cơ', // official: client screenshot (B 主动, 孙尚香)
-  jiangqing_zhizhu: 'Khuynh Thế', // official: client screenshot (B 主动, 卢植)
-  biyue: 'Bế Nguyệt', // official: client screenshot (B 主动, 貂蝉)
-  weiwu_zhi_ze: 'Võ Trạch', // official: client screenshot (B 主动, 曹丕)
-  hanyun_kuangye: 'Hán Vận', // official per operator decision (no client screenshot; operator-confirmed) (B 指挥, 王昭君)
-  nimou: 'Nghịch Mưu', // official: client screenshot (B 被动, 董卓)
-  fushi_yehuo: 'Nghiệp Hỏa', // official: client screenshot (B 主动, 弓步, 距离 5, 敌军群体 2 目标)
-  weiji_nanyan: 'Khó Nói', // official: client screenshot (B 主动, 董白)
-  kongcheng: 'Không Thành', // official: client screenshot (B 指挥, universal)
-  changbing_fangzhen: 'Phương Trận', // official: client screenshot (B 指挥, universal)
-  minghui_tongtou: 'Minh Tuệ', // official: client screenshot (B 主动, 王元姬)
-  gongxin: 'Công Tâm', // official: client screenshot (B 追击, universal)
-  pojia: 'Phá Giáp', // official: client screenshot (B 追击, universal)
-  baizhan_jingbing: 'Bách Nhuệ', // official: client screenshot (B 被动, universal)
-  weiya_kunjun: 'Khốn Quân', // official: client screenshot (B 主动, universal)
-  jiaozhen: 'Khiêu chiến', // official: client screenshot (B 主动, universal)
-  zengyuan: 'Tăng Viện', // official: client screenshot (B 主动, universal)
-  shengdong_jixi: 'Mưu Tập', // official: client screenshot (B 主动, universal)
-  anfu_junxin: 'Quân Tâm', // official: client screenshot (B 主动, universal)
-  zhantie: 'Trảm Thiết', // official: client screenshot (B 主动, universal)
-  qiangzhen: 'Thương Trận', // official: client screenshot (B 主动, universal)
-  shuiyan_qijun: 'Chìm Thất Quân', // official: client screenshot (B 主动, universal)
-  podan: 'Phá Đảm', // official: client screenshot (B 主动, universal)
-  pohun: 'Phá Hồn', // official: client screenshot (B 主动, universal)
-  fangzhen_yansha: 'Phương Trận Sát', // official: client screenshot (A 追击)
-  aobing_weizhu: 'Ngao Binh Vệ Chủ', // official: client screenshot (A 指挥)
-  sishuiguan: 'Tị Thủy Quan', // official: client screenshot (A 主动)
-  fengyiting: 'Phượng Nghi Đình', // official: client screenshot (A 主动)
-  renzhonglvbu: 'Nhân Trung Lữ Bố', // official: client screenshot (A 主动)
-  dingzujiangdong: 'Đỉnh Túc Giang Đông', // official: client screenshot (A 主动)
-  danqijiuzhu: 'Cứu Chủ', // official: client screenshot (A 指挥)
-  weizhen_xiaoyao: 'Uy chấn Tiêu Dao', // official: client screenshot (A 主动)
-  xitun_duoqi: 'Tập Đoàn Đoạt Khí', // official: client screenshot (A 主动)
-  lingwu_kongxuan: 'Khiến không còn trống không', // official: client screenshot (A 被动)
-  fanjian: 'Phản Gián', // official: client screenshot (A 指挥)
-  jueshui_edi: 'Tuyệt Thủy', // official: client screenshot (A 主动)
-  panzhen_shanshou: 'Bàn Trận Thủ', // official: client screenshot (A 指挥)
-  xuanquan_erdong: 'Cân Nhắc Hành Động', // official: client screenshot (A 指挥)
-  jiubian_zhili: 'Lợi Ích Cửu Biến', // official: client screenshot (A 主动)
-  zhiji_zhibi: 'Hiểu Rõ', // official: client screenshot (A 指挥)
-  bingzhe_guidao: 'Binh Giả Ngụy Đạo', // official: client screenshot (A 被动)
-  jixian_yuanjin: 'Kế Hiểm Gần Xa', // official: client screenshot (A 指挥)
-  luanzheng: 'Loạn Chính', // official: client screenshot (A 主动)
-  jianyi_daohe: 'Kiệm Nghi Đạo Hòa', // official: client screenshot (A 指挥)
-  jihuo_zuogong: 'Cực Hỏa Tá Công', // operator-provided name (not from a client screenshot); client title shows Chinese only
-  zuoming_jinwu: 'Phò tá Tấn Vũ', // operator-provided name (not from a client screenshot); description kept as is
-  dengfeng_xianzhen: 'Đăng Phong', // official: client screenshot (A 被动)
-  jiangchu_guanxi: 'Tướng Xuất Quan Tây', // official: client screenshot (A 主动)
-  jiyu_fuili: 'Kế Dụ Phế Lập', // official: client screenshot (A 主动)
-  chidao_congwu: 'Đao Vệ Thị Tòng', // official: client screenshot (A 被动)
-  shoujing_quedi: 'Giữ tĩnh đẩy địch', // official: client screenshot (A 指挥)
-  yinlong_gudan: 'Ngân Long Đảm', // official: client screenshot (A 主动)
-  bingxing_qiaobian: 'Binh Hành Xảo Biến', // official: client screenshot (A 主动)
-  pozhen_qiangxi: 'Phá Trận', // official: client screenshot (A 追击)
-  qimen_dunjia: 'Kỳ Môn Độn Giáp', // official: client screenshot (A 主动)
-  zhiren_daishi: 'Biết người đãi sĩ', // official: client screenshot (A 指挥)
-  manwang_yuzhong: 'Dị Vương Ngự chúng', // official: client screenshot (A 被动)
-  xuefen_duanbing: 'Lôi Phấn Binh', // official: client screenshot (A 被动)
-  jiangmen_youjiang: 'Tướng Môn Hữu Tướng', // official: client screenshot (A 被动)
-  cihou_dingchao: 'Từ hậu định triều', // official: client screenshot (A 指挥)
-  juyizangfou: 'Kìm Hãm', // official: client screenshot (A 指挥)
-  cijian_changqu: 'Tứ Kiếm Trường Khu', // official: client screenshot (A 指挥)
-  luanfeng_heming: 'Loan Phụng Hòa Minh', // official: client screenshot (A 指挥)
-  lv_er_fang_ya: 'Phong nhã của bạn', // operator-provided name (not from a client screenshot); not marked official
-  lianhuanji: 'Liên Hoàn Kế', // official: client screenshot (A 主动)
-  fengling_hushu: 'Thừa Lệnh Bảo Vệ Thục', // official: client screenshot (A 被动)
-  qinlue_ruhuo: 'Đánh Chiếm', // official: client screenshot (A 被动)
-  po_huang: 'Phá Hoàng', // official: client screenshot (A 主动)
-  bawang_dujiang: 'Bá Vương', // official: client screenshot (A 被动)
-  jiangxin_bujie: 'Bất Kiệt', // official: client screenshot (A 指挥)
-  weizhen_heshuo: 'Uy Chứng Hãn Sóc', // official: client screenshot (A 主动)
+  yalv_shishi: 'Suy Nghĩ Đúng Lúc',
+  jianlan: 'Tiễn Lam',
+  chexuan: 'Xa Huyền',
+  lianzhan: 'Liên Chiến',
+  xianchu_liqi: 'Mượn Dùng',
+  yuanjun_mice: 'Bí Kíp Viện Quân',
+  yangjing_xurui: 'Tinh Nhuệ',
+  heliu: 'Hợp Lưu',
+  qiongzui_mengda: 'Truy Sát',
+  yangwei: 'Dương Uy',
+  huima: 'Hồi Mã',
+  fangyuan: 'Phạm Vi',
+  shushu: 'Sơ Số',
+  henge: 'Hoành Ách',
+  fengshi: 'Phong Thỉ',
+  yulin: 'Ngư Lân',
+  heyi: 'Hạc Dực',
+  sata_ruxing: 'Táp Đạp',
+  fenghuo_fuzhou: 'Lửa Chiến Chinh',
+  hubu_guanyou: 'Hổ Bộ',
+  wenfa: 'Văn Phạt',
+  yuangong_mice: 'Bí Kíp Viễn Công',
+  lianhuan: 'Liên Hoàn',
+  tieji_jinge: 'Thiết Kim Qua',
+  xuying_daijie: 'Doanh Kiệt',
+  jifeng_xunlei: 'Tấn Lôi',
+  huoji: 'Hỏa Tích',
+  wangming_yibo: 'Nhất Bác',
+  shanji: 'Thiểm Kích',
+  yizhibaoyuan: 'Dĩ Trực Báo Oán',
+  mouding_houdong: 'Lập Mưu',
+  shengbing_qiuzhan: 'Cầu Chiến',
+  meiren_ji: 'Mỹ Nhân Kế',
+  jiding_shanyue: 'Kế Định',
+  quanzhu_weiyi: 'Toàn Chủ Ủy Dị',
+  rengong_jiangjun: 'Nhân Công Tướng',
+  sishisan_gong: 'Tam Công',
+  digong_jiangjun: 'Địa Công Tướng',
+  fufu_linwei: 'Nguy Cấp',
+  erfu_zhiyong: 'Nhị Phu Dũng',
+  hujia_lichou: 'Ly Sầu',
+  dingjun_juezhan: 'Định Quân Chiến',
+  jiezhong_jinzhi: 'Tận Trí',
+  tengjia_tuji: 'Đằng Giáp',
+  yanchu_bike: 'Ngôn Xuất Tất Khắc',
+  xiaoxiong: 'Kiêu Hùng',
+  hezhong: 'Hợp Chúng',
+  jizhan: 'Tật Chiến',
+  bingjin: 'Cùng Tiến',
+  lijun: 'Lịch Quân',
+  wenqi: 'Văn Khởi',
+  fenxian: 'Phân Hiểm',
+  wufeng: 'Võ Phong',
+  luedi_zhili: 'Đoạt Lợi',
+  xingbing_zhiji: 'Hình Binh Cực',
+  qizheng_zhishi: 'Kỳ Chính Thế',
+  qingnang_miyao: 'Thanh Nang',
+  cuoshou_buji: 'Bất Cập',
+  qianli_danqi: 'Đơn Kỵ',
+  xiaoji: 'Kiêu Cơ',
+  jiangqing_zhizhu: 'Khuynh Thế',
+  biyue: 'Bế Nguyệt',
+  weiwu_zhi_ze: 'Võ Trạch',
+  hanyun_kuangye: 'Hán Vận',
+  nimou: 'Nghịch Mưu',
+  fushi_yehuo: 'Nghiệp Hỏa',
+  weiji_nanyan: 'Khó Nói',
+  kongcheng: 'Không Thành',
+  changbing_fangzhen: 'Phương Trận',
+  minghui_tongtou: 'Minh Tuệ',
+  gongxin: 'Công Tâm',
+  pojia: 'Phá Giáp',
+  baizhan_jingbing: 'Bách Nhuệ',
+  weiya_kunjun: 'Khốn Quân',
+  jiaozhen: 'Khiêu chiến',
+  zengyuan: 'Tăng Viện',
+  shengdong_jixi: 'Mưu Tập',
+  anfu_junxin: 'Quân Tâm',
+  zhantie: 'Trảm Thiết',
+  qiangzhen: 'Thương Trận',
+  shuiyan_qijun: 'Chìm Thất Quân',
+  podan: 'Phá Đảm',
+  pohun: 'Phá Hồn',
+  fangzhen_yansha: 'Phương Trận Sát',
+  aobing_weizhu: 'Ngao Binh Vệ Chủ',
+  sishuiguan: 'Tị Thủy Quan',
+  fengyiting: 'Phượng Nghi Đình',
+  renzhonglvbu: 'Nhân Trung Lữ Bố',
+  dingzujiangdong: 'Đỉnh Túc Giang Đông',
+  danqijiuzhu: 'Cứu Chủ',
+  weizhen_xiaoyao: 'Uy chấn Tiêu Dao',
+  xitun_duoqi: 'Tập Đoàn Đoạt Khí',
+  lingwu_kongxuan: 'Khiến không còn trống không',
+  fanjian: 'Phản Gián',
+  jueshui_edi: 'Tuyệt Thủy',
+  panzhen_shanshou: 'Bàn Trận Thủ',
+  xuanquan_erdong: 'Cân Nhắc Hành Động',
+  jiubian_zhili: 'Lợi Ích Cửu Biến',
+  zhiji_zhibi: 'Hiểu Rõ',
+  bingzhe_guidao: 'Binh Giả Ngụy Đạo',
+  jixian_yuanjin: 'Kế Hiểm Gần Xa',
+  luanzheng: 'Loạn Chính',
+  jianyi_daohe: 'Kiệm Nghi Đạo Hòa',
+  jihuo_zuogong: 'Cực Hỏa Tá Công',
+  zuoming_jinwu: 'Phò tá Tấn Vũ',
+  dengfeng_xianzhen: 'Đăng Phong',
+  jiangchu_guanxi: 'Tướng Xuất Quan Tây',
+  jiyu_fuili: 'Kế Dụ Phế Lập',
+  chidao_congwu: 'Đao Vệ Thị Tòng',
+  shoujing_quedi: 'Giữ tĩnh đẩy địch',
+  yinlong_gudan: 'Ngân Long Đảm',
+  bingxing_qiaobian: 'Binh Hành Xảo Biến',
+  pozhen_qiangxi: 'Phá Trận',
+  qimen_dunjia: 'Kỳ Môn Độn Giáp',
+  zhiren_daishi: 'Biết người đãi sĩ',
+  manwang_yuzhong: 'Dị Vương Ngự chúng',
+  xuefen_duanbing: 'Lôi Phấn Binh',
+  jiangmen_youjiang: 'Tướng Môn Hữu Tướng',
+  cihou_dingchao: 'Từ hậu định triều',
+  juyizangfou: 'Kìm Hãm',
+  cijian_changqu: 'Tứ Kiếm Trường Khu',
+  luanfeng_heming: 'Loan Phụng Hòa Minh',
+  lv_er_fang_ya: 'Phong nhã của bạn',
+  lianhuanji: 'Liên Hoàn Kế',
+  fengling_hushu: 'Thừa Lệnh Bảo Vệ Thục',
+  qinlue_ruhuo: 'Đánh Chiếm',
+  po_huang: 'Phá Hoàng',
+  bawang_dujiang: 'Bá Vương',
+  jiangxin_bujie: 'Bất Kiệt',
+  weizhen_heshuo: 'Uy Chứng Hãn Sóc',
   shenshi_dingji: 'Thẩm Thời Định Kế',
   lianwei_qiongji: 'Thu Vi Tận Cực',
   xianming_jiangong: 'Hàm Mệnh Kiến Công',
@@ -201,7 +201,7 @@ export const SKILL_VI: Readonly<Record<string, string>> = Object.freeze({
   qianmou_yuanji: 'Viễn Mưu',
   xinzhan_weishang: 'Tâm Chiến Vi Thượng',
   biqi_fengmang: 'Tị Phong',
-  fanji_zhice: 'Kế Phản Kích', // official: client screenshot (B 指挥, 弓, 距离 3, 我军群体)
+  fanji_zhice: 'Kế Phản Kích',
   dingjunshan: 'Đinh Quân Sơn',
   taoyuanjieyi: 'Kết Nghĩa',
   birui_zhiqi: 'Tránh Mới Trị Khí',
@@ -221,7 +221,7 @@ export const SKILL_VI: Readonly<Record<string, string>> = Object.freeze({
   yaoshu: 'Yêu Thuật',
   gongyin_bishi: 'Cộng Ẩm',
   hubao_dujun: 'Hổ Báo Đốc Quân',
-  chixi_xingbing: 'Hưng Binh', // operator-provided name (not from a client screenshot)
+  chixi_xingbing: 'Hưng Binh',
   lingming_fuchen: 'Lệnh Minh Sấm',
   diling_huiguang: 'Hồi Quang',
   lieying_shouxian: 'Liệt Doanh',
@@ -237,66 +237,66 @@ export const SKILL_VI: Readonly<Record<string, string>> = Object.freeze({
   wuxin_lianzhan: 'Vô Tâm',
   nanzhi_ruyin: 'Nam Tri Âm',
   luoyi_aozhan: 'Lỏa Y Ác Chiến',
-  qianji_moubian: 'Thiên Cơ Mưu Biến', // provisional (ad hoc): no official Vietnamese name yet
-  weiyu_choumou: 'Lo Trước Tính Sau', // official: client screenshot (A 主动)
-  qingqiu_meihuo: 'Thanh Khưu Họa', // official: client screenshot (A 指挥)
-  jiji_qihou: 'Kích Kỳ Hậu', // official: client screenshot (A 追击)
-  jianzu_budai: 'Bất Bại', // operator-provided name (client screenshot shows only Chinese); not marked official
-  yiyou_dailai: 'Dụ địch chờ đến', // official: client screenshot (A 被动)
-  xiansheng_duoren: 'Tiên Thủ', // official: client screenshot (A 被动)
-  bairen: 'Bạch Nhẫn', // official: client screenshot (A 指挥)
-  quanjun_tuji: 'Quân Đột Kích', // official: client screenshot (A 主动)
-  luoshou_jian: 'Lạc Thủ Tiễn', // official: client screenshot (A 主动, 沙摩柯)
-  changban_zhihou: 'Trường Hống', // official: client screenshot (A 主动, 张飞; Lv10 only)
-  huoshou_chongfeng: 'Hỏa Xung Phong', // official: client screenshot (A 被动, 祝融夫人)
-  wanjian_qifa: 'Vạn Tiễn Phát', // official: client screenshot (A 主动)
-  shiqiang_cuifeng: 'Thế Mạnh Mài Sắc', // official: client screenshot (A 被动, XP variant card; text spans two screenshots)
-  jianruo_gongmei: 'Kiêm Nhược', // official: client screenshot (A 主动)
-  wangfeng_erjiang: 'Giáng Phong', // official: client screenshot (A 主动, XP variant card)
-  jishui_zhiji: 'Kích Thủy', // official: client screenshot (A 主动)
-  shengfu_xianzheng: 'Tiên Chinh', // official: client screenshot (A 被动)
-  youdi_shenru: 'Dụ Địch Đi Sâu', // official: client screenshot (A 指挥)
-  yifudangguan: 'Dũng Mãnh', // official: client screenshot (A 指挥)
-  shengdi_yiqiang: 'Thắng địch ích mạnh', // official: client screenshot (A 被动; name as shown in client)
-  shiwu_xudong: 'Thế Vô Hư Động', // operator-provided name (client screenshot shows only Chinese); not marked official
-  jiuzhan_shumou: 'Cửu Chiến Thục Mưu', // official: client screenshot (A 指挥)
-  chengjian_jixi: 'Không Gian Trống', // official: client screenshot (A 指挥, XP variant card)
-  luli_tongxin: 'Đồng Tâm Hiệp Lực', // official: client screenshot (A 指挥, XP variant card)
-  xichu_haizhang: 'Ứng Xử Đúng Mực', // official: client screenshot (A 主动, XP variant card)
-  daoxing_xianzu: 'Hiểm Trở', // official: client screenshot (A 主动)
-  niaoyun_shanbing: 'Điểu Vân Binh', // official: client screenshot (A 指挥)
-  shenxian_bujv: 'Thậm Hãm Bất Cụ', // operator-provided name (client screenshot shows only Chinese); not marked official
-  shangshun_fani: 'Thuận Nghịch', // official: client screenshot (A 被动, 贾充)
-  qibu_shixian: 'Thất Bộ Thích Hiềm', // official: client screenshot (A 指挥, 曹植)
-  chuge_siqi: 'Sở Ca', // official: client screenshot (A 主动)
-  yanfen_jizhen: 'Diệm Phần', // official: client screenshot (A 主动)
-  dingjun_yangwei: 'Dương Uy', // official: client screenshot (A 主动, 黄忠)
-  xixiang_wugong: 'Tây Võ Công', // official: client screenshot (A 指挥, 朱儁)
-  guoshi_wushuang: 'Quốc Sĩ Vô Song', // official: client screenshot (A 指挥, 凌统)
-  huangtian_dangli: 'Đương Lập', // official: client screenshot (A 主动, 张角)
-  xiantu_andu: 'Ám Độ', // official: client screenshot (A 主动, 邓艾)
-  qiexin_duozhi: 'Đoạt Chí', // official: client screenshot (A 追击)
-  dunbing_cuorui: 'Tỏa Nhuệ', // official: client screenshot (A 追击)
-  sanjun_qichu: 'Tam Quân Cùng Xuất', // official: client screenshot (A 被动)
-  yuzhan_yuyong: 'Chiến Dũng', // official: client screenshot (A 被动)
-  shanbing_bugua: 'Thiện Binh Bất Quả', // official: client screenshot (A 被动)
-  shenmou_yuanlv: 'Mưu Sâu', // official: client screenshot (A 被动)
-  bingwu_changshi: 'Vô Thường', // operator-provided name (client header shows Chinese only); description official
-  famou: 'Phạt Mưu', // official: client screenshot (A 主动)
-  zheji_qianggong: 'Kích Cường Công', // official: client screenshot (A 主动)
-  jijiao_zhishi: 'Kỷ Giác', // official: client screenshot (A 主动)
-  lianzhong_dingqi: 'Thu thập định khí', // official: client screenshot (A 主动)
-  chouce_juedao: 'Trù Sách Tuyệt Đạo', // official: client screenshot (A 主动, XP)
-  luolei: 'Lạc Lôi', // official: client screenshot (A 主动)
-  mizhen: 'Mê Trận', // official: client screenshot (A 主动)
-  xiongbing_podi: 'Phá Địch', // official: client screenshot (A 主动)
-  fengsheng_heli: 'Phong Thanh Hạc Lệ', // official: client screenshot (A 主动, XP)
-  huangtian_yuyin: 'Dư Âm', // official: client screenshot (A 主动, 张宁)
-  muyi_fumeng: 'Phù Mộng', // official: client screenshot (A 指挥, 何太后)
-  manghou_fenyong: 'Dũng Cảm', // official: client screenshot (A 指挥, 夏侯惇)
-  hezong_lianheng: 'Hợp tung liên hoành', // official: client screenshot (A 指挥, 通用)
-  xingbing_liezhen: 'Hình Binh Cực', // official: client screenshot (B 指挥, 通用, XP 标记)
-  qishu_zhechong: 'Kỳ Thuật Chiết Xung', // official: client screenshot (A 主动)
+  qianji_moubian: 'Thiên Cơ Mưu Biến',
+  weiyu_choumou: 'Lo Trước Tính Sau',
+  qingqiu_meihuo: 'Thanh Khưu Họa',
+  jiji_qihou: 'Kích Kỳ Hậu',
+  jianzu_budai: 'Bất Bại',
+  yiyou_dailai: 'Dụ địch chờ đến',
+  xiansheng_duoren: 'Tiên Thủ',
+  bairen: 'Bạch Nhẫn',
+  quanjun_tuji: 'Quân Đột Kích',
+  luoshou_jian: 'Lạc Thủ Tiễn',
+  changban_zhihou: 'Trường Hống',
+  huoshou_chongfeng: 'Hỏa Xung Phong',
+  wanjian_qifa: 'Vạn Tiễn Phát',
+  shiqiang_cuifeng: 'Thế Mạnh Mài Sắc',
+  jianruo_gongmei: 'Kiêm Nhược',
+  wangfeng_erjiang: 'Giáng Phong',
+  jishui_zhiji: 'Kích Thủy',
+  shengfu_xianzheng: 'Tiên Chinh',
+  youdi_shenru: 'Dụ Địch Đi Sâu',
+  yifudangguan: 'Dũng Mãnh',
+  shengdi_yiqiang: 'Thắng địch ích mạnh',
+  shiwu_xudong: 'Thế Vô Hư Động',
+  jiuzhan_shumou: 'Cửu Chiến Thục Mưu',
+  chengjian_jixi: 'Không Gian Trống',
+  luli_tongxin: 'Đồng Tâm Hiệp Lực',
+  xichu_haizhang: 'Ứng Xử Đúng Mực',
+  daoxing_xianzu: 'Hiểm Trở',
+  niaoyun_shanbing: 'Điểu Vân Binh',
+  shenxian_bujv: 'Thậm Hãm Bất Cụ',
+  shangshun_fani: 'Thuận Nghịch',
+  qibu_shixian: 'Thất Bộ Thích Hiềm',
+  chuge_siqi: 'Sở Ca',
+  yanfen_jizhen: 'Diệm Phần',
+  dingjun_yangwei: 'Dương Uy',
+  xixiang_wugong: 'Tây Võ Công',
+  guoshi_wushuang: 'Quốc Sĩ Vô Song',
+  huangtian_dangli: 'Đương Lập',
+  xiantu_andu: 'Ám Độ',
+  qiexin_duozhi: 'Đoạt Chí',
+  dunbing_cuorui: 'Tỏa Nhuệ',
+  sanjun_qichu: 'Tam Quân Cùng Xuất',
+  yuzhan_yuyong: 'Chiến Dũng',
+  shanbing_bugua: 'Thiện Binh Bất Quả',
+  shenmou_yuanlv: 'Mưu Sâu',
+  bingwu_changshi: 'Vô Thường',
+  famou: 'Phạt Mưu',
+  zheji_qianggong: 'Kích Cường Công',
+  jijiao_zhishi: 'Kỷ Giác',
+  lianzhong_dingqi: 'Thu thập định khí',
+  chouce_juedao: 'Trù Sách Tuyệt Đạo',
+  luolei: 'Lạc Lôi',
+  mizhen: 'Mê Trận',
+  xiongbing_podi: 'Phá Địch',
+  fengsheng_heli: 'Phong Thanh Hạc Lệ',
+  huangtian_yuyin: 'Dư Âm',
+  muyi_fumeng: 'Phù Mộng',
+  manghou_fenyong: 'Dũng Cảm',
+  hezong_lianheng: 'Hợp tung liên hoành',
+  xingbing_liezhen: 'Hình Binh Cực',
+  qishu_zhechong: 'Kỳ Thuật Chiết Xung',
   jinche_chijie: 'Cỗ xe gấm cầm Tiết',
   huoshaolianying: 'Hỏa Thiêu',
   dangyangqiao: 'Cầu Đương Dương',
@@ -313,7 +313,6 @@ export const SKILL_VI: Readonly<Record<string, string>> = Object.freeze({
   bubu_weiyin: 'Bộ Vi Doanh',
   luoshui_jiaren: 'Giai Nhân',
   guangwu_zhongxing: 'Quang Vũ Trung Hưng',
-  // ── 战法背包补译（ad hoc，无官方越南语名；待官方名出来后替换）──
   tujin: 'Đột Tiến',
   zaochuan: 'Tạc Xuyên',
   jiagong: 'Giáp Công',
@@ -831,7 +830,193 @@ export const SKILL_DESC_VI: Readonly<Record<string, { desc: string; desc1: strin
   "bj_550036": { desc: "Trong 4 hiệp đầu tiên sau khi trận chiến bắt đầu, sát thương chiến thuật chủ động mà toàn bộ quân của chúng ta nhận được sẽ giảm 40% (bị ảnh hưởng bởi thuộc tính Mưu).", desc1: "Trong 4 hiệp đầu tiên sau khi trận chiến bắt đầu, sát thương chiến thuật chủ động mà toàn bộ quân của chúng ta nhận được sẽ giảm 40% (bị ảnh hưởng bởi thuộc tính Mưu)." },
   "bj_550037": { desc: "Trong 4 hiệp đầu tiên sau khi trận chiến bắt đầu, sát thương tấn công thông thường mà toàn bộ quân của chúng ta nhận được sẽ giảm 40% (bị ảnh hưởng bởi thuộc tính Mưu).", desc1: "Trong 4 hiệp đầu tiên sau khi trận chiến bắt đầu, sát thương tấn công thông thường mà toàn bộ quân của chúng ta nhận được sẽ giảm 40% (bị ảnh hưởng bởi thuộc tính Mưu)." },
   "bj_550038": { desc: "Trong 4 hiệp đầu tiên sau khi trận chiến bắt đầu, sát thương chỉ huy và chiến thuật mà toàn bộ quân của chúng ta nhận được sẽ giảm 40% (bị ảnh hưởng bởi thuộc tính Mưu).", desc1: "Trong 4 hiệp đầu tiên sau khi trận chiến bắt đầu, sát thương chỉ huy và chiến thuật mà toàn bộ quân của chúng ta nhận được sẽ giảm 40% (bị ảnh hưởng bởi thuộc tính Mưu)." },
-});;
+});
+
+/** Skill names confirmed from an official Vietnamese client screenshot or by the operator as official. */
+export const OFFICIAL_SKILL_NAME_IDS: ReadonlySet<string> = new Set([
+  'yalv_shishi',
+  'jianlan',
+  'chexuan',
+  'lianzhan',
+  'xianchu_liqi',
+  'yuanjun_mice',
+  'yangjing_xurui',
+  'heliu',
+  'qiongzui_mengda',
+  'yangwei',
+  'huima',
+  'fangyuan',
+  'shushu',
+  'henge',
+  'fengshi',
+  'yulin',
+  'heyi',
+  'sata_ruxing',
+  'fenghuo_fuzhou',
+  'hubu_guanyou',
+  'wenfa',
+  'yuangong_mice',
+  'lianhuan',
+  'tieji_jinge',
+  'xuying_daijie',
+  'jifeng_xunlei',
+  'huoji',
+  'wangming_yibo',
+  'shanji',
+  'yizhibaoyuan',
+  'shengbing_qiuzhan',
+  'meiren_ji',
+  'jiding_shanyue',
+  'quanzhu_weiyi',
+  'rengong_jiangjun',
+  'sishisan_gong',
+  'digong_jiangjun',
+  'fufu_linwei',
+  'erfu_zhiyong',
+  'hujia_lichou',
+  'dingjun_juezhan',
+  'jiezhong_jinzhi',
+  'tengjia_tuji',
+  'yanchu_bike',
+  'xiaoxiong',
+  'hezhong',
+  'jizhan',
+  'bingjin',
+  'lijun',
+  'wenqi',
+  'fenxian',
+  'wufeng',
+  'luedi_zhili',
+  'xingbing_zhiji',
+  'qizheng_zhishi',
+  'qingnang_miyao',
+  'cuoshou_buji',
+  'qianli_danqi',
+  'xiaoji',
+  'jiangqing_zhizhu',
+  'biyue',
+  'weiwu_zhi_ze',
+  'hanyun_kuangye',
+  'nimou',
+  'fushi_yehuo',
+  'weiji_nanyan',
+  'kongcheng',
+  'changbing_fangzhen',
+  'minghui_tongtou',
+  'gongxin',
+  'pojia',
+  'baizhan_jingbing',
+  'weiya_kunjun',
+  'jiaozhen',
+  'zengyuan',
+  'shengdong_jixi',
+  'anfu_junxin',
+  'zhantie',
+  'qiangzhen',
+  'shuiyan_qijun',
+  'podan',
+  'pohun',
+  'fangzhen_yansha',
+  'aobing_weizhu',
+  'sishuiguan',
+  'fengyiting',
+  'renzhonglvbu',
+  'dingzujiangdong',
+  'danqijiuzhu',
+  'weizhen_xiaoyao',
+  'xitun_duoqi',
+  'lingwu_kongxuan',
+  'fanjian',
+  'jueshui_edi',
+  'panzhen_shanshou',
+  'xuanquan_erdong',
+  'jiubian_zhili',
+  'zhiji_zhibi',
+  'bingzhe_guidao',
+  'jixian_yuanjin',
+  'luanzheng',
+  'jianyi_daohe',
+  'dengfeng_xianzhen',
+  'jiangchu_guanxi',
+  'jiyu_fuili',
+  'chidao_congwu',
+  'shoujing_quedi',
+  'yinlong_gudan',
+  'bingxing_qiaobian',
+  'pozhen_qiangxi',
+  'qimen_dunjia',
+  'zhiren_daishi',
+  'manwang_yuzhong',
+  'xuefen_duanbing',
+  'jiangmen_youjiang',
+  'cihou_dingchao',
+  'juyizangfou',
+  'cijian_changqu',
+  'luanfeng_heming',
+  'lianhuanji',
+  'fengling_hushu',
+  'qinlue_ruhuo',
+  'po_huang',
+  'bawang_dujiang',
+  'jiangxin_bujie',
+  'weizhen_heshuo',
+  'fanji_zhice',
+  'weiyu_choumou',
+  'qingqiu_meihuo',
+  'jiji_qihou',
+  'yiyou_dailai',
+  'xiansheng_duoren',
+  'bairen',
+  'quanjun_tuji',
+  'luoshou_jian',
+  'changban_zhihou',
+  'huoshou_chongfeng',
+  'wanjian_qifa',
+  'shiqiang_cuifeng',
+  'jianruo_gongmei',
+  'wangfeng_erjiang',
+  'jishui_zhiji',
+  'shengfu_xianzheng',
+  'youdi_shenru',
+  'yifudangguan',
+  'shengdi_yiqiang',
+  'jiuzhan_shumou',
+  'chengjian_jixi',
+  'luli_tongxin',
+  'xichu_haizhang',
+  'daoxing_xianzu',
+  'niaoyun_shanbing',
+  'shangshun_fani',
+  'qibu_shixian',
+  'chuge_siqi',
+  'yanfen_jizhen',
+  'dingjun_yangwei',
+  'xixiang_wugong',
+  'guoshi_wushuang',
+  'huangtian_dangli',
+  'xiantu_andu',
+  'qiexin_duozhi',
+  'dunbing_cuorui',
+  'sanjun_qichu',
+  'yuzhan_yuyong',
+  'shanbing_bugua',
+  'shenmou_yuanlv',
+  'famou',
+  'zheji_qianggong',
+  'jijiao_zhishi',
+  'lianzhong_dingqi',
+  'chouce_juedao',
+  'luolei',
+  'mizhen',
+  'xiongbing_podi',
+  'fengsheng_heli',
+  'huangtian_yuyin',
+  'muyi_fumeng',
+  'manghou_fenyong',
+  'hezong_lianheng',
+  'xingbing_liezhen',
+  'qishu_zhechong',
+]);
 
 /** Descriptions confirmed from Vietnamese client screenshots. Every other SKILL_DESC_VI entry is provisional. */
 export const OFFICIAL_SKILL_DESC_IDS: ReadonlySet<string> = new Set([

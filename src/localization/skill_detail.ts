@@ -1,12 +1,12 @@
 /**
- * 战法详情页的越南语（暂定）：机制名 / 场景标签 / 百家词条名 / 目标文案。
- * 键 = 中文原文（与 HERO_VI / SKILL_VI 同口径）；查不到时由调用方回落到中文。
- * 状态类机制（混乱 / 犹豫 / 燃烧…）与 `status_effects.ts` 的 STATUS_VI 保持同一写法。
- * 属性词：攻击→Công、防御→Thủ、谋略→Mưu、速度→Tốc（术语表，2026-12-30）。
- * ⚠️ 全部为暂定译文，未经官方客户端核对；见 docs/UI-越南语-待确认.md。
+ * Vietnamese text for the skill detail page: mechanism names, scene labels, Baijia set names and target phrases.
+ * Keys are the Chinese source text; callers fall back to Chinese when a key is missing.
+ * Status mechanisms use the same wording as STATUS_VI in `status_effects.ts`.
+ * Stat terms: 攻击 → Công, 防御 → Thủ, 谋略 → Mưu, 速度 → Tốc.
+ * All entries are provisional; see docs/UI-越南语-待确认.md.
  */
 
-/** 机制名（不含场景后缀）→ 越南语 */
+/** Mechanism names, without the scene suffix. */
 export const MECHANISM_VI: Readonly<Record<string, string>> = Object.freeze({
   模拟一次普通攻击: 'Mô phỏng một đòn thường',
   对攻击范围进行普通攻击: 'Đòn thường trong phạm vi tấn công',
@@ -185,13 +185,13 @@ export const MECHANISM_VI: Readonly<Record<string, string>> = Object.freeze({
   不能普通攻击: 'Không thể đòn thường',
 });
 
-/** 场景后缀（机制名后括号内）→ 越南语 */
+/** Scene suffixes shown in parentheses after a mechanism name. */
 export const MECHANISM_SCENE_VI: Readonly<Record<string, string>> = Object.freeze({
   预备: 'Chuẩn bị',
   设施: 'Công trình',
 });
 
-/** 百家词条名（BAIJIA_SKILL_META.setName）→ 越南语（暂定，音译 + 含义） */
+/** Baijia set names (`BAIJIA_SKILL_META.setName`), provisional: transliteration plus meaning. */
 export const BAIJIA_SET_VI: Readonly<Record<string, string>> = Object.freeze({
   慈悲: 'Từ bi',
   调伏: 'Điều phục',
@@ -216,7 +216,7 @@ export const BAIJIA_SET_VI: Readonly<Record<string, string>> = Object.freeze({
   挂印: 'Quải ấn',
 });
 
-/** 目标文案：常见的完整写法（先整词匹配，避免拆成半截） */
+/** Complete target phrases, replaced before TARGET_TOKENS so they are not split into words. */
 const TARGET_PHRASES: Array<[string, string]> = [
   ['敌军单体', 'Đơn địch'],
   ['敌军群体', 'Nhóm địch'],
@@ -235,7 +235,7 @@ const TARGET_PHRASES: Array<[string, string]> = [
   ['自身', 'Bản thân'],
 ];
 
-/** 兜底：单词级替换（上面整词没覆盖到时） */
+/** Word-level fallback for text that TARGET_PHRASES does not cover. */
 const TARGET_TOKENS: Array<[string, string]> = [
   ['有效距离内', 'trong phạm vi hiệu quả'],
   ['敌军', 'địch'],
@@ -249,20 +249,27 @@ const TARGET_TOKENS: Array<[string, string]> = [
   ['目标', 'mục tiêu'],
 ];
 
-/** 把战法的目标文案（如「敌军群体（有效距离内3个目标）」）译成越南语；未知片段原样保留。 */
-export function targetPhraseVi(zh: string): string {
-  let s = zh.trim();
-  // 「（有效距离内N个目标）」「(有效距离内N-M目标)」→ 「(trong phạm vi hiệu quả N mục tiêu)」
-  s = s.replace(/[（(]\s*有效距离内\s*([\d-]+)\s*个?目标\s*[）)]/g, ' (trong phạm vi hiệu quả $1 mục tiêu)');
-  // 「(2)」「(2-3)」这类数量后缀 → 「(2 mục tiêu)」
-  s = s.replace(/\((\d(?:-\d)?)\)/g, ' ($1 mục tiêu)');
-  for (const [zhPart, vi] of TARGET_PHRASES) s = s.split(zhPart).join(vi);
-  // 「群体 / 单体 / 全体」前面已经整词替换过的，剩下的走单词兜底
-  for (const [zhPart, vi] of TARGET_TOKENS) s = s.split(zhPart).join(vi);
-  return s.replace(/\s+/g, ' ').trim();
+/** A target count limited to the effective range, such as "（有效距离内3个目标）" or "(有效距离内2-3目标)". */
+const IN_RANGE_COUNT_SUFFIX = /[（(]\s*有效距离内\s*([\d-]+)\s*个?目标\s*[）)]/g;
+
+/** A bare target count, such as "(2)" or "(2-3)". */
+const BARE_COUNT_SUFFIX = /\((\d(?:-\d)?)\)/g;
+
+function replaceAllPairs(text: string, pairs: ReadonlyArray<readonly [string, string]>): string {
+  return pairs.reduce((result, [source, translation]) => result.split(source).join(translation), text);
 }
 
-/** 机制标签「名字(场景)」→ 越南语「名字 (场景)」；名字或场景查不到时保留中文。 */
+/** Translates a skill's target phrase into Vietnamese. Unknown fragments are kept as they are. */
+export function targetPhraseVi(zh: string): string {
+  const withCounts = zh
+    .trim()
+    .replace(IN_RANGE_COUNT_SUFFIX, ' (trong phạm vi hiệu quả $1 mục tiêu)')
+    .replace(BARE_COUNT_SUFFIX, ' ($1 mục tiêu)');
+  const withPhrases = replaceAllPairs(withCounts, TARGET_PHRASES);
+  return replaceAllPairs(withPhrases, TARGET_TOKENS).replace(/\s+/g, ' ').trim();
+}
+
+/** Translates a "name(scene)" mechanism label. An unknown name or scene stays in Chinese. */
 export function mechanismLabelVi(label: string): string {
   const m = label.match(/^(.*)\(([^()]*)\)$/);
   const name = m ? m[1] : label;

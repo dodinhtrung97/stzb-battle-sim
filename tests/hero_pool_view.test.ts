@@ -178,9 +178,9 @@ describe('武将池筛选/搜索跨重渲染保持', () => {
     expect(badged.map((c) => c.dataset.heroId)).toEqual([...ADJUSTED_HEROES_202612]);
   });
 
-  it('搜索/筛选后调整武将仍排在结果前部，且身份不变', () => {
+  it('adjusted generals stay first in search results and keep their badge', () => {
     const { pool, input } = mount();
-    typeQuery(input, '张');
+    typeQuery(input, 'truong');
     const names = cards(pool);
     const isAdjusted = (c: HTMLElement): boolean =>
       (ADJUSTED_HEROES_202612 as readonly string[]).includes(c.dataset.heroId!);

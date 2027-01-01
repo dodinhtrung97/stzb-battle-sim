@@ -1,4 +1,4 @@
-/** Vietnamese general names confirmed by the user. Chinese source names remain the lookup keys. */
+/** Vietnamese general names keyed by Chinese source name. Provisional names are listed in docs/UI-越南语-待确认.md. */
 export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
   袁绍: 'Viên Thiệu',
   诸葛恪: 'Gia Cát Khác',
@@ -151,7 +151,6 @@ export const HERO_VI: Readonly<Record<string, string>> = Object.freeze({
   卫瓘: 'Vệ Quán',
   周泰: 'Chu Thái',
   妲己: 'Đát Kỷ',
-  // 百家武将（ad hoc，无官方越南语名；待官方名出来后替换）
   张恭: 'Trương Cung',
   朱士行: 'Chu Sĩ Hành',
   麦子: 'Mạch Tử',

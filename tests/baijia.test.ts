@@ -123,7 +123,7 @@ describe('百家词条战法化', () => {
     expect(() => applyBaijia(host({ name: '张恭', baijia: { heroId: '140002', setId: 'jingbian' } }))).toThrow(/副将/);
   });
 
-  it('被动词条进战斗：麦子的分兵会在准备阶段挂上', () => {
+  it('a passive affix takes effect in battle: the split from 麦子 is applied during preparation', () => {
     const report = runBattle({
       myTeam: [host({ passiveSkillIds: ['bj_550021'] })],
       enemyTeam: [host({ id: 'foe', name: '张辽', faction: '魏', position: '大营' })],
@@ -131,7 +131,7 @@ describe('百家词条战法化', () => {
       maxRounds: 1,
     });
     const hit = report.events.some(
-      (e) => e.type === 'status_inflicted' && e.detail.includes('分兵')
+      (e) => e.type === 'status_inflicted' && e.statusType === 'split'
     );
     expect(hit).toBe(true);
   });

@@ -281,6 +281,7 @@ For a patch entry that changes a skill:
 6. update `scripts/skill_extra.json`/generated grade/description data only from authoritative source
 7. update localisation:
    - `src/localization/skills.ts`
+   - `OFFICIAL_SKILL_NAME_IDS` only for official Vietnamese client names
    - `OFFICIAL_SKILL_DESC_IDS` only for official Vietnamese client text
 8. if the patch rewrites a skill entirely:
    - compare old/new target, range, type, trigger, output, statuses, durations, scaling, conditions
@@ -358,6 +359,7 @@ Follow `enhance-skill-translation`:
 - `src/localization/skills.ts`
   - `SKILL_VI`
   - `SKILL_DESC_VI`
+  - `OFFICIAL_SKILL_NAME_IDS`
   - `OFFICIAL_SKILL_DESC_IDS`
 - `src/localization/general_names.ts`
   - `HERO_VI`

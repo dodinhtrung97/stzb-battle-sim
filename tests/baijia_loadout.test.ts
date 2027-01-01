@@ -73,13 +73,13 @@ describe('百家战法在装配链路里可用', () => {
     expect(host().activeSkillIds).toEqual([]);
   });
 
-  it('经 attachSkills 挂上的被动词条能在战斗里触发（分兵在准备阶段挂上）', () => {
+  it('a passive affix added through attachSkills takes effect in battle (split applied during preparation)', () => {
     const report = runBattle({
       myTeam: [attachSkills(host(), ['bj_550021'])],
       enemyTeam: [host({ id: 'foe', name: '张辽', faction: '魏', position: '大营' })],
       seed: 1,
       maxRounds: 1,
     });
-    expect(report.events.some((e) => e.type === 'status_inflicted' && e.detail.includes('分兵'))).toBe(true);
+    expect(report.events.some((e) => e.type === 'status_inflicted' && e.statusType === 'split')).toBe(true);
   });
 });

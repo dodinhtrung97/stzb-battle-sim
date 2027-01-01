@@ -362,3 +362,140 @@
 | 驰马西凉 | Trì Mã Tây Lương | 暂定 |
 | 魏之智 | Ngụy Chi Trí | 暂定 |
 | 魏武强将 | Ngụy Vũ Cường Tướng | 暂定 |
+
+## Skill and general name status
+
+Official skill names are listed in `OFFICIAL_SKILL_NAME_IDS` (`src/localization/skills.ts`). Every other `SKILL_VI` name is provisional. Two official names rest on the operator's confirmation instead of a client screenshot: `wenqi` and `hanyun_kuangye`.
+
+### Skill names provided by the operator or provisional
+
+| Skill id | Vietnamese | Basis |
+|---|---|---|
+| `mouding_houdong` | Lập Mưu | operator-provided |
+| `jihuo_zuogong` | Cực Hỏa Tá Công | operator-provided; client screenshot shows only Chinese |
+| `zuoming_jinwu` | Phò tá Tấn Vũ | operator-provided |
+| `lv_er_fang_ya` | Phong nhã của bạn | operator-provided |
+| `chixi_xingbing` | Hưng Binh | operator-provided |
+| `qianji_moubian` | Thiên Cơ Mưu Biến | provisional, no official name yet |
+| `jianzu_budai` | Bất Bại | operator-provided; client screenshot shows only Chinese |
+| `shiwu_xudong` | Thế Vô Hư Động | operator-provided; client screenshot shows only Chinese |
+| `shenxian_bujv` | Thậm Hãm Bất Cụ | operator-provided; client screenshot shows only Chinese |
+| `bingwu_changshi` | Vô Thường | operator-provided; client screenshot shows only Chinese |
+
+### Ad hoc skill names, to replace once official names are known
+
+| Skill id | Vietnamese |
+|---|---|
+| `tujin` | Đột Tiến |
+| `zaochuan` | Tạc Xuyên |
+| `jiagong` | Giáp Công |
+| `mingshi_zaiye` | Danh Sĩ Tại Dã |
+| `insight_skill` | Động Sát |
+| `liaoru_zhizhang` | Liễu Như Chỉ Chưởng |
+| `gongqi_yaohai` | Công Kỳ Yếu Hại |
+| `zhuiji` | Truy Kích |
+| `qixi` | Kỳ Tập |
+| `yuxue` | Dục Huyết |
+| `zhongshang` | Trọng Thương |
+| `jianshou_bingfa` | Kiên Thủ Binh Pháp |
+| `qianggong_bingfa` | Cường Công Binh Pháp |
+| `suzhan_bingfa` | Tốc Chiến Binh Pháp |
+| `jianshou_tuji` | Kiên Thủ Đột Kích |
+| `chengzhu_zaixiong` | Thành Trúc Tại Hung |
+| `wentao_wulue` | Văn Thao Võ Lược |
+| `jifeng_tuji` | Tật Phong Đột Kích |
+| `yunchou_weiwo` | Vận Trù Trướng Mạc |
+| `suzhan_jianshou` | Tốc Chiến Kiên Thủ |
+| `tiebi` | Thiết Bích |
+| `fubing` | Phục Binh |
+| `yanggong` | Dương Công |
+| `chongfeng` | Xung Phong |
+| `baozha` | Băng Bó |
+| `fanji` | Phản Kế |
+| `benxi` | Bôn Tập |
+| `jieduan` | Tiệt Đoạn |
+| `judun` | Cự Thuẫn |
+| `duquan` | Độc Tuyền |
+| `youji` | Du Kích |
+| `kuidi` | Vỡ Đê |
+| `huojian` | Hỏa Tiễn |
+| `huoozi` | Hỏa Tư |
+| `langyan` | Lang Yên |
+| `yibing` | Nghi Binh |
+| `qiebing` | Đoạt Binh |
+| `juedao` | Tuyệt Đạo |
+| `luoshi` | Lạc Thạch |
+| `guibi` | Né Tránh |
+| `shefu` | Thiết Phục |
+| `pojin` | Bức Cận |
+| `tuibi` | Thoái Tị |
+| `xianjing` | Bẫy Rập |
+| `quefu` | Tước Phục |
+| `qishe` | Tề Xạ |
+| `luanji` | Loạn Kích |
+| `luanzhen` | Loạn Trận |
+| `jiatu` | Giả Đồ |
+| `jieliang` | Kiếp Lương |
+| `guzhen` | Cố Trận |
+| `jianshou` | Kiên Thủ |
+| `fenqi` | Phấn Khởi |
+| `weiya` | Uy Áp |
+| `qianggong` | Cường Công |
+| `jijiu` | Cấp Cứu |
+| `hengsao` | Hoành Tảo |
+| `kaolao` | Khao Lao |
+| `youdi` | Dụ Địch |
+| `jinyan` | Cẩn Ngôn |
+| `wankang` | Ngoan Kháng |
+| `feihong` | Phi Hồng |
+| `xiuzheng` | Hưu Chỉnh |
+| `shoulong` | Thu Lũng |
+| `ji_ang` | Kích Ngang |
+| `yuangong_zhiche` | Viễn Công Chi Sách |
+| `yuangong_qilue` | Viễn Công Kỳ Lược |
+| `yuangong_qianghua` | Viễn Công Cường Hóa |
+| `jingong` | Cận Công |
+| `yuanshe` | Viễn Xạ |
+| `fanji_counter` | Phản Kích |
+| `kanpo` | Khán Phá |
+| `suodi` | Sách Địch |
+| `quzhu` | Khu Trục |
+| `yuanhu` | Viện Hộ |
+| `yihuajiemu` | Di Hoa Tiếp Mộc |
+| `bingui_shensu` | Binh Quý Thần Tốc |
+| `bj_550002` | Phụng Trì Bát Giới |
+| `bj_550003` | Phụng Trì Bát Giới |
+| `bj_550004` | Phụng Trì Bát Giới |
+| `bj_550005` | Phụng Trì Bát Giới |
+| `bj_550006` | Phụng Trì Bát Giới |
+| `bj_550008` | Tây Thùy Lập Công |
+| `bj_550010` | Tây Thùy Lập Công |
+| `bj_550012` | Tây Thùy Lập Công |
+| `bj_550014` | Tây Thùy Lập Công |
+| `bj_550016` | Tây Thùy Lập Công |
+| `bj_550019` | Công Nhân Công Cẩu |
+| `bj_550021` | Công Nhân Công Cẩu |
+| `bj_550022` | Công Nhân Công Cẩu |
+| `bj_550028` | Lâm Hà Cứu Nịch |
+| `bj_550029` | Lâm Hà Cứu Nịch |
+| `bj_550030` | Lâm Hà Cứu Nịch |
+| `bj_550032` | Đào Nguyên Vấn Tân |
+| `bj_550034` | Đào Nguyên Vấn Tân |
+| `bj_550036` | Đào Nguyên Vấn Tân |
+| `bj_550037` | Đào Nguyên Vấn Tân |
+| `bj_550038` | Đào Nguyên Vấn Tân |
+
+### Ad hoc Baijia general names, to replace once official names are known
+
+| Source name | Vietnamese |
+|---|---|
+| 张恭 | Trương Cung |
+| 朱士行 | Chu Sĩ Hành |
+| 麦子 | Mạch Tử |
+| 九色鹿 | Cửu Sắc Lộc |
+| 陶渊明 | Đào Uyên Minh |
+
+### Notes on client screenshots
+
+- `xiaoxiong`: the additional clause in the Vietnamese client differs from the Chinese source text.
+- `changban_zhihou`: only the level-10 text was captured.

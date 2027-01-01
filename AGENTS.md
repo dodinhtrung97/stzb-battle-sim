@@ -8,12 +8,22 @@ This repo is a fork. The long-term goal is to **remove Chinese entirely**, from 
 |---|---|---|
 | **New code** (identifiers, comments, test names, logs, error messages) and developer docs, including this file | **English** | Always. Never add new Chinese, and never write comments in Vietnamese. |
 | **In-game language** (skill, general and treasure names and descriptions, statuses, UI labels, battle reports) | **Vietnamese** | The only thing to localise. Translations live in `src/localization/`. |
-| **Existing Chinese in the code** (comments, test names, logs) | Rewrite in **English** | Do it as you encounter it, limited to the code you are already working on. Do not start file-wide or repo-wide translation sweeps. |
+| **Existing Chinese in the code** (comments, test names, logs) | Rewrite in **English**; **delete** inline comments instead of translating them (see "Code comments") | Do it as you encounter it, limited to the code you are already working on. Do not start file-wide or repo-wide translation sweeps. |
 | **Chinese variable names and identifiers** | **Leave as they are** | Renaming one is real work that needs operator approval. They will be cleaned up manually at a later point. |
 
 - **Chinese string values that code uses as keys** (positions such as `'大营'`, troop types such as `'象兵'`, `t('…')` keys, `HERO_VI` keys, JSON keys, file names) count as identifiers: data, saves and tests depend on them. Do not change them without approval.
 - **New UI text**: use an English key with `t()` / `tf()` from `web/i18n.ts` and add the Vietnamese value to `UI_TEXT_VI` in `src/localization/ui.ts`.
 - **Names in this file**: skills, generals and treasures appear under their Vietnamese names from `src/localization/`. The id in parentheses, e.g. `zhanbi_duanjin`, is the lookup key in `src/data/skills.ts`. Any Chinese left in this file is a path, a string value in code, a data key, or a source term needed for lookup.
+
+### Code comments
+
+**The code should speak for itself. Do not write inline comments by default.** If code needs one to be understood, treat that as a problem with the code and fix it: rename, extract a well-named function or constant, tighten the type, or simplify the logic.
+
+- **Doc comments are fine**: `/** … */` on functions, methods, types and exported constants, covering purpose, contract, units and non-obvious parameters.
+- **Inline comments are a last resort**, only for a reason the code cannot express (an external constraint, a workaround, an ordering that looks wrong but is required). Keep it to one line and say why, not what.
+- **Never write** comments that restate the code, label sections, translate or gloss a value, or record sources, dates, who decided something or change history. Sources and rulings belong in `docs/` or the commit message.
+- **Data and localisation files** (`src/localization/`, `src/data/`) get no per-entry comments. Official status goes in an exported `OFFICIAL_*` list, not in a trailing `// official: …`.
+- **Existing inline comments**: many files do not follow this yet, so do not copy their style. Remove the ones in code you are already changing, refactoring where the comment was covering for unclear code. If one holds a fact recorded nowhere else, move it to a doc comment or `docs/` first. No repo-wide sweeps unless asked.
 
 ### Glossary of in-game terms used below
 
@@ -1071,7 +1081,7 @@ later `537aa2b`(Viễn Mưu) `1cbf7d9`(Tâm Chiến Vi Thượng) `7a26f76`(Kìm
 - **Strategy A (user confirmed, do not ask item by item)**: ① current official page > old local data; ② for spliced descriptions take the **first half** (repo dedupe rule);
   ③ if `targetShow` contradicts the description, the **description** wins; ④ segments without official values are **not implemented** (skip the general if a key value is missing, and explain);
   ⑤ SP cards keep `iconId` from `portrait_map.json`. Also: "both / each effect judged independently" = **each segment rolls on its own**
-  (precedents: Điểu Vân Binh (`niaoyun_shanbing`) `independentRolls` / Tướng Môn Hữu Tướng (`jiangmen_youjiang`)); vague wording → the most defensible reading + a comment marking it as inferred.
+  (precedents: Điểu Vân Binh (`niaoyun_shanbing`) `independentRolls` / Tướng Môn Hữu Tướng (`jiangmen_youjiang`)); vague wording → the most defensible reading, recorded as inferred in `docs/`.
 - **For new sessions (user authorisation 2026-09-20)**: the remaining 29 **may be completed with official data from web search**.
   Main channel = `web_search` + `curl.exe "https://stzb.163.com/m/skilllist/{officialId}.html"` (mobile version, server-rendered;
   the desktop `/jinenglist/{id}.html` is JS-rendered); general stats from `/m/herolist/{heroId}.html`.

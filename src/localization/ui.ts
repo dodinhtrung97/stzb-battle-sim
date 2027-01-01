@@ -15,7 +15,6 @@ export function uiVi(key: UiViKey): string | undefined {
  * Provisional wording: entries not yet confirmed by the operator are listed in docs/UI-越南语-待确认.md.
  */
 export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
-  // 顶栏导航
   战报: 'Chiến báo',
   预设: 'Team có sẵn',
   战法: 'Chiến pháp',
@@ -27,7 +26,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   设置: 'Cài đặt',
   返回配将: 'Quay lại xếp tướng',
 
-  // 「我的账号」：标记已拥有的武将 / 战法 / 宝物（provisional，见 docs/UI-越南语-待确认.md 第十九批）
   武器: 'Vũ Khí',
   只显示账号已有的: 'Chỉ hiển thị đã có',
   '武器：标记自己已拥有的稀世宝物（记入「我的账号」）': 'Vũ Khí: đánh dấu các bảo vật hiếm bạn đã có (ghi vào «Tài khoản của tôi»)',
@@ -39,21 +37,18 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '（记入「我的账号」）': '(ghi vào «Tài khoản của tôi»)',
   '记入「我的账号」：以后按账号找阵容时用得上': 'Ghi vào «Tài khoản của tôi»: sau này tìm đội hình theo tài khoản sẽ dùng đến',
 
-  // 赛季
   赛季: 'Mùa',
   常规赛季: 'Mùa thường',
   北伐副本: 'Bắc Phạt Hưng Hán',
   副将: 'Phó tướng',
   调整: 'Buffed',
-  // 顶栏悬停提示（第十六批 · 直译，暂定）
+
   "预设：热门队伍一键上场，也能保存、搜索自己的预设": "Team có sẵn: đưa team nổi bật vào trận chỉ với một chạm, cũng có thể lưu và tìm các team có sẵn của riêng bạn",
   "更多：伤害测试 / 教程 / 公告": "Thêm: thử sát thương / hướng dẫn / thông báo",
   "更新公告：每个版本的更新改动都在这里": "Thông báo cập nhật: mọi thay đổi của từng phiên bản đều nằm ở đây",
   "设置（模型 / 额度 / 数据）——API key 只在这里": "Cài đặt (mô hình / hạn mức / dữ liệu) — API key chỉ nhập ở đây",
   "赛季模式：常规赛季＝引擎现状；北伐副本＝开启副将机制（主将四维 = 主将 70% + 副将 30%，副将主战法占主将第二战法格）": "Chế độ mùa: mùa thường = hiện trạng của động cơ; Bắc Phạt Hưng Hán = bật cơ chế phó tướng (chỉ số tướng chính = 70% tướng chính + 30% phó tướng; chiến pháp chính của phó tướng chiếm ô chiến pháp thứ hai của tướng chính)",
-  // 北伐副本：游戏内活动名，官方越南语名未确认，按规则暂保留中文（待用户提供官方名）
 
-  // 底栏
   随机种子: 'Seed ngẫu nhiên',
   自动: 'Tự động',
   最大回合: 'Số lượt tối đa',
@@ -64,14 +59,12 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   推演模拟: 'Mô phỏng diễn biến',
   开始模拟: 'Bắt đầu mô phỏng',
 
-  // 配将区 · 队伍面板
   红队: 'Đội đỏ',
   蓝队: 'Đội xanh',
   部队加成: 'Buff',
   清空本队: 'Xóa team',
   保存预设: 'Lưu team',
 
-  // 武将池筛选 · 势力 / 兵种标签（键是数据值，只译显示文字）
   汉: 'Hán',
   魏: 'Ngụy',
   蜀: 'Thục',
@@ -92,7 +85,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   类别: 'Loại',
   全部: 'Tất cả',
 
-  // 武将详情
   武将详情: 'Chi tiết tướng',
   等级: 'Cấp',
   携带兵力: 'Quân mang theo',
@@ -109,12 +101,12 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   主战法未实现: 'CP chính chưa triển khai',
   无战法: 'Không có chiến pháp',
   攻击距离: 'Khoảng cách công kích',
-  // 四维属性（2026-12-30 术语表：攻击→Công、防御→Thủ、谋略→Mưu、速度→Tốc）
+
   攻击: 'Công',
   防御: 'Thủ',
   谋略: 'Mưu',
   速度: 'Tốc',
-  // 详情页按钮 / 陈寿特性槽（暂定）
+
   放入阵容: 'Đưa vào đội',
   '放入：{0}': 'Đưa vào: {0}',
   '装配战法（{0}）': 'Trang bị chiến pháp（{0}）',
@@ -125,7 +117,7 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '点击使用陈寿特性（一名武将仅能使用一种）': 'Nhấn để dùng đặc tính Trần Thọ (mỗi tướng chỉ dùng một loại)',
   放入阵容后可使用陈寿特性: 'Đưa vào đội rồi mới dùng được đặc tính Trần Thọ',
   清除陈寿特性: 'Xóa đặc tính Trần Thọ',
-  // 战法详情弹窗（暂定）
+
   战法详情: 'Chi tiết chiến pháp',
   满级效果: 'Hiệu quả cấp tối đa',
   '1级效果': 'Hiệu quả cấp 1',
@@ -182,7 +174,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   观看CG: 'Xem CG',
   '观看 CG': 'Xem CG',
 
-  // 武将详情 · 兵种 / 特性
   兵种转换: 'Chuyển binh chủng',
   '该武将暂无二级兵种转换数据（官方武将表未收录）': 'Tướng này chưa có dữ liệu chuyển binh chủng cấp 2 (chưa có trong bảng tướng chính thức)',
   '专属特性待补（占位）': 'Đặc tính riêng chưa bổ sung (tạm)',
@@ -193,7 +184,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '每个高级兵种 {0} 栏，选自本兵系特性池': 'Mỗi binh chủng nâng cao có {0} ô, chọn từ kho đặc tính cùng hệ',
   '转回基础兵种（{0}）': 'Trả về binh chủng gốc ({0})',
 
-  // 武将详情 · 方案
   套用: 'Áp dụng',
   删除: 'Xóa',
   还没有保存的方案: 'Chưa có phương án nào được lưu',
@@ -205,7 +195,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   保存当前配置: 'Lưu cấu hình hiện tại',
   '从武将池查看：放进阵容后可保存 / 套用方案': 'Xem từ kho tướng: đưa vào đội rồi mới lưu / áp dụng phương án được',
 
-  // 预设（第四批 · main.ts 通知 / 报错）
   '本机存储不可用，预设仅在本次会话内有效': "Bộ nhớ máy không khả dụng, team có sẵn chỉ giữ trong phiên này",
   '热门「{0}」': "Team meta「{0}」",
   '队内重复武将（{0}）': "Tướng bị trùng trong đội ({0})",
@@ -226,7 +215,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '保存预设 · {0}': "Lưu team có sẵn · {0}",
   '把当前{0}的三将配置（战法 / 兵种转换 / 宝物 / 属性加点）存为预设，下次一键上场': "Lưu cấu hình 3 tướng của {0} (chiến pháp / chuyển binh chủng / bảo vật / điểm thuộc tính) thành team có sẵn, lần sau vào trận chỉ cần một chạm",
 
-  // 主界面（第六批 · 暂定）
   安卓下载: "Tải SDK",
   "点击选择 {0}": "{0}",
   大营: "Đại doanh",
@@ -236,7 +224,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   "搜索武将名 / 拼音 / 势力 / SP…": "Tìm tên tướng / thế lực / SP…",
   "显示下架武将（{0}）": "Hiện tướng ngừng phát hành ({0})",
 
-  // 统计胜率 · 四档与木桩（第五批，用户定）
   木桩队伍: "Dummy team",
   斩首胜: "Thắng do đại doanh chết",
   斩首负: "Thua do đại doanh chết",
@@ -247,13 +234,11 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   切回侍卫: 'Quay lại vệ sĩ',
   改用可自由调四维的侍卫木桩: 'Đổi sang vệ sĩ bù nhìn, tự chỉnh được bốn chỉ số',
 
-  // 上阵 / 互斥（第四批）
   '互斥冲突：「{0}」与所选武将不能同队（同名/SP 武将互斥）': "Xung đột: 「{0}」 và tướng đã chọn không thể cùng đội (trùng tên / SP loại trừ nhau)",
   '「{0}」已在{1}上阵（同一队伍不能重复武将）': "「{0}」 đã có trong {1} (một đội không thể có hai tướng trùng nhau)",
   '「{0}」已在{1}（同一队伍不能重复武将）': "「{0}」 đã có trong {1} (một đội không thể có hai tướng trùng nhau)",
   '每名武将最多携带 2 个装配战法（主战法不占位，共最多 3 个）': "Mỗi tướng mang tối đa 2 chiến pháp trang bị (chiến pháp chính không chiếm chỗ, tối đa 3 tổng)",
 
-  // 运行 / 战报 / 同步（第四批）
   '配将区已同步：AI配将 页面写回了新方案': "Khu xếp tướng đã đồng bộ: trang AI xếp tướng đã ghi phương án mới",
   'AI配将进行中，点这里回去看': "AI xếp tướng đang chạy, bấm đây để quay lại xem",
   'AI配将：和配将台同一页，来回切换不会中断': "AI xếp tướng: cùng trang với bàn xếp tướng, chuyển qua lại không bị gián đoạn",
@@ -271,7 +256,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   统计胜率: "Thống kê tỉ lệ thắng",
   再打一场: "Đánh thêm một trận",
 
-  // 战报 · 简略（Tóm tắt）与统计胜率（Thống kê tỉ lệ thắng）（provisional，2026-12-31 暂定，待用户确认）
   '双方平局': 'Hòa',
   '伤兵': 'Thương binh',
   '阵亡': 'Tử trận',
@@ -304,7 +288,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '基础种子 {0} · 种子 {1}~{2} · {3} 场 · 耗时 {4}s': 'Seed gốc {0} · seed {1}~{2} · {3} trận · mất {4}s',
   '{0} vs {1} · 阵容/加点/站位取当前战报；每颗种子跑「正/反」两场（对调红蓝，消除先手偏向）': '{0} vs {1} · Đội hình / điểm cộng / vị trí lấy theo chiến báo hiện tại; mỗi seed chạy 2 trận «thuận / nghịch» (đổi đỏ–xanh, khử thiên vị đi trước)',
 
-  // 设置弹窗（第九批 · 直译，暂定）
   "① 模型接入": "① Liên kết model",
   "接口地址": "Địa chỉ API",
   "模型": "Model",
@@ -334,7 +317,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   "已清空偏好档案": "Đã xóa hồ sơ sở thích",
   "已清空我的 box（当前 {0} 个档案）": "Đã xóa Acc của tôi (hiện có {0} hồ sơ)",
 
-  // 宝物选择弹窗（「选择宝物」入口，provisional：待运营确认，见 docs/UI-越南语-待确认.md）
   '① 选宝物': '① Chọn bảo vật',
   '② 选词条': '② Chọn thuộc tính rèn',
   '③ 选数值': '③ Chọn chỉ số',
@@ -360,7 +342,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '官方区间 {0} ~ {1}': 'Khoảng chính thức {0} ~ {1}',
   '回合': 'lượt',
 
-  // 宝物格（槽位卡）与悬停提示
   '卸下宝物': 'Gỡ bảo vật',
   '点击选择宝物': 'Bấm để chọn bảo vật',
   '放入阵容后可佩戴宝物': 'Đưa tướng vào đội rồi mới trang bị được bảo vật',
@@ -368,14 +349,14 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '【锻造词条】': '【Thuộc tính rèn】',
   '未选择（点击图片可选）': 'Chưa chọn (bấm ảnh để chọn)',
   '（区间 {0}~{1}）': '(khoảng {0}~{1})',
-  // 战法背包
+
   战法背包: 'Túi chiến pháp',
   '显示 {0} / {1} 种可装配战法': 'Hiển thị {0} / {1} chiến pháp có thể trang bị',
   '共 {0} 种': 'Có {0} chiến pháp',
   '{0} 级': '{0} cấp',
   '筛选 ▾': 'Lọc ▾',
   百家词条: 'Từ điều Bách gia',
-  // 「Team có sẵn」面板（顶栏「预设」弹窗，provisional：待运营确认，见 docs/UI-越南语-待确认.md 第十八批）
+
   热门预设: 'Team meta',
   我的预设: 'Team của tôi',
   预设来源: 'Nguồn team có sẵn',
@@ -431,7 +412,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '红度 {0}/5': 'Độ đỏ {0}/5',
   ' · 特性 {0}': ' · Đặc tính {0}',
 
-  // 上传图片 · 识别队伍弹窗（presetUpload / presetScan / presetScanVision，provisional）
   "库里对得上这个名字的版本，点一下用它": "Bản trong kho khớp với tên này, bấm để dùng",
   "（没读到）": "(không đọc được)",
   "未识别": "Chưa nhận diện",
@@ -489,7 +469,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   "浏览器画布不可用，没法读取图片": "Canvas của trình duyệt không khả dụng, không đọc được ảnh",
   "本地识别引擎加载失败：{0}": "Bộ máy nhận diện cục bộ tải lỗi: {0}",
 
-  // 伤害测试实验室（木桩队伍 / 侍卫 / 分析页，provisional）
   "侍卫": "Vệ sĩ",
   "木桩·{0}": "Dummy · {0}",
   "换一支": "Đổi team khác",
@@ -536,7 +515,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   "模拟十次": "Mô phỏng 10 lần",
   "模拟五十次": "Mô phỏng 50 lần",
 
-  // 战报 · 统计 / 详情（2026-12-31，provisional，待用户确认）
   '红队（我方）': 'Đội đỏ (phe ta)',
   '蓝队（敌方）': 'Đội xanh (địch)',
   '红队胜利': 'Đội đỏ thắng',
@@ -640,7 +618,6 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '降低 {0}%': 'giảm {0}%',
   '（已触伤害下限保护，实际按降低 {0}% 结算）': ' (đã chạm mức bảo vệ sát thương tối thiểu, thực tế tính giảm {0}%)',
 
-  // 战报 · 统计页（武将 / 战法格）
   '未实现': 'Chưa triển khai',
   '次数 {0}': 'Số lần {0}',
   '杀伤 {0}': 'Sát thương {0}',

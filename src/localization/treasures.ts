@@ -48,8 +48,7 @@ export const TREASURE_VI: Readonly<Record<string, string>> = Object.freeze({
   '1135': 'Phấn Nhiêm',
 });
 
-/** Treasure type label keyed by Chinese TreasureType (刀 / 剑 / 长兵 / 弓 / 扇 / 其他). */
-// 注意：键是引擎取值（如五兵之烈按施法者宝物种类分支），只改显示文本，不改键。
+/** Treasure type label keyed by Chinese TreasureType. The keys are engine values that skills branch on, so never rename them. */
 export const TREASURE_TYPE_VI: Readonly<Record<string, string>> = Object.freeze({
   刀: 'Đao',
   剑: 'Kiếm',
@@ -59,11 +58,10 @@ export const TREASURE_TYPE_VI: Readonly<Record<string, string>> = Object.freeze(
   其他: 'Khác',
 });
 
-/** Forging affix name keyed by Chinese affix name (the `AFFIXES` key). */
+/** Forging affix name keyed by the `AFFIXES` key: the Chinese affix name, or a snake_case id for affixes without one. */
 export const AFFIX_VI: Readonly<Record<string, string>> = Object.freeze({
   穿影: 'Xuyên Ảnh',
   奋武: 'Phấn Võ',
-  // 无中文名的新词条：以 snake_case 键登记；说明未知时显示 "No data"（不回退中文）
   thien_chien: 'Thiện Chiến',
   tang_phong: 'Tàng Phong',
   骁锐: 'Tinh Nhuệ',
@@ -136,7 +134,7 @@ export const AFFIX_VI: Readonly<Record<string, string>> = Object.freeze({
   观星: 'Quán Tinh',
 });
 
-/** Forging affix description keyed by Chinese affix name. Keeps the `#min~max#` range markers. */
+/** Forging affix description, keyed like AFFIX_VI. Keeps the `#min~max#` range markers; unknown effects read "No data". */
 export const AFFIX_DESC_VI: Readonly<Record<string, string>> = Object.freeze({
   骁锐: 'Công tăng #5%~15%#',
   陷阵: 'Sát Thương tấn công thường tăng #10%~30%#',

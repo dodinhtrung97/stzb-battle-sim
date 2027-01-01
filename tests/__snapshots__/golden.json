@@ -46,7 +46,7 @@
           "facilityName": "疾风营",
           "unitId": "t1",
           "unitName": "普攻测试将",
-          "detail": "【普攻测试将】的速度属性提高了10(90)"
+          "detail": "【普攻测试将】thuộc tính Tốc tăng 10(90)"
         },
         {
           "type": "facility_bonus",
@@ -82,7 +82,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-front",
           "unitName": "木桩前锋",
-          "detail": "【木桩前锋】的速度属性提高了10(52)"
+          "detail": "【木桩前锋】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -91,7 +91,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-mid",
           "unitName": "木桩中军",
-          "detail": "【木桩中军】的速度属性提高了10(52)"
+          "detail": "【木桩中军】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -100,7 +100,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-back",
           "unitName": "木桩大营",
-          "detail": "【木桩大营】的速度属性提高了10(52)"
+          "detail": "【木桩大营】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -1413,7 +1413,7 @@
           "facilityName": "疾风营",
           "unitId": "t2a",
           "unitName": "突进将",
-          "detail": "【突进将】的速度属性提高了10(107)"
+          "detail": "【突进将】thuộc tính Tốc tăng 10(107)"
         },
         {
           "type": "facility_bonus",
@@ -1422,7 +1422,7 @@
           "facilityName": "疾风营",
           "unitId": "t2b",
           "unitName": "凿穿将",
-          "detail": "【凿穿将】的速度属性提高了10(91)"
+          "detail": "【凿穿将】thuộc tính Tốc tăng 10(91)"
         },
         {
           "type": "facility_bonus",
@@ -1431,7 +1431,7 @@
           "facilityName": "疾风营",
           "unitId": "t2c",
           "unitName": "无战法将",
-          "detail": "【无战法将】的速度属性提高了10(74)"
+          "detail": "【无战法将】thuộc tính Tốc tăng 10(74)"
         },
         {
           "type": "facility_bonus",
@@ -1467,7 +1467,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-front",
           "unitName": "木桩前锋",
-          "detail": "【木桩前锋】的速度属性提高了10(52)"
+          "detail": "【木桩前锋】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -1476,7 +1476,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-mid",
           "unitName": "木桩中军",
-          "detail": "【木桩中军】的速度属性提高了10(52)"
+          "detail": "【木桩中军】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -1485,7 +1485,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-back",
           "unitName": "木桩大营",
-          "detail": "【木桩大营】的速度属性提高了10(52)"
+          "detail": "【木桩大营】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -3907,7 +3907,7 @@
           "facilityName": "疾风营",
           "unitId": "t3b",
           "unitName": "突进将",
-          "detail": "【突进将】的速度属性提高了10(96)"
+          "detail": "【突进将】thuộc tính Tốc tăng 10(96)"
         },
         {
           "type": "facility_bonus",
@@ -3916,7 +3916,7 @@
           "facilityName": "疾风营",
           "unitId": "t3a",
           "unitName": "谋略将",
-          "detail": "【谋略将】的速度属性提高了10(80)"
+          "detail": "【谋略将】thuộc tính Tốc tăng 10(80)"
         },
         {
           "type": "facility_bonus",
@@ -3925,7 +3925,7 @@
           "facilityName": "疾风营",
           "unitId": "t3c",
           "unitName": "凿穿将",
-          "detail": "【凿穿将】的速度属性提高了10(69)"
+          "detail": "【凿穿将】thuộc tính Tốc tăng 10(69)"
         },
         {
           "type": "facility_bonus",
@@ -3961,7 +3961,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-front",
           "unitName": "木桩前锋",
-          "detail": "【木桩前锋】的速度属性提高了10(52)"
+          "detail": "【木桩前锋】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -3970,7 +3970,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-mid",
           "unitName": "木桩中军",
-          "detail": "【木桩中军】的速度属性提高了10(52)"
+          "detail": "【木桩中军】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -3979,7 +3979,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-back",
           "unitName": "木桩大营",
-          "detail": "【木桩大营】的速度属性提高了10(52)"
+          "detail": "【木桩大营】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -6478,7 +6478,7 @@
           "facilityName": "疾风营",
           "unitId": "t4a",
           "unitName": "满兵将",
-          "detail": "【满兵将】的速度属性提高了10(85)"
+          "detail": "【满兵将】thuộc tính Tốc tăng 10(85)"
         },
         {
           "type": "facility_bonus",
@@ -6487,7 +6487,7 @@
           "facilityName": "疾风营",
           "unitId": "t4b",
           "unitName": "中兵将",
-          "detail": "【中兵将】的速度属性提高了10(80)"
+          "detail": "【中兵将】thuộc tính Tốc tăng 10(80)"
         },
         {
           "type": "facility_bonus",
@@ -6496,7 +6496,7 @@
           "facilityName": "疾风营",
           "unitId": "t4c",
           "unitName": "低兵将",
-          "detail": "【低兵将】的速度属性提高了10(74)"
+          "detail": "【低兵将】thuộc tính Tốc tăng 10(74)"
         },
         {
           "type": "facility_bonus",
@@ -6532,7 +6532,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-front",
           "unitName": "木桩前锋",
-          "detail": "【木桩前锋】的速度属性提高了10(52)"
+          "detail": "【木桩前锋】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -6541,7 +6541,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-mid",
           "unitName": "木桩中军",
-          "detail": "【木桩中军】的速度属性提高了10(52)"
+          "detail": "【木桩中军】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -6550,7 +6550,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-back",
           "unitName": "木桩大营",
-          "detail": "【木桩大营】的速度属性提高了10(52)"
+          "detail": "【木桩大营】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -8475,7 +8475,7 @@
           "facilityName": "疾风营",
           "unitId": "t5a",
           "unitName": "短距将",
-          "detail": "【短距将】的速度属性提高了10(96)"
+          "detail": "【短距将】thuộc tính Tốc tăng 10(96)"
         },
         {
           "type": "facility_bonus",
@@ -8484,7 +8484,7 @@
           "facilityName": "疾风营",
           "unitId": "t5b",
           "unitName": "中距将",
-          "detail": "【中距将】的速度属性提高了10(85)"
+          "detail": "【中距将】thuộc tính Tốc tăng 10(85)"
         },
         {
           "type": "facility_bonus",
@@ -8493,7 +8493,7 @@
           "facilityName": "疾风营",
           "unitId": "t5c",
           "unitName": "长距将",
-          "detail": "【长距将】的速度属性提高了10(74)"
+          "detail": "【长距将】thuộc tính Tốc tăng 10(74)"
         },
         {
           "type": "facility_bonus",
@@ -8529,7 +8529,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-front",
           "unitName": "木桩前锋",
-          "detail": "【木桩前锋】的速度属性提高了10(52)"
+          "detail": "【木桩前锋】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -8538,7 +8538,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-mid",
           "unitName": "木桩中军",
-          "detail": "【木桩中军】的速度属性提高了10(52)"
+          "detail": "【木桩中军】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -8547,7 +8547,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-back",
           "unitName": "木桩大营",
-          "detail": "【木桩大营】的速度属性提高了10(52)"
+          "detail": "【木桩大营】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -10473,7 +10473,7 @@
           "facilityName": "疾风营",
           "unitId": "taishici",
           "unitName": "太史慈",
-          "detail": "【太史慈】的速度属性提高了10(109)"
+          "detail": "【太史慈】thuộc tính Tốc tăng 10(109)"
         },
         {
           "type": "facility_bonus",
@@ -10482,7 +10482,7 @@
           "facilityName": "疾风营",
           "unitId": "sunquan",
           "unitName": "孙权",
-          "detail": "【孙权】的速度属性提高了10(100)"
+          "detail": "【孙权】thuộc tính Tốc tăng 10(100)"
         },
         {
           "type": "facility_bonus",
@@ -10491,7 +10491,7 @@
           "facilityName": "疾风营",
           "unitId": "zhouyu",
           "unitName": "周瑜",
-          "detail": "【周瑜】的速度属性提高了10(93)"
+          "detail": "【周瑜】thuộc tính Tốc tăng 10(93)"
         },
         {
           "type": "facility_bonus",
@@ -10527,7 +10527,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-front",
           "unitName": "木桩前锋",
-          "detail": "【木桩前锋】的速度属性提高了10(52)"
+          "detail": "【木桩前锋】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -10536,7 +10536,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-mid",
           "unitName": "木桩中军",
-          "detail": "【木桩中军】的速度属性提高了10(52)"
+          "detail": "【木桩中军】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -10545,7 +10545,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-back",
           "unitName": "木桩大营",
-          "detail": "【木桩大营】的速度属性提高了10(52)"
+          "detail": "【木桩大营】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -12140,19 +12140,19 @@
           "type": "status_inflicted",
           "unitId": "enemy-front",
           "statusType": "cowardice",
-          "detail": "怯战 2 回合"
+          "detail": "Khiếp chiến 2 lượt"
         },
         {
           "type": "status_inflicted",
           "unitId": "enemy-mid",
           "statusType": "cowardice",
-          "detail": "怯战 2 回合"
+          "detail": "Khiếp chiến 2 lượt"
         },
         {
           "type": "status_inflicted",
           "unitId": "enemy-back",
           "statusType": "cowardice",
-          "detail": "怯战 2 回合"
+          "detail": "Khiếp chiến 2 lượt"
         },
         {
           "type": "unit_act_start",
@@ -12384,7 +12384,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-mid",
           "statusType": "confusion",
-          "detail": "混乱 1 回合"
+          "detail": "Hỗn loạn 1 lượt"
         },
         {
           "type": "unit_act_end",
@@ -12714,7 +12714,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-back",
           "statusType": "confusion",
-          "detail": "混乱 1 回合"
+          "detail": "Hỗn loạn 1 lượt"
         },
         {
           "type": "unit_act_end",
@@ -13015,7 +13015,7 @@
           "unitId": "enemy-back",
           "statusType": "confusion",
           "sourceSkillType": "pursuit",
-          "detail": "混乱已生效（先施加者生效，本次不生效）"
+          "detail": "Hỗn loạn已生效（先施加者生效，本次不生效）"
         },
         {
           "type": "unit_act_end",
@@ -13298,7 +13298,7 @@
           "facilityName": "疾风营",
           "unitId": "taishici",
           "unitName": "太史慈",
-          "detail": "【太史慈】的速度属性提高了10(109)"
+          "detail": "【太史慈】thuộc tính Tốc tăng 10(109)"
         },
         {
           "type": "facility_bonus",
@@ -13307,7 +13307,7 @@
           "facilityName": "疾风营",
           "unitId": "sunquan",
           "unitName": "孙权",
-          "detail": "【孙权】的速度属性提高了10(100)"
+          "detail": "【孙权】thuộc tính Tốc tăng 10(100)"
         },
         {
           "type": "facility_bonus",
@@ -13316,7 +13316,7 @@
           "facilityName": "疾风营",
           "unitId": "zhouyu",
           "unitName": "周瑜",
-          "detail": "【周瑜】的速度属性提高了10(93)"
+          "detail": "【周瑜】thuộc tính Tốc tăng 10(93)"
         },
         {
           "type": "facility_bonus",
@@ -13352,7 +13352,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-front",
           "unitName": "木桩前锋",
-          "detail": "【木桩前锋】的速度属性提高了10(52)"
+          "detail": "【木桩前锋】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -13361,7 +13361,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-mid",
           "unitName": "木桩中军",
-          "detail": "【木桩中军】的速度属性提高了10(52)"
+          "detail": "【木桩中军】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -13370,7 +13370,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-back",
           "unitName": "木桩大营",
-          "detail": "【木桩大营】的速度属性提高了10(52)"
+          "detail": "【木桩大营】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -13571,13 +13571,13 @@
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "combo",
-          "detail": "连击 3 回合"
+          "detail": "Liên kích 3 lượt"
         },
         {
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "attack_buff",
-          "detail": "【太史慈】【先驱突击】的效果使【太史慈】的攻击属性提高了30(158)"
+          "detail": "【太史慈】【先驱突击】的效果使【太史慈】thuộc tính Công tăng 30(158)"
         },
         {
           "type": "unit_act_start",
@@ -13840,7 +13840,7 @@
           "type": "status_inflicted",
           "unitId": "sunquan",
           "statusType": "damage_reduce",
-          "detail": "减伤 0.11 持续至战斗结束"
+          "detail": "Giảm sát thương 0.11 持续至战斗结束"
         },
         {
           "type": "unit_act_start",
@@ -14022,7 +14022,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-front",
           "statusType": "cowardice",
-          "detail": "怯战 1 回合"
+          "detail": "Khiếp chiến 1 lượt"
         },
         {
           "type": "unit_act_start",
@@ -14620,19 +14620,19 @@
           "type": "status_inflicted",
           "unitId": "enemy-front",
           "statusType": "cowardice",
-          "detail": "怯战 2 回合"
+          "detail": "Khiếp chiến 2 lượt"
         },
         {
           "type": "status_inflicted",
           "unitId": "enemy-mid",
           "statusType": "cowardice",
-          "detail": "怯战 2 回合"
+          "detail": "Khiếp chiến 2 lượt"
         },
         {
           "type": "status_inflicted",
           "unitId": "enemy-back",
           "statusType": "cowardice",
-          "detail": "怯战 2 回合"
+          "detail": "Khiếp chiến 2 lượt"
         },
         {
           "type": "prepare_end",
@@ -14660,13 +14660,13 @@
           "type": "status_inflicted",
           "unitId": "enemy-back",
           "statusType": "confusion",
-          "detail": "混乱 2 回合"
+          "detail": "Hỗn loạn 2 lượt"
         },
         {
           "type": "status_inflicted",
           "unitId": "enemy-front",
           "statusType": "confusion",
-          "detail": "混乱 2 回合"
+          "detail": "Hỗn loạn 2 lượt"
         },
         {
           "type": "unit_act_start",
@@ -14727,7 +14727,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-front",
           "statusType": "cowardice",
-          "detail": "怯战 1 回合"
+          "detail": "Khiếp chiến 1 lượt"
         },
         {
           "type": "no_attack_target",
@@ -14761,7 +14761,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-mid",
           "statusType": "cowardice",
-          "detail": "怯战 1 回合"
+          "detail": "Khiếp chiến 1 lượt"
         },
         {
           "type": "unit_act_start",
@@ -15311,7 +15311,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-mid",
           "statusType": "cowardice",
-          "detail": "怯战 1 回合"
+          "detail": "Khiếp chiến 1 lượt"
         },
         {
           "type": "unit_act_start",
@@ -15492,7 +15492,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-front",
           "statusType": "confusion",
-          "detail": "混乱 1 回合"
+          "detail": "Hỗn loạn 1 lượt"
         },
         {
           "type": "unit_act_start",
@@ -15726,21 +15726,21 @@
           "unitId": "enemy-front",
           "statusType": "cowardice",
           "sourceSkillType": "active",
-          "detail": "怯战已生效（先施加者生效，本次不生效）"
+          "detail": "Khiếp chiến已生效（先施加者生效，本次不生效）"
         },
         {
           "type": "status_conflict",
           "unitId": "enemy-mid",
           "statusType": "cowardice",
           "sourceSkillType": "active",
-          "detail": "怯战已生效（先施加者生效，本次不生效）"
+          "detail": "Khiếp chiến已生效（先施加者生效，本次不生效）"
         },
         {
           "type": "status_conflict",
           "unitId": "enemy-back",
           "statusType": "cowardice",
           "sourceSkillType": "active",
-          "detail": "怯战已生效（先施加者生效，本次不生效）"
+          "detail": "Khiếp chiến已生效（先施加者生效，本次不生效）"
         },
         {
           "type": "unit_act_start",
@@ -16085,13 +16085,13 @@
           "type": "status_inflicted",
           "unitId": "enemy-mid",
           "statusType": "confusion",
-          "detail": "混乱 2 回合"
+          "detail": "Hỗn loạn 2 lượt"
         },
         {
           "type": "status_inflicted",
           "unitId": "enemy-front",
           "statusType": "confusion",
-          "detail": "混乱 2 回合"
+          "detail": "Hỗn loạn 2 lượt"
         },
         {
           "type": "unit_act_start",
@@ -17198,13 +17198,13 @@
           "type": "status_inflicted",
           "unitId": "enemy-mid",
           "statusType": "confusion",
-          "detail": "混乱 2 回合"
+          "detail": "Hỗn loạn 2 lượt"
         },
         {
           "type": "status_inflicted",
           "unitId": "enemy-back",
           "statusType": "confusion",
-          "detail": "混乱 2 回合"
+          "detail": "Hỗn loạn 2 lượt"
         },
         {
           "type": "unit_act_start",
@@ -17397,7 +17397,7 @@
           "facilityName": "疾风营",
           "unitId": "taishici",
           "unitName": "太史慈",
-          "detail": "【太史慈】的速度属性提高了10(158)"
+          "detail": "【太史慈】thuộc tính Tốc tăng 10(158)"
         },
         {
           "type": "facility_bonus",
@@ -17406,7 +17406,7 @@
           "facilityName": "疾风营",
           "unitId": "sunquan",
           "unitName": "孙权",
-          "detail": "【孙权】的速度属性提高了10(151)"
+          "detail": "【孙权】thuộc tính Tốc tăng 10(151)"
         },
         {
           "type": "facility_bonus",
@@ -17415,7 +17415,7 @@
           "facilityName": "疾风营",
           "unitId": "zhouyu",
           "unitName": "周瑜",
-          "detail": "【周瑜】的速度属性提高了10(137)"
+          "detail": "【周瑜】thuộc tính Tốc tăng 10(137)"
         },
         {
           "type": "facility_bonus",
@@ -17451,7 +17451,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-front",
           "unitName": "木桩前锋",
-          "detail": "【木桩前锋】的速度属性提高了10(52)"
+          "detail": "【木桩前锋】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -17460,7 +17460,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-mid",
           "unitName": "木桩中军",
-          "detail": "【木桩中军】的速度属性提高了10(52)"
+          "detail": "【木桩中军】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -17469,7 +17469,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-back",
           "unitName": "木桩大营",
-          "detail": "【木桩大营】的速度属性提高了10(52)"
+          "detail": "【木桩大营】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -18230,19 +18230,19 @@
           "type": "status_inflicted",
           "unitId": "enemy-front",
           "statusType": "cowardice",
-          "detail": "怯战 2 回合"
+          "detail": "Khiếp chiến 2 lượt"
         },
         {
           "type": "status_inflicted",
           "unitId": "enemy-mid",
           "statusType": "cowardice",
-          "detail": "怯战 2 回合"
+          "detail": "Khiếp chiến 2 lượt"
         },
         {
           "type": "status_inflicted",
           "unitId": "enemy-back",
           "statusType": "cowardice",
-          "detail": "怯战 2 回合"
+          "detail": "Khiếp chiến 2 lượt"
         },
         {
           "type": "unit_act_start",
@@ -18992,7 +18992,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-front",
           "statusType": "confusion",
-          "detail": "混乱 1 回合"
+          "detail": "Hỗn loạn 1 lượt"
         },
         {
           "type": "unit_act_end",
@@ -19472,19 +19472,19 @@
           "type": "status_inflicted",
           "unitId": "enemy-front",
           "statusType": "cowardice",
-          "detail": "怯战 2 回合"
+          "detail": "Khiếp chiến 2 lượt"
         },
         {
           "type": "status_inflicted",
           "unitId": "enemy-mid",
           "statusType": "cowardice",
-          "detail": "怯战 2 回合"
+          "detail": "Khiếp chiến 2 lượt"
         },
         {
           "type": "status_inflicted",
           "unitId": "enemy-back",
           "statusType": "cowardice",
-          "detail": "怯战 2 回合"
+          "detail": "Khiếp chiến 2 lượt"
         },
         {
           "type": "unit_act_start",
@@ -20266,7 +20266,7 @@
           "facilityName": "疾风营",
           "unitId": "taishici",
           "unitName": "太史慈",
-          "detail": "【太史慈】的速度属性提高了10(149)"
+          "detail": "【太史慈】thuộc tính Tốc tăng 10(149)"
         },
         {
           "type": "facility_bonus",
@@ -20275,7 +20275,7 @@
           "facilityName": "疾风营",
           "unitId": "lvmeng",
           "unitName": "吕蒙",
-          "detail": "【吕蒙】的速度属性提高了10(129)"
+          "detail": "【吕蒙】thuộc tính Tốc tăng 10(129)"
         },
         {
           "type": "facility_bonus",
@@ -20284,7 +20284,7 @@
           "facilityName": "疾风营",
           "unitId": "weiyan",
           "unitName": "魏延",
-          "detail": "【魏延】的速度属性提高了10(111)"
+          "detail": "【魏延】thuộc tính Tốc tăng 10(111)"
         },
         {
           "type": "facility_bonus",
@@ -20320,7 +20320,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-front",
           "unitName": "木桩前锋",
-          "detail": "【木桩前锋】的速度属性提高了10(52)"
+          "detail": "【木桩前锋】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -20329,7 +20329,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-mid",
           "unitName": "木桩中军",
-          "detail": "【木桩中军】的速度属性提高了10(52)"
+          "detail": "【木桩中军】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -20338,7 +20338,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-back",
           "unitName": "木桩大营",
-          "detail": "【木桩大营】的速度属性提高了10(52)"
+          "detail": "【木桩大营】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -20603,7 +20603,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-front",
           "statusType": "confusion",
-          "detail": "混乱 1 回合"
+          "detail": "Hỗn loạn 1 lượt"
         },
         {
           "type": "unit_act_end",
@@ -20870,7 +20870,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-back",
           "statusType": "cowardice",
-          "detail": "怯战 1 回合"
+          "detail": "Khiếp chiến 1 lượt"
         },
         {
           "type": "unit_act_start",
@@ -21163,7 +21163,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-mid",
           "statusType": "cowardice",
-          "detail": "怯战 1 回合"
+          "detail": "Khiếp chiến 1 lượt"
         },
         {
           "type": "unit_act_start",
@@ -21204,7 +21204,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-back",
           "statusType": "cowardice",
-          "detail": "怯战 1 回合"
+          "detail": "Khiếp chiến 1 lượt"
         },
         {
           "type": "unit_act_start",
@@ -21737,7 +21737,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-front",
           "statusType": "confusion",
-          "detail": "混乱 1 回合"
+          "detail": "Hỗn loạn 1 lượt"
         },
         {
           "type": "unit_act_end",
@@ -22540,7 +22540,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-front",
           "statusType": "confusion",
-          "detail": "混乱 1 回合"
+          "detail": "Hỗn loạn 1 lượt"
         },
         {
           "type": "unit_act_end",
@@ -23147,7 +23147,7 @@
           "facilityName": "疾风营",
           "unitId": "taishici",
           "unitName": "太史慈",
-          "detail": "【太史慈】的速度属性提高了10(149)"
+          "detail": "【太史慈】thuộc tính Tốc tăng 10(149)"
         },
         {
           "type": "facility_bonus",
@@ -23156,7 +23156,7 @@
           "facilityName": "疾风营",
           "unitId": "sunquan",
           "unitName": "孙权",
-          "detail": "【孙权】的速度属性提高了10(144)"
+          "detail": "【孙权】thuộc tính Tốc tăng 10(144)"
         },
         {
           "type": "facility_bonus",
@@ -23165,7 +23165,7 @@
           "facilityName": "疾风营",
           "unitId": "weiguan",
           "unitName": "卫瓘",
-          "detail": "【卫瓘】的速度属性提高了10(112)"
+          "detail": "【卫瓘】thuộc tính Tốc tăng 10(112)"
         },
         {
           "type": "facility_bonus",
@@ -23201,7 +23201,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-front",
           "unitName": "木桩前锋",
-          "detail": "【木桩前锋】的速度属性提高了10(52)"
+          "detail": "【木桩前锋】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -23210,7 +23210,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-mid",
           "unitName": "木桩中军",
-          "detail": "【木桩中军】的速度属性提高了10(52)"
+          "detail": "【木桩中军】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -23219,7 +23219,7 @@
           "facilityName": "疾风营",
           "unitId": "enemy-back",
           "unitName": "木桩大营",
-          "detail": "【木桩大营】的速度属性提高了10(52)"
+          "detail": "【木桩大营】thuộc tính Tốc tăng 10(52)"
         },
         {
           "type": "facility_bonus",
@@ -23420,7 +23420,7 @@
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "attack_buff",
-          "detail": "【太史慈】执行来自【卫瓘】的【持节镇西】效果！\n【太史慈】的攻击属性提高了33(285)"
+          "detail": "【太史慈】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【太史慈】thuộc tính Công tăng 33(285)"
         },
         {
           "type": "attack_hit",
@@ -23497,7 +23497,7 @@
           "type": "status_inflicted",
           "unitId": "sunquan",
           "statusType": "attack_buff",
-          "detail": "【孙权】执行来自【卫瓘】的【持节镇西】效果！\n【孙权】的攻击属性提高了33(187)"
+          "detail": "【孙权】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【孙权】thuộc tính Công tăng 33(187)"
         },
         {
           "type": "attack_hit",
@@ -23540,7 +23540,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "attack_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的攻击属性提高了33(204)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Công tăng 33(204)"
         },
         {
           "type": "attack_hit",
@@ -23575,7 +23575,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "defense_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的防御属性提高了38(242)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Thủ tăng 38(242)"
         },
         {
           "type": "attack_hit",
@@ -23610,7 +23610,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "defense_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的防御属性提高了38(280)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Thủ tăng 38(280)"
         },
         {
           "type": "attack_hit",
@@ -23748,7 +23748,7 @@
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "attack_buff",
-          "detail": "【太史慈】执行来自【卫瓘】的【持节镇西】效果！\n【太史慈】的攻击属性提高了33(285)"
+          "detail": "【太史慈】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【太史慈】thuộc tính Công tăng 33(285)"
         },
         {
           "type": "attack_hit",
@@ -23859,7 +23859,7 @@
           "type": "status_inflicted",
           "unitId": "sunquan",
           "statusType": "attack_buff",
-          "detail": "【孙权】执行来自【卫瓘】的【持节镇西】效果！\n【孙权】的攻击属性提高了33(187)"
+          "detail": "【孙权】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【孙权】thuộc tính Công tăng 33(187)"
         },
         {
           "type": "attack_hit",
@@ -23902,7 +23902,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "attack_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的攻击属性提高了33(204)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Công tăng 33(204)"
         },
         {
           "type": "attack_hit",
@@ -23937,7 +23937,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "defense_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的防御属性提高了38(318)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Thủ tăng 38(318)"
         },
         {
           "type": "evasion_blocked",
@@ -23960,7 +23960,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "defense_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的防御属性提高了38(356)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Thủ tăng 38(356)"
         },
         {
           "type": "evasion_blocked",
@@ -24046,7 +24046,7 @@
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "attack_buff",
-          "detail": "【太史慈】执行来自【卫瓘】的【持节镇西】效果！\n【太史慈】的攻击属性提高了33(285)"
+          "detail": "【太史慈】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【太史慈】thuộc tính Công tăng 33(285)"
         },
         {
           "type": "attack_hit",
@@ -24123,7 +24123,7 @@
           "type": "status_inflicted",
           "unitId": "sunquan",
           "statusType": "attack_buff",
-          "detail": "【孙权】执行来自【卫瓘】的【持节镇西】效果！\n【孙权】的攻击属性提高了33(187)"
+          "detail": "【孙权】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【孙权】thuộc tính Công tăng 33(187)"
         },
         {
           "type": "attack_hit",
@@ -24166,7 +24166,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "attack_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的攻击属性提高了33(204)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Công tăng 33(204)"
         },
         {
           "type": "attack_hit",
@@ -24201,7 +24201,7 @@
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "defense_buff",
-          "detail": "【太史慈】执行来自【卫瓘】的【持节镇西】效果！\n【太史慈】的防御属性提高了38(238)"
+          "detail": "【太史慈】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【太史慈】thuộc tính Thủ tăng 38(238)"
         },
         {
           "type": "evasion_blocked",
@@ -24224,7 +24224,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "defense_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的防御属性提高了38(318)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Thủ tăng 38(318)"
         },
         {
           "type": "attack_hit",
@@ -24322,7 +24322,7 @@
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "attack_buff",
-          "detail": "【太史慈】执行来自【卫瓘】的【持节镇西】效果！\n【太史慈】的攻击属性提高了33(285)"
+          "detail": "【太史慈】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【太史慈】thuộc tính Công tăng 33(285)"
         },
         {
           "type": "evasion_blocked",
@@ -24365,7 +24365,7 @@
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "attack_buff",
-          "detail": "【太史慈】执行来自【卫瓘】的【持节镇西】效果！\n【太史慈】的攻击属性提高了33(318)"
+          "detail": "【太史慈】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【太史慈】thuộc tính Công tăng 33(318)"
         },
         {
           "type": "damage",
@@ -24399,7 +24399,7 @@
           "type": "status_inflicted",
           "unitId": "enemy-back",
           "statusType": "confusion",
-          "detail": "混乱 1 回合"
+          "detail": "Hỗn loạn 1 lượt"
         },
         {
           "type": "unit_act_end",
@@ -24433,7 +24433,7 @@
           "type": "status_inflicted",
           "unitId": "sunquan",
           "statusType": "attack_buff",
-          "detail": "【孙权】执行来自【卫瓘】的【持节镇西】效果！\n【孙权】的攻击属性提高了33(187)"
+          "detail": "【孙权】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【孙权】thuộc tính Công tăng 33(187)"
         },
         {
           "type": "attack_hit",
@@ -24476,7 +24476,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "attack_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的攻击属性提高了33(204)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Công tăng 33(204)"
         },
         {
           "type": "attack_hit",
@@ -24511,7 +24511,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "defense_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的防御属性提高了38(280)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Thủ tăng 38(280)"
         },
         {
           "type": "attack_hit",
@@ -24546,7 +24546,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "defense_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的防御属性提高了38(318)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Thủ tăng 38(318)"
         },
         {
           "type": "attack_hit",
@@ -24637,7 +24637,7 @@
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "attack_buff",
-          "detail": "【太史慈】执行来自【卫瓘】的【持节镇西】效果！\n【太史慈】的攻击属性提高了33(285)"
+          "detail": "【太史慈】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【太史慈】thuộc tính Công tăng 33(285)"
         },
         {
           "type": "attack_hit",
@@ -24743,7 +24743,7 @@
           "type": "status_inflicted",
           "unitId": "sunquan",
           "statusType": "attack_buff",
-          "detail": "【孙权】执行来自【卫瓘】的【持节镇西】效果！\n【孙权】的攻击属性提高了33(187)"
+          "detail": "【孙权】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【孙权】thuộc tính Công tăng 33(187)"
         },
         {
           "type": "attack_hit",
@@ -24786,7 +24786,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "attack_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的攻击属性提高了33(204)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Công tăng 33(204)"
         },
         {
           "type": "attack_hit",
@@ -24821,7 +24821,7 @@
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "defense_buff",
-          "detail": "【太史慈】执行来自【卫瓘】的【持节镇西】效果！\n【太史慈】的防御属性提高了38(238)"
+          "detail": "【太史慈】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【太史慈】thuộc tính Thủ tăng 38(238)"
         },
         {
           "type": "evasion_blocked",
@@ -24844,7 +24844,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "defense_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的防御属性提高了38(318)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Thủ tăng 38(318)"
         },
         {
           "type": "evasion_blocked",
@@ -24930,7 +24930,7 @@
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "attack_buff",
-          "detail": "【太史慈】执行来自【卫瓘】的【持节镇西】效果！\n【太史慈】的攻击属性提高了33(285)"
+          "detail": "【太史慈】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【太史慈】thuộc tính Công tăng 33(285)"
         },
         {
           "type": "attack_hit",
@@ -25007,7 +25007,7 @@
           "type": "status_inflicted",
           "unitId": "sunquan",
           "statusType": "attack_buff",
-          "detail": "【孙权】执行来自【卫瓘】的【持节镇西】效果！\n【孙权】的攻击属性提高了33(187)"
+          "detail": "【孙权】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【孙权】thuộc tính Công tăng 33(187)"
         },
         {
           "type": "attack_hit",
@@ -25050,7 +25050,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "attack_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的攻击属性提高了33(204)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Công tăng 33(204)"
         },
         {
           "type": "attack_hit",
@@ -25085,7 +25085,7 @@
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "defense_buff",
-          "detail": "【太史慈】执行来自【卫瓘】的【持节镇西】效果！\n【太史慈】的防御属性提高了38(276)"
+          "detail": "【太史慈】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【太史慈】thuộc tính Thủ tăng 38(276)"
         },
         {
           "type": "attack_hit",
@@ -25120,7 +25120,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "defense_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的防御属性提高了38(280)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Thủ tăng 38(280)"
         },
         {
           "type": "evasion_blocked",
@@ -25206,7 +25206,7 @@
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "attack_buff",
-          "detail": "【太史慈】执行来自【卫瓘】的【持节镇西】效果！\n【太史慈】的攻击属性提高了33(285)"
+          "detail": "【太史慈】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【太史慈】thuộc tính Công tăng 33(285)"
         },
         {
           "type": "attack_hit",
@@ -25283,7 +25283,7 @@
           "type": "status_inflicted",
           "unitId": "sunquan",
           "statusType": "attack_buff",
-          "detail": "【孙权】执行来自【卫瓘】的【持节镇西】效果！\n【孙权】的攻击属性提高了33(187)"
+          "detail": "【孙权】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【孙权】thuộc tính Công tăng 33(187)"
         },
         {
           "type": "attack_hit",
@@ -25326,7 +25326,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "attack_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的攻击属性提高了33(204)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Công tăng 33(204)"
         },
         {
           "type": "attack_hit",
@@ -25361,7 +25361,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "defense_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的防御属性提高了38(280)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Thủ tăng 38(280)"
         },
         {
           "type": "attack_hit",
@@ -25396,7 +25396,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "defense_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的防御属性提高了38(318)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Thủ tăng 38(318)"
         },
         {
           "type": "attack_hit",
@@ -25494,7 +25494,7 @@
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "attack_buff",
-          "detail": "【太史慈】执行来自【卫瓘】的【持节镇西】效果！\n【太史慈】的攻击属性提高了33(285)"
+          "detail": "【太史慈】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【太史慈】thuộc tính Công tăng 33(285)"
         },
         {
           "type": "attack_hit",
@@ -25571,7 +25571,7 @@
           "type": "status_inflicted",
           "unitId": "sunquan",
           "statusType": "attack_buff",
-          "detail": "【孙权】执行来自【卫瓘】的【持节镇西】效果！\n【孙权】的攻击属性提高了33(187)"
+          "detail": "【孙权】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【孙权】thuộc tính Công tăng 33(187)"
         },
         {
           "type": "attack_hit",
@@ -25614,7 +25614,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "attack_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的攻击属性提高了33(204)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Công tăng 33(204)"
         },
         {
           "type": "attack_hit",
@@ -25649,7 +25649,7 @@
           "type": "status_inflicted",
           "unitId": "taishici",
           "statusType": "defense_buff",
-          "detail": "【太史慈】执行来自【卫瓘】的【持节镇西】效果！\n【太史慈】的防御属性提高了38(238)"
+          "detail": "【太史慈】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【太史慈】thuộc tính Thủ tăng 38(238)"
         },
         {
           "type": "attack_hit",
@@ -25684,7 +25684,7 @@
           "type": "status_inflicted",
           "unitId": "weiguan",
           "statusType": "defense_buff",
-          "detail": "【卫瓘】执行来自【卫瓘】的【持节镇西】效果！\n【卫瓘】的防御属性提高了38(318)"
+          "detail": "【卫瓘】nhận hiệu quả【Trấn Tây】từ【卫瓘】!\n【卫瓘】thuộc tính Thủ tăng 38(318)"
         },
         {
           "type": "attack_hit",

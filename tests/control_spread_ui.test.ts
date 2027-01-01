@@ -14,6 +14,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createBattleView } from '../web/battleView';
+import { statusVi } from '../src/localization';
 import { runBattle } from '../src/engine/combat';
 import { recordToGeneral, leveledFromRecord } from '../src/data/hero-utils';
 import type { General } from '../src/engine/types';
@@ -62,11 +63,11 @@ describe('详细战报 · 控制扩散可见性', () => {
     view.setRound(3);
     const text = view.el.textContent ?? '';
 
-    expect(text).toContain('暴走已生效（先施加者生效，本次不生效）');
+    expect(text).toContain(`${statusVi('rampage')}已生效（先施加者生效，本次不生效）`);
     expect(text).not.toContain('（刷新）');
     // 本回合额外目标已经处于暴走 → 本次不生效，标记保留（不发「已用掉」）
     expect(text).toContain('的控制扩散额外命中（该目标已有此控制，先施加者生效，本次不生效）');
-    expect(text).not.toContain('的控制扩散已用掉');
+    expect(text).not.toContain('khống chế lan tỏa đã dùng hết');
 
     document.body.innerHTML = '';
   });

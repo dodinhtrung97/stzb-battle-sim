@@ -19,6 +19,7 @@
  *    （用户 2026-10-24 报障「刘徽会增幅策略伤害的伤害率，但黄盖的燃烧伤害率一直没有变化」）。
  */
 import { describe, it, expect, beforeAll } from 'vitest';
+import { statusVi } from '../src/localization';
 import { Rng } from '../src/engine/rng';
 import { triggerActiveSkill, triggerCommandSkills, inflictStatus, type CombatContext } from '../src/engine/action';
 import { runBattle } from '../src/engine/combat';
@@ -269,14 +270,14 @@ describe('敛微穷极 · 谋略类 DoT 也吃浮动（用户 2026-10-24 报障�
     return { status, line };
   }
 
-  it('燃烧 360% → 459%（×127.5%），状态行同步，冻结伤害的主伤害项同比放大', () => {
+  it('burning 360% → 459% (×127.5%): the status line matches and the frozen main damage scales equally', () => {
     const fluxed = applyDot(true, 'burning', 360);
     expect(fluxed.status?.rate).toBe(459);
-    expect(fluxed.line?.detail).toContain('燃烧 459%');
+    expect(fluxed.line?.detail).toContain(`${statusVi('burning')} 459%`);
 
     const base = applyDot(false, 'burning', 360);
     expect(base.status?.rate).toBe(360);
-    expect(base.line?.detail).toContain('燃烧 360%');
+    expect(base.line?.detail).toContain(`${statusVi('burning')} 360%`);
 
     const ratio = fluxed.status!.stored!.breakdown.main / base.status!.stored!.breakdown.main;
     expect(Math.abs(ratio - 1.275)).toBeLessThan(0.01);

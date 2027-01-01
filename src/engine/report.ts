@@ -243,6 +243,9 @@ function renderEvent(lines: string[], ev: BattleEvent): void {
     case 'heal':
       lines.push(`  ✚ ${ev.targetId} 恢复兵力 ${fmt(ev.amount)}（${fmt(ev.before)} → ${fmt(ev.after)}）`);
       break;
+    case 'cover':
+      lines.push(`  ⛨ Hộ vệ: ${ev.unitId} chắn đòn thường cho ${ev.targetId}`);
+      break;
     case 'share_damage':
       // 伤害分摊（言出必克 / 雅虑适时）：unitId 替 targetId 承担 amount；引擎分摊时不另发 damage 事件
       lines.push(`  ⇄ ${ev.unitId} 为 ${ev.targetId} 分摊伤害 ${fmt(ev.amount)}（${skillVi(ev.skillId) ?? SKILL_REGISTRY[ev.skillId]?.name ?? ev.skillId}）${afterSuffix(ev.afterTroops)}`);

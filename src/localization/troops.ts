@@ -1,11 +1,11 @@
 /**
- * 二级兵种（兵种转换）页的越南语（暂定）：兵种名 / 兵系 / 通用特性 / 专属特性。
- * 键 = 中文原文（与 HERO_VI / SKILL_VI 同口径）；查不到时调用方回落到中文。
- * 属性词：攻击→Công、防御→Thủ、谋略→Mưu、速度→Tốc（术语表，2026-12-30）。
- * ⚠️ 全部为暂定译文，未经官方客户端核对。
+ * Vietnamese text for the secondary troop (troop conversion) page: troop names, lines, shared traits and exclusive traits.
+ * Keys are the Chinese source text; callers fall back to Chinese when a key is missing.
+ * Stat terms: 攻击 → Công, 防御 → Thủ, 谋略 → Mưu, 速度 → Tốc.
+ * All entries are provisional and unchecked against the official client.
  */
 
-/** 二级兵种名 → 越南语 */
+/** Secondary troop names. */
 export const TROOP_VI: Readonly<Record<string, string>> = Object.freeze({
   长弓兵: 'Trường cung binh',
   弩兵: 'Nỗ binh',
@@ -55,14 +55,14 @@ export const TROOP_VI: Readonly<Record<string, string>> = Object.freeze({
   木牛流马: 'Mộc Ngưu Lưu Mã',
 });
 
-/** 兵系 → 越南语 */
+/** Troop lines. */
 export const FAMILY_VI: Readonly<Record<string, string>> = Object.freeze({
   步兵系: 'Hệ bộ binh',
   弓兵系: 'Hệ cung binh',
   骑兵系: 'Hệ kỵ binh',
 });
 
-/** 通用特性（兵系特性池）→ 越南语 */
+/** Shared traits from the troop line pool. */
 export const TRAIT_VI: Readonly<Record<string, string>> = Object.freeze({
   守备: 'Phòng bị',
   利刃: 'Lợi nhẫn',
@@ -81,7 +81,7 @@ export const TRAIT_VI: Readonly<Record<string, string>> = Object.freeze({
   挫锐: 'Áp chế nhuệ khí',
 });
 
-/** 专属特性（兵种自带、不可更换）原文整句 → 越南语 */
+/** Exclusive traits (built into the troop, not replaceable), keyed by the full source sentence. */
 export const EXCLUSIVE_TRAIT_VI: Readonly<Record<string, string>> = Object.freeze({
   '先发：前 2 回合优先行动': 'Tiên phát: 2 lượt đầu ưu tiên hành động',
   '远离：攻击距离 +1': 'Viễn ly: khoảng cách công kích +1',
@@ -158,9 +158,9 @@ export const EXCLUSIVE_TRAIT_VI: Readonly<Record<string, string>> = Object.freez
 });
 
 /**
- * 特性名 → 越南语短名。通用特性查 TRAIT_VI；专属特性（如「冲阵」「轻装」「迎击」）
- * 原文只存在于 EXCLUSIVE_TRAIT_VI 的整句键里（「冲阵：…」），取其冒号前的译名。
- * 查不到回落原文。
+ * Short Vietnamese name of a trait. Shared traits come from TRAIT_VI. Exclusive traits exist only as
+ * full-sentence keys in EXCLUSIVE_TRAIT_VI ("name：effect"), so the translated part before the colon is used.
+ * Falls back to the source text.
  */
 export function traitVi(name: string): string {
   const direct = TRAIT_VI[name];

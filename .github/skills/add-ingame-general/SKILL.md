@@ -345,6 +345,7 @@ Follow `enhance-skill-translation`:
 - preserve source Chinese data
 - preserve English engine keys
 - never invent an official Vietnamese name
+- add `OFFICIAL_SKILL_NAME_IDS` only when the name was confirmed from an official Vietnamese client screenshot or the operator confirms it is official; never mark it with a trailing comment
 - add `OFFICIAL_SKILL_DESC_IDS` only when the description was confirmed from an official Vietnamese client screenshot or exact official client text
 - use provisional entries when the operator confirms the text is not official
 

@@ -107,6 +107,7 @@ Follow `enhance-skill-translation` rules:
 - preserve source Chinese data
 - never overwrite source names/descriptions
 - never invent an official Vietnamese name
+- add `OFFICIAL_SKILL_NAME_IDS` only when the name was confirmed from an official Vietnamese client screenshot or the operator confirms it is official; never mark it with a trailing comment
 - add `OFFICIAL_SKILL_DESC_IDS` only when the description was confirmed from an official Vietnamese client screenshot or exact official client text
 - use a provisional Vietnamese entry when the operator confirms the text is not official
 
@@ -195,7 +196,7 @@ When adding a new skill, inspect every relevant surface:
 - `scripts/seed_heroes.sql`: generated hero seed, when the hero mapping changes
 - `src/data/listing.ts`: `OFFLINE_MAIN_SKILLS`, when a scaled segment has unconfirmed growth
 - `src/localization/skills.ts`: Vietnamese name/description
-- `src/data/skills.ts` comments: source/rating/mechanics caveats
+- `docs/`: source/rating/mechanics caveats (not code comments; see "Code comments" in `AGENTS.md`)
 
 Do not manually edit generated files when the generation script can produce them.
 

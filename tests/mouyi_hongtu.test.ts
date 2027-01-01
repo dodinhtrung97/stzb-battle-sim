@@ -7,6 +7,7 @@
  *  - 不同指挥战法的士气提高冲突，数值取较高
  */
 import { describe, it, expect, beforeAll } from 'vitest';
+import { statusVi } from '../src/localization';
 import { runBattle } from '../src/engine/combat';
 import { inflictStatus, getStatus, effectiveMorale, tickRoundStartStatuses } from '../src/engine/action';
 import type { CombatContext } from '../src/engine/action';
@@ -160,7 +161,7 @@ describe('谋议宏图（司马炎，一类指挥：全军减伤 8/8 衰减 + �
       (e): e is Extract<BattleEvent, { type: 'status_inflicted' }> =>
         e.type === 'status_inflicted' && e.statusType === 'damage_reduce' && e.detail.includes('剩余 8/8')
     )!;
-    const baseRate = parseFloat(r1Reduce.detail.match(/减伤 ([\d.]+)/)![1]);
+    const baseRate = parseFloat(r1Reduce.detail.match(new RegExp(`${statusVi('damage_reduce')} ([\\d.]+)`))![1]);
     expect(baseRate).toBeGreaterThan(0.3);
 
     const ctx = makeCtx();
