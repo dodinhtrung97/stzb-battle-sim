@@ -62,7 +62,7 @@ __pycache__/
 /design-demos/
 
 # Claude Code 本地技能副本（.github/skills 为源，不入库）
-/.claude/
+# /.claude/
 
-# eval-top-5-configurable-teams：本地搜索账本与报告（含账号数据，不入库）
-/.eval-ledger/
+# # eval-top-5-configurable-teams：本地搜索账本与报告（含账号数据，不入库）
+# /.eval-ledger/

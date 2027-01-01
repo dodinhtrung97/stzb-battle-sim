@@ -1,0 +1,56 @@
+[
+ {
+  "id": "lowered-then-burned",
+  "label": "Lục Tốn XP + Tào Tháo (Ngụy): each round Lục Tốn gives allies 2 layers that soften the next hits they take, and each layer used has a 50% chance to burn an enemy, with every later burn 80% stronger, while Tào Tháo lowers every enemy stat by 15% for the whole battle, so the burns land on weaker strategy, whoever the third hero is",
+  "heroes": [
+   "h791",
+   "h23"
+  ],
+  "skills": []
+ },
+ {
+  "id": "lowered-then-opened",
+  "label": "Triệu Vân (Thục) + Tào Tháo (Ngụy): Tào Tháo lowers every enemy stat by 15% for the whole battle and gives the team 1 more attack distance, so Triệu Vân's two strikes land on weaker defence, and the first enemy they hit then takes 20% more damage for the rest of the battle, whoever the third hero is",
+  "heroes": [
+   "zhaoyun",
+   "h23"
+  ],
+  "skills": []
+ },
+ {
+  "id": "exposed-before-fear",
+  "label": "Bàng Thống + Trình Dục XP: each time an enemy is about to receive fear or a curse, Trình Dục has a 50% chance to make them take 30% more damage that round, and Bàng Thống puts both fear and a curse on 2 enemies at once, so there are several chances and the lasting damage is fixed at the raised value, whoever the third hero is",
+  "heroes": [
+   "h477",
+   "h787"
+  ],
+  "skills": []
+ },
+ {
+  "id": "early-boost-double-strike",
+  "label": "Lữ Bố (Quần) + Tào Thuần: Tào Thuần raises attack damage by 50% from the first round, fading by 1/8 each round, and Lữ Bố strikes a group twice with one strategem while ignoring troop counters, so both strikes land during the strongest rounds, whoever the third hero is",
+  "heroes": [
+   "h479",
+   "h498"
+  ],
+  "skills": []
+ },
+ {
+  "id": "silenced-and-softened",
+  "label": "Trương Xuân Hoa + Lục Tốn XP: Trương Xuân Hoa cuts the damage of a group of enemies by 48% and stops their active strategems for 2 rounds, and each round Lục Tốn gives allies 2 layers that soften the next hits and can burn an enemy when used, so the team outlasts the enemy while the burns add up, whoever the third hero is",
+  "heroes": [
+   "h29",
+   "h791"
+  ],
+  "skills": []
+ },
+ {
+  "id": "two-steady-attackers",
+  "label": "Quan Ngân Bình + Ngụy Diên: Quan Ngân Bình strikes a group of enemies every turn and raises her own attack damage by 40%, and when Ngụy Diên triggers, he and the fastest ally each strike the enemy main and middle camps, so a fast Quan Ngân Bình gets extra strikes that can carry her raised damage, whoever the third hero is",
+  "heroes": [
+   "h72",
+   "weiyan"
+  ],
+  "skills": []
+ }
+]

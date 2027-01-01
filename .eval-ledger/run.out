@@ -1,0 +1,90 @@
+# Team search report · your account
+
+- Opponents: 17 Team meta teams, level 40. Our redness is fixed at 0. Engine `c72514621132d6ae`.
+- Team cost limit: 10. Account: 110 heroes, 157 strategems, 25 weapons.
+- This run: 167,416 battles in 235 s. 12 new lines, 92 tries, 34 improvements.
+- Bar: **Ngô Đốc (Chặn Đánh)** at 58.5% ±1.6 (3740 battles). Presets are never used as a starting point.
+- Best finding: 3.3% ±0.9 (1700 battles), 0 cards, 3.3% after the charge: below the bar.
+- Tung hoành cards: at most 2 per team, and each costs 2 points of win rate and of score. The order and the comparison with the bar use the win rate after the charge.
+
+## Top 10 findings
+
+One build per hero trio, verified on seeds the search never used. ± is two standard errors. Win and draw rates come from the battle count shown.
+
+| # | Win | Advantage draw | Disadvantage draw | Loss | Battles | Cards | Win after charge | Against the bar | Line | Cost | Team (hero: strategems; weapon; troop [traits]; free points; Trần Thọ effect) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 3.3% ±0.9 | 1.9% | 22.5% | 72.2% | 1700 | 0 | 3.3% | below the bar | hypothesis, incubating | 9.5 | Lục Tốn XP: Kích Thủy + Trảm Thiết; Đại Tướng (Củng Cố 20); Nỗ binh [Vu hồi, Tề xạ]; {S40}; no Trần Thọ effect / Tào Thuần: Tị Phong + Doanh Kiệt; Đồng Tố (Anh Dũng 9); Khinh kỵ binh [Áp chế nhuệ khí, Tật hành]; {S40}; no Trần Thọ effect / Tào Tháo (Ngụy): Thừa Kích + Phượng Nghi Đình; Đại Tướng (Củng Cố 14); Trọng kỵ binh [Nhiễu hậu, Khó đoán]; {D40}; no Trần Thọ effect |
+| 2 | 2.8% ±0.8 | 4.5% | 26.4% | 66.4% | 1700 | 0 | 2.8% | below the bar | hypothesis, incubating | 8.5 | Trương Xuân Hoa: Nội Hân Thế Trạch + Dụ Địch Đi Sâu; Vị Đến Tam Công (Suy Tính Kỹ Lưỡng 8); Nỗ binh [Tản xạ, Vu hồi]; {D60}; no Trần Thọ effect / Lục Tốn XP: Phạt Mưu + Giáng Phong; Đại Tướng (Nhạy Bén 6); Trường cung binh [Tản xạ, Tề xạ]; {S40}; Xuất sư · Trì trọng / Điêu Thuyền (Hán): Hợp tung liên hoành + Phá Hồn; Phấn Nhiêm (Hãm Trận 20); Nỗ binh [Địa lợi, Tản xạ]; {A60}; no Trần Thọ effect |
+| 3 | 1.0% ±0.5 | 3.0% | 18.1% | 77.9% | 1700 | 0 | 1.0% | below the bar | hypothesis, incubating | 9.5 | Tào Thuần: Không Thành + Đồng lòng; Bột Hải; Thiết kỵ binh [Xuất kỳ, Khó đoán]; {A40}; no Trần Thọ effect / Lữ Bố (Quần): Lịch Quân + Kiêu Hùng; Đại Tướng (Củng Cố 15); Trường cung binh [Địa lợi, Tản xạ]; {A40}; Chí lệ 9 / Trương Ninh: Công Tâm + Thừa Cơ; Sao Hán (Cứu Thế 15); Nỗ binh [Trực xạ, Vu hồi]; {A60}; no Trần Thọ effect |
+| 4 | 0.3% ±0.8 | 5.9% | 32.9% | 60.9% | 340 | 0 | 0.3% | below the bar | hypothesis, incubating | 9.5 | Triệu Vân: Thừa Kích + Đinh Quân Sơn; Đại Tướng (Củng Cố 16); Trường thương binh [Dũng nghị, Văn thao]; {A40}; Tinh tiến · Tốc 5% / Mã Lương: Kỷ Giác + Võ Phong; Chân Cương (Phá Địch 20); Trọng bộ binh [Lợi nhẫn, Văn thao]; {Sp40}; Thẩm thận · Mưu 5% / Tào Tháo (Ngụy): Điểu Vân Binh + Tam Quân Chúng; Đồng Tố (Tinh Nhuệ 15); Thiết kỵ binh [Nhiễu hậu, Áp chế nhuệ khí]; {Sp40}; no Trần Thọ effect |
+| 5 | 0.3% ±0.8 | 2.9% | 29.1% | 67.6% | 340 | 0 | 0.3% | below the bar | hypothesis, incubating | 9.5 | Bàng Thống: Ban Thưởng + Quân Đột Kích; Du Phiêu (Tính Toán 15); Trọng bộ binh [Dũng nghị, Phòng bị]; {A40}; Chí lệ 9 / Tư Mã Ý (Tấn): Bất Cập + Thiện Binh Bất Quả; Du Phiêu (Tính Toán 9); Bạch y tử sĩ [Lợi nhẫn, Dũng nghị]; {Sp40}; Tinh tiến · Tốc 5% / Trình Dục: Uy chấn Tiêu Dao + Dĩ Trực Báo Oán; Đằng Xà (Khích Lệ 19); Trường cung binh [Vu hồi, Tề xạ]; {A40}; no Trần Thọ effect |
+| 6 | 0.3% ±0.8 | 0.0% | 12.9% | 86.8% | 340 | 0 | 0.3% | below the bar | fresh, incubating | 9.5 | Vệ Quán: Sơ Số + Tị Thủy Quan; Sao Hán (Cứu Thế 15); Trường thương binh [Lợi nhẫn, Dũng nghị]; {D40}; no Trần Thọ effect / Hoàng Phủ Tung: Thế Vô Hư Động + Thiết Kim Qua; Khuất Lư; Cấm vệ [Phòng bị, Văn thao]; {S40}; no Trần Thọ effect / Viên Thiệu (Quần): Hỏa Tích + Tam Quân Cùng Xuất; Đồng Tố (Tinh Nhuệ 15); Trường cung binh [Trực xạ, Vu hồi]; {S40}; Tinh tiến · Tốc 5% |
+| 7 | 0.0% ±0.6 | 0.9% | 19.4% | 79.7% | 340 | 0 | 0.0% | below the bar | fresh, incubating | 8.5 | Hứa Thiệu: Bất Công + Thiết Kim Qua; Thiên Vấn; Tử sĩ [Vu hồi, Tề xạ]; {A40}; Thẩm thận · Công 5% / Trương Giác: Cầu Đương Dương + Tiên Thủ; Thừa Ảnh (Thiên Phú 15); Tử sĩ [Tản xạ, Vu hồi]; {A40}; no Trần Thọ effect / Chu Thái: Lợi Ích Cửu Biến + Hiểu Rõ; Sơn Quân; Trọng bộ binh [Liệt trận, Phòng bị]; {S40}; Xuất sư · Trì trọng |
+| 8 | 0.0% ±0.6 | 0.6% | 40.0% | 59.4% | 340 | 0 | 0.0% | below the bar | fresh, incubating | 9.5 | Tôn Quyền: Lạc Lôi + Ngư Lân; Biệt Minh (Cấn Chi 23); Trường cung binh [Vu hồi, Tề xạ]; {A20 Sp20}; Tinh tiến · Tốc 5% / Linh Đế: Tỏa Nhuệ + Tiên Thủ; Vị Đến Tam Công (Thiên Phú 9); Nỗ binh [Địa lợi, Tề xạ]; {A40}; no Trần Thọ effect / Gia Cát Lượng (Thục): Hợp Chúng + Vô Tâm; Thừa Ảnh (Thiên Phú 9); Trường cung binh [Vu hồi, Tề xạ]; {S40}; no Trần Thọ effect |
+| 9 | 0.0% ±0.6 | 0.3% | 17.1% | 82.6% | 340 | 0 | 0.0% | below the bar | fresh, incubating | 9.5 | Tư Mã Ý (Tấn): Độc Tuyền + Đồng lòng; Chướng Nhật (Hoặc Ngôn 2); Cấm vệ [Liệt trận, Phòng bị]; {A40}; no Trần Thọ effect / Lỗ Túc: Ban Thưởng + Bí Kíp Viện Quân; Tỷ Dực (Cứu Thế 8); Trường thương binh [Lợi nhẫn, Dũng nghị]; {D20 Sp20}; Tinh tiến · Thủ 5% / Tào Thuần: Kích Thủy + Tị Thủy Quan; Phấn Nhiêm (Hãm Trận 20); Thiết kỵ binh [Tật hành, Khó đoán]; {D40}; no Trần Thọ effect |
+| 10 | 0.0% ±0.6 | 0.3% | 15.0% | 84.7% | 340 | 0 | 0.0% | below the bar | hypothesis, incubating | 9 | Ngụy Diên: Phản Gián + Phong Thanh Hạc Lệ; Thừa Ảnh (Thiên Phú 10); Trường thương binh [Lợi nhẫn, Văn thao]; {S40}; Thẩm thận · Công 5% / Điển Vi: Cứu Chủ + Đinh Quân Sơn; Yểm Nhật; Trường thương binh [Lợi nhẫn, Phòng bị]; {A40}; no Trần Thọ effect / Quan Ngân Bình: Hoành Ách + Liên Hoàn; Ô Hiệu (Suy Tính Kỹ Lưỡng 14); Trọng bộ binh [Liệt trận, Phòng bị]; {S60}; Chí lệ 9 |
+
+## Lines
+
+12 lines: 12 incubating, 0 open, 0 peaked. 0 lines and 0 tries came from earlier runs.
+One-time change this run: Tung hoành cards are now charged. 0 lines used them; 0 of these were peaked and reopened, and 0 went back to an earlier build that scores better with the charge. Before any new try, the mean score of the 10 best lines went from 0.000 to 0.000 through the charge alone.
+A line is peaked after 60 tries in a row without an improvement. Open lines have not reached their potential and are not judged.
+
+At 30 and 80 tries the better half of the lines goes on; the others wait and are not judged. 0 lines are going on now. Tries this run: new (under 30 tries) 92, 30–79 tries 0, 80–199 tries 0, leaders (200+ tries) 0.
+
+### Most promising lines still improving
+
+| Heroes | Origin | Status | Score, start → now | Tries | Improvements | Tries since last improvement |
+| --- | --- | --- | --- | --- | --- | --- |
+
+### Best peaked lines
+
+| Heroes | Origin | Status | Score, start → now | Tries | Improvements | Tries since last improvement |
+| --- | --- | --- | --- | --- | --- | --- |
+
+## Hypotheses
+
+| Hypothesis | Lines | Peaked | Tries | Best score | Best verified win |
+| --- | --- | --- | --- | --- | --- |
+| Lục Tốn XP + Tào Tháo (Ngụy): each round Lục Tốn gives allies 2 layers that soften the next hits they take, and each layer used has a 50% chance to burn an enemy, with every later burn 80% stronger, while Tào Tháo lowers every enemy stat by 15% for the whole battle, so the burns land on weaker strategy, whoever the third hero is | 1 | 0 | 5 | 0.123 | 3.3% (1700 battles, 0 cards) |
+| Triệu Vân (Thục) + Tào Tháo (Ngụy): Tào Tháo lowers every enemy stat by 15% for the whole battle and gives the team 1 more attack distance, so Triệu Vân's two strikes land on weaker defence, and the first enemy they hit then takes 20% more damage for the rest of the battle, whoever the third hero is | 1 | 0 | 7 | 0.119 | 0.3% (340 battles, 0 cards) |
+| Bàng Thống + Trình Dục XP: each time an enemy is about to receive fear or a curse, Trình Dục has a 50% chance to make them take 30% more damage that round, and Bàng Thống puts both fear and a curse on 2 enemies at once, so there are several chances and the lasting damage is fixed at the raised value, whoever the third hero is | 1 | 0 | 10 | 0.083 | 0.3% (340 battles, 0 cards) |
+| Lữ Bố (Quần) + Tào Thuần: Tào Thuần raises attack damage by 50% from the first round, fading by 1/8 each round, and Lữ Bố strikes a group twice with one strategem while ignoring troop counters, so both strikes land during the strongest rounds, whoever the third hero is | 1 | 0 | 8 | 0.112 | 1.0% (1700 battles, 0 cards) |
+| Trương Xuân Hoa + Lục Tốn XP: Trương Xuân Hoa cuts the damage of a group of enemies by 48% and stops their active strategems for 2 rounds, and each round Lục Tốn gives allies 2 layers that soften the next hits and can burn an enemy when used, so the team outlasts the enemy while the burns add up, whoever the third hero is | 1 | 0 | 4 | 0.130 | 2.8% (1700 battles, 0 cards) |
+| Quan Ngân Bình + Ngụy Diên: Quan Ngân Bình strikes a group of enemies every turn and raises her own attack damage by 40%, and when Ngụy Diên triggers, he and the fastest ally each strike the enemy main and middle camps, so a fast Quan Ngân Bình gets extra strikes that can carry her raised damage, whoever the third hero is | 1 | 0 | 10 | 0.073 | 0.0% (340 battles, 0 cards) |
+
+## Bar: your presets as saved (faulty ones fixed, see the input notes)
+
+| Preset | Win | Advantage draw | Disadvantage draw | Loss | Battles | Cards | Win after charge |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Ngô Đốc (Chặn Đánh) | 58.5% ±1.6 | 10.5% | 5.5% | 25.5% | 3740 | 0 | 58.5% |
+| Ngô Đốc XP (Dụ Địch) | 58.2% ±1.6 | 8.4% | 5.8% | 27.6% | 3740 | 0 | 58.2% |
+| Tháo Thuần Chương | 56.8% ±1.6 | 0.6% | 1.4% | 41.1% | 3740 | 0 | 56.8% |
+| Thụ Ninh Úc | 55.0% ±5.4 | 5.3% | 16.5% | 23.2% | 340 | 0 | 55.0% |
+| Tháo Vương Chương | 45.3% ±5.4 | 5.6% | 3.5% | 45.6% | 340 | 0 | 45.3% |
+| Ngũ Hổ | 40.6% ±5.3 | 1.8% | 1.8% | 55.9% | 340 | 0 | 40.6% |
+| Quyền Lượng Phi | 42.4% ±5.4 | 9.1% | 4.1% | 44.4% | 340 | 1 | 40.4% |
+| Thiện Phi Hoa | 41.5% ±5.3 | 9.4% | 14.7% | 34.4% | 340 | 1 | 39.5% |
+| Quyền Hoa Chương | 40.9% ±5.3 | 15.3% | 4.4% | 39.4% | 340 | 1 | 38.9% |
+| Thiệu Cung Mông (fixed) | 36.9% ±2.3 | 3.6% | 9.6% | 49.9% | 1700 | 0 | 36.9% |
+| Quyền Hoa Phi | 37.6% ±5.3 | 14.4% | 4.7% | 43.2% | 340 | 1 | 35.6% |
+| Quyền Lượng Chương | 35.6% ±5.2 | 13.5% | 4.7% | 46.2% | 340 | 1 | 33.6% |
+| Liêu Ý Dị (fixed) | 34.0% ±2.3 | 2.6% | 9.9% | 53.5% | 1700 | 1 | 32.0% |
+| Ngô Trí (fixed) | 29.2% ±2.2 | 7.1% | 8.8% | 54.9% | 1700 | 0 | 29.2% |
+| Tháo Hùng Dung (fixed) | 28.7% ±2.2 | 5.7% | 10.1% | 55.5% | 1700 | 0 | 28.7% |
+| Tháo Ý Úc (fixed) | 26.1% ±2.1 | 7.8% | 13.0% | 53.1% | 1700 | 0 | 26.1% |
+| Tháo Ý Dị (fixed) | 25.0% ±2.1 | 7.4% | 19.9% | 47.7% | 1700 | 1 | 23.0% |
+| Bố Thuyền Viêm (fixed) | 19.1% ±1.9 | 15.1% | 15.4% | 50.4% | 1700 | 0 | 19.1% |
+| Ngụy Trí | 18.2% ±4.2 | 17.1% | 15.0% | 49.7% | 340 | 0 | 18.2% |
+| Bố Lạc Viêm (fixed) | 16.1% ±1.8 | 21.0% | 17.2% | 45.8% | 1700 | 0 | 16.1% |
+| Tháo Chiêu Úc | 15.0% ±3.9 | 8.8% | 14.1% | 62.1% | 340 | 0 | 15.0% |
+
+Input notes:
+- Tháo Ý Úc: a weapon is not owned; fixed with Thừa Ảnh (Thiên Phú 15) on Tư Mã Ý (Tấn)
+- Tháo Ý Dị: a weapon is not owned; fixed with Thừa Ảnh (Thiên Phú 15) on Tư Mã Ý (Tấn)
+- Ngô Trí: cost 10.5 is over the limit of 10; fixed with Xuất sư · Tranh tiên on Lỗ Túc
+- Thiệu Cung Mông: cost 10.5 is over the limit of 10; fixed with Xuất sư · Tranh tiên on Viên Thiệu (Quần)
+- Bố Thuyền Viêm: cost 10.5 is over the limit of 10; fixed with Xuất sư · Tranh tiên on Tư Mã Viêm
+- Bố Lạc Viêm: cost 10.5 is over the limit of 10; fixed with Xuất sư · Tranh tiên on Chân Lạc
+- Tháo Hùng Dung: cost 10.5 is over the limit of 10; fixed with Xuất sư · Tranh tiên on Tào Tháo (Ngụy)
+- Liêu Ý Dị: a weapon is not owned; fixed with Thừa Ảnh (Thiên Phú 15) on Tư Mã Ý (Tấn)
