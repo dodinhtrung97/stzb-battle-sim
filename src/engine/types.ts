@@ -2781,6 +2781,18 @@ export interface UnitState {
 
 // ─── 战报事件类型 ───
 
+/** Skills on both sides of a `status_conflict`, and which of them keeps its effect. */
+export interface StatusClash {
+  incomingSkillId: string;
+  existingSkillIds: string[];
+  /** `partial`: the incoming effect still lands on the damage type that was free. */
+  outcome: 'rejected' | 'partial' | 'replaced';
+  /** Only for `damage_boost`: damage dealt or damage taken. */
+  direction?: 'caused' | 'taken';
+  /** The effect lowers its value, e.g. a stat reduction. */
+  negative?: boolean;
+}
+
 export type BattleEvent =
   | { type: 'battle_start'; turnOrder: string[]; seed: number }
   | { type: 'prep_phase'; phase: 'facility' | 'formation' | 'troop' | 'treasure' | 'chenshou' | 'skill' }
@@ -2959,6 +2971,8 @@ export type BattleEvent =
       statusType: StatusType;
       sourceSkillType: SkillType;
       detail: string;
+      /** Set when two different skills clash; absent when a skill only repeats its own effect. */
+      clash?: StatusClash;
     }
   | {
       type: 'status_expired';

@@ -25,6 +25,7 @@ import type {
   SkillOutput,
   SkillType,
   Status,
+  StatusClash,
   StatusType,
   TroopType,
   TroopRatioCond,
@@ -3755,6 +3756,7 @@ function inflictStatusCore(
         statusType: type,
         sourceSkillType,
         detail: `规避冲突（已有${skillTypeName(existing.sourceSkillType)}战法施加的规避 ${existing.stacks} 层），先施加者生效，未生效`,
+        ...(existing.sourceSkillId !== sourceSkillId && { clash: clashOf(create, sourceSkillId, [existing.sourceSkillId], 'rejected') }),
       });
       return;
     }
@@ -3877,6 +3879,7 @@ function inflictStatusCore(
         statusType: type,
         sourceSkillType,
         detail: `持续型急救冲突（已有${skillTypeName(existing.sourceSkillType)}战法${resolveSkill(ctx, existing.sourceSkillId)?.name ?? existing.sourceSkillId}施加的持续型急救），先施加者生效，未生效`,
+        ...(existing.sourceSkillId !== sourceSkillId && { clash: clashOf(create, sourceSkillId, [existing.sourceSkillId], 'rejected') }),
       });
       return;
     }
@@ -3920,6 +3923,7 @@ function inflictStatusCore(
           statusType: 'rest',
           sourceSkillType,
           detail: `休整冲突（已有${skillTypeName(sameType.sourceSkillType)}战法${resolveSkill(ctx, sameType.sourceSkillId)?.name ?? sameType.sourceSkillId}），取较高未替换`,
+          clash: clashOf(create, sourceSkillId, [sameType.sourceSkillId], 'rejected'),
         });
       }
       return;
@@ -4103,6 +4107,7 @@ function inflictStatusCore(
         statusType: type,
         sourceSkillType,
         detail: `${statusName(type)}冲突${part}（已有【${winners.join('】【')}】），先施加者生效，未生效`,
+        clash: clashOf(create, sourceSkillId, [...new Set(blockers.map((r) => r.sourceSkillId))], free.length > 0 ? 'partial' : 'rejected'),
       });
       if (free.length === 0) return;
     }
@@ -4308,12 +4313,14 @@ function inflictStatusCore(
         statusType: sameType.type,
         sourceSkillType,
         detail,
+        clash: clashOf(create, sourceSkillId, [sameType.sourceSkillId], 'rejected'),
       });
       return;
     }
     // 其余数值型（发动率 / 恢复提升 / 无视防御…）：数值替换取较高，持续取较长
     const incomingVal = statusValue(create);
     const curVal = statusValue(sameType);
+    const clash = clashOf(create, sourceSkillId, [sameType.sourceSkillId], incomingVal > curVal ? 'replaced' : 'rejected');
     if (incomingVal > curVal) {
       if (sameType.type === 'heal_boost' || sameType.type === 'trigger_boost' || sameType.type === 'ignore_def') {
         if ('rate' in create) sameType.rate = create.rate;
@@ -4346,6 +4353,7 @@ function inflictStatusCore(
       statusType: sameType.type,
       sourceSkillType,
       detail: `${statusName(sameType.type)}冲突，数值取较高 ${Math.max(incomingVal, curVal)}`,
+      clash,
     });
     return;
   }
@@ -4800,6 +4808,21 @@ function conflictSign(v: number): -1 | 0 | 1 {
 }
 
 /** 读取状态数值（规避取层数，攻击/防御/减伤取数值/比率） */
+function clashOf(
+  create: CreateStatus,
+  incomingSkillId: string,
+  existingSkillIds: string[],
+  outcome: StatusClash['outcome']
+): StatusClash {
+  return {
+    incomingSkillId,
+    existingSkillIds,
+    outcome,
+    ...(create.type === 'damage_boost' && { direction: create.direction ?? 'taken' }),
+    ...(statusValue(create) < 0 && { negative: true }),
+  };
+}
+
 function statusValue(x: CreateStatus | Status): number {
   if (x.type === 'evasion') return x.stacks;
   return 'amount' in x ? x.amount : 'rate' in x ? x.rate : 0;

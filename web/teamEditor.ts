@@ -78,6 +78,7 @@ import { showNotice } from './notice';
 import { createBattleView } from './battleView';
 import { createBattleSummary, createStatsView } from './battleSummary';
 import { asset } from './assets';
+import { attachConflictRows } from './skillConflicts';
 import { skinsOf, currentSkin, setActiveSkin } from './skins';
 import { openPlayback } from './playback/playbackView';
 import {
@@ -241,6 +242,7 @@ function isSlotDragEvent(e: DragEvent): boolean {
   return draggingSlot !== null || e.dataTransfer?.effectAllowed === 'move';
 }
 
+const TEAM_POSITIONS: Array<General['position']> = ['大营', '中军', '前锋'];
 const RED_SLOTS: Array<[string, string]> = [['大营', 'red-大营'], ['中军', 'red-中军'], ['前锋', 'red-前锋']];
 const BLUE_SLOTS: Array<[string, string]> = [['大营', 'blue-大营'], ['中军', 'blue-中军'], ['前锋', 'blue-前锋']];
 
@@ -623,6 +625,7 @@ function renderTeamPanel(
     slotsBox.appendChild(renderSlot(team, i, slot, defs[i][0], h, buffs[i]));
   });
   panel.appendChild(slotsBox);
+  attachConflictRows(slotsBox, slots.map((s, i) => buildGeneralForSlot(s, TEAM_POSITIONS[i], 120, h.season ?? 'classic')));
   return panel;
 }
 
@@ -631,9 +634,8 @@ function renderTeamPanel(
  * `bySlot` 与槽位下标对齐，空槽为 null。
  */
 function teamBonusOf(slots: SlotState[], season: SeasonMode) {
-  const POS: Array<General['position']> = ['大营', '中军', '前锋'];
   // 与 `main.ts` 的 collectTeam 同一条合成路径（北伐副本带副将时含 70/30 加权）
-  const bySlot = slots.map((s, i) => (s.heroId ? buildGeneralForSlot(s, POS[i], 120, season) ?? null : null));
+  const bySlot = slots.map((s, i) => (s.heroId ? buildGeneralForSlot(s, TEAM_POSITIONS[i], 120, season) ?? null : null));
   const generals = bySlot.filter((g): g is General => g !== null);
   // 【陈寿·纵横 / 出师】阵营与统率改写 —— 与 `runBattle` 同口径，必须在 `computeTroopBonuses` **之前**：
   // 否则「纵横」改了阵营的武将自己会按旧阵营计数（如 XP关兴＆张苞 带「纵横·魏」却吃不到魏加成），

@@ -797,6 +797,8 @@ main {
   color: var(--text-dim);
 }
 .slot .slot-buffs .sb-name { color: var(--gold-bright); }
+.slot .slot-buffs .conflict .sb-tag { border-color: var(--hero-red); color: var(--hero-red); }
+.slot .slot-buffs .conflict .sb-name { display: inline-block; color: var(--hero-red); cursor: help; }
 .slot .slot-buffs .title .sb-tag { border-color: var(--gold); color: var(--gold); }
 .slot .slot-buffs .sb-stats {
   color: color-mix(in srgb, var(--green) 55%, var(--color-text));
@@ -828,6 +830,8 @@ main {
   .slot .slot-buffs .sb-tag,
   .slot .slot-buffs .sb-stats { display: none; }
   .slot .slot-buffs .sb-name { margin-right: 0; }
+  .slot .slot-buffs .conflict { flex-shrink: 1; max-height: 2.7em; overflow: hidden; }
+  .slot .slot-buffs .conflict .sb-name { margin-right: 8px; }
   .slot .slot-buffs .sb-row + .sb-row::before { content: '· '; color: var(--text-weak); }
   .slot .hero-skills { --sslot-size: 36px; }
   .slot .slot-skill-name { white-space: nowrap; }
