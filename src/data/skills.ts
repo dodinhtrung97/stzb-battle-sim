@@ -12289,7 +12289,7 @@ export const SKILL_REGISTRY: Record<string, Skill> = {
    *
    * 包内 effect 207 写作「不可回复兵力」，即官方文案的「围困」→ 引擎 `siege` 状态（types.ts：「围困：无法回复兵力」）。
    * 挑衅（505）走 `taunt`：引擎施加时自动把 `targetId` 填成施法者（强制目标普攻施法者）。
-   * 重复施加口径：同源控制类走刷新（remaining 取 max），DoT 为挂上时冻结值（AGENTS.md「重复施加 / 冲突规则」）。
+   * Reapplication follows AGENTS.md, "Reapplication / conflict rules"; DoTs keep the value frozen on application.
    */
   luanzheng: {
     id: 'luanzheng',

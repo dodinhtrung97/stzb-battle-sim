@@ -157,8 +157,8 @@ export async function initHeroDB(config: HeroDBConfig = DEFAULT_DB_CONFIG): Prom
     ];
     if (!FALLBACK_ERRORS.includes(code ?? '')) throw err;
     console.warn(
-      `[heroes] 库 \`${config.database}\` 不可用（${code}），回退到 web/data/heroes.json` +
-        `（DSH 工作树未建独立库时属正常；见 AGENTS.md「工作树与提交」）`
+      `[heroes] database \`${config.database}\` unavailable (${code}), falling back to web/data/heroes.json` +
+        ` (expected when a DSH worktree has no database of its own; see AGENTS.md, "Worktrees and commits")`
     );
     loadHeroesFromJson();
   } finally {

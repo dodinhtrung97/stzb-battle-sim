@@ -81,7 +81,7 @@ export const ACCEPTED_DIVERGENCES: AcceptedDivergence[] = [
     pkg: 190,
     reason:
       '官方文案为 200%，用户 2026-10-24 同批拍板 190 是旧值；tb_cfg_skill_detail 的 20009401 仍写 190，未随文案更新。以官方文案为准。',
-    decided: '2026-10-24 用户拍板（见 AGENTS.md「受击触发动摇 unrest.onHurt」节）',
+    decided: '2026-10-24 ruled by the user (see AGENTS.md, "On-hit Dao động unrest.onHurt")',
     retired:
       '2026-11-05：11-04 热更后 tb_cfg_skill_detail 的 20009401 已改为 200，与引擎一致，本条不再需要裁定。',
   },
@@ -93,7 +93,7 @@ export const ACCEPTED_DIVERGENCES: AcceptedDivergence[] = [
     pkg: 35,
     reason:
       '官方文案为「引发一次动摇效果（伤害率60.0%）」；detail 表 20009402 写 35%，且该槽位带 available_round=1。以官方文案为准。',
-    decided: '2026-10-24 用户拍板（见 AGENTS.md「受击触发动摇 unrest.onHurt」节）',
+    decided: '2026-10-24 ruled by the user (see AGENTS.md, "On-hit Dao động unrest.onHurt")',
     retired:
       '2026-11-05：11-04 热更后 tb_cfg_skill_detail 的 20009402 已改为 60，与引擎一致，本条不再需要裁定。',
   },

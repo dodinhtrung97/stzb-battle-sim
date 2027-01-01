@@ -23,9 +23,9 @@ import {
 } from '../scripts/rag/render.mts';
 
 /**
- * 换算分域的锚点全部来自仓库已自证口径
- * （`docs/逆向对拍/对拍结论摘要.md` + AGENTS.md「举义诛暴」小节）。
- * 这些数字一旦漂移，diff 的每一行差异都不可信 —— 故逐条锁死。
+ * All conversion anchors come from rules already proved in this repo
+ * (`docs/逆向对拍/对拍结论摘要.md` + the `hurt_control` section of AGENTS.md).
+ * If these numbers drift, no line of the diff can be trusted, so each one is locked.
  */
 describe('convertDetail：三个已自证分域', () => {
   it('全属性百分比（魏武之世 四维 −15%，成长 0.045/点）', () => {
@@ -107,7 +107,7 @@ describe('包内已钉死口径的端到端回归（参数取自 tb_cfg_skill_de
     expect(convertDetail(115, 0, 301).value).toBe(115);
   });
 
-  it('举义诛暴 20028702-05 = 四维各 −5.0%，成长 0.015/点（AGENTS.md「举义诛暴」小节逐位一致）', () => {
+  it('juyi_zhubao 20028702-05 = all four stats −5.0%, growth 0.015/point (matches the hurt_control section of AGENTS.md)', () => {
     for (const effectId of [201, 202, 203, 204]) {
       const c = convertDetail(3_800_000, 3_000_000, effectId);
       expect(c.division).toBe(DIV_ALL_ATTR);

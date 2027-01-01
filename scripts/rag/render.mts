@@ -72,7 +72,7 @@ export const DIV_UNRESOLVED = 'unresolved-division';
 const PERCENT_POINT = new Set([522, 524, 531, 532, 533, 534, 401, 98, 99, 131, 521, 523]);
 const STAT_POINT = new Set([101, 102, 103, 104, 105, 201, 202, 203, 204]);
 /**
- * 伤害率类：`constant_param` 直接就是百分数（AGENTS.md「解包口径」第一条）。
+ * Damage rates: `constant_param` is already a percentage (AGENTS.md, "Package conversion rules", first rule).
  * 303 动摇 100/0、304 恐慌 20/100、305 燃烧 20/100、302 策略 35/125 —— 成长 intel/200。
  */
 const DAMAGE_RATE = new Set([301, 302, 303, 304, 305]);
@@ -103,7 +103,7 @@ export function convertDetail(constParam: number, intelParam: number, effectId?:
   }
   if (effectId !== undefined && PERCENT_POINT.has(effectId)) {
     // 「大幅度降低/提高」哨兵：磐阵善守 / 西乡武功 / 辕门射戟 等 const=9000 或 90000，
-    // 语义是「无论对方增伤多高都触伤害下限」，不是 9000% —— 见 AGENTS.md「大幅度降低的取值口径」
+    // It means "always hits the damage floor, however high the enemy's boost", not 9000%; see AGENTS.md, "Value for 'greatly reduced' effects"
     if (Math.abs(raw) >= 1000) return { value: raw, growth: intelParam / 200, division: DIV_HUGE };
     return { value: raw, growth: intelParam / 200, division: DIV_PERCENT_FIX };
   }
