@@ -131,6 +131,9 @@ export function parseKey(key: string): Team {
   });
 }
 
+/** True when any hero carries one of these weapons, whatever its affix */
+export const usesWeapon = (team: Team, ids: ReadonlySet<string>): boolean => ids.size > 0 && team.some((s) => ids.has(s.weapon.split('~')[0]));
+
 export const cloneTeam = (t: Team): Team => t.map((s) => ({ ...s, skillIds: [...s.skillIds], traits: [...s.traits], free: { ...s.free } }));
 
 // ─── What the account can field ───
@@ -442,6 +445,19 @@ export const STAGES = [30, 80, 200];
 
 /** Score of a line: its champion on the confirmation seeds */
 export const lineScore = (l: Line): number => score(l.confirm, l.champion);
+
+/**
+ * The champion was measured again after an engine change. A different result reopens the line, and its stage marks
+ * may not stay above what the champion is worth now.
+ */
+export function remeasure(l: Line, quick: Tally, confirm: Tally): void {
+  const changed = JSON.stringify([l.quick, l.confirm]) !== JSON.stringify([quick, confirm]);
+  l.quick = quick;
+  l.confirm = confirm;
+  if (!changed) return;
+  l.sinceImproved = 0;
+  l.marks = l.marks?.map((m) => Math.min(m, lineScore(l)));
+}
 
 export interface LineRules { incubate: number; patience: number }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ALLIANCE, CARD_PRICE, Credit, DISCOUNT, JUDGE_MIN, STAGES, advancing, breed, buildSlot, cardVariants, cardsOf, challenger, charged, discountVariants, emptyTally, fitCost, grade, judge, lineIdOf, owedLine, parseKey, pickLine, recordTry, score, statusOf,
-  teamCost, teamKey, teamProblem, versusBar, type Catalog, type Line, type Tally, type Team,
+  ALLIANCE, CARD_PRICE, Credit, DISCOUNT, JUDGE_MIN, STAGES, advancing, breed, buildSlot, cardVariants, cardsOf, challenger, charged, discountVariants, emptyTally, fitCost, grade, judge, lineIdOf, owedLine, parseKey, pickLine, recordTry, remeasure, score, statusOf,
+  teamCost, teamKey, teamProblem, usesWeapon, versusBar, type Catalog, type Line, type Tally, type Team,
 } from '../scripts/eval_lines.mts';
 
 const RULES = { incubate: 30, patience: 60 };
@@ -184,6 +184,25 @@ describe('line search rules', () => {
     expect(versions.map((t) => t.findIndex((s) => s.feature === ''))).toEqual([0, 1, 2]);
     expect(versions.every((t) => cardsOf(t) === 2)).toBe(true);
     expect(cardVariants(fitted)).toEqual([fitted]);
+  });
+
+  it('finds a changed weapon whatever its affix, and only an exact id', () => {
+    const t = team(seeded(7), ['c', 'd', 'e']).map((s) => ({ ...s, weapon: '-' }));
+    const ids = new Set(['1087']);
+    expect(usesWeapon(t, ids)).toBe(false);
+    for (const [weapon, found] of [['1087', true], ['1087~x~19', true], ['108', false], ['2~x~1087', false]] as const) {
+      expect(usesWeapon([{ ...t[0], weapon }, t[1], t[2]], ids)).toBe(found);
+    }
+    expect(usesWeapon(t, new Set())).toBe(false);
+  });
+
+  it('measuring a champion again reopens the line only when the result changed', () => {
+    const l = { ...line('c+d+e', 0.5, 200, 60), marks: [0.3, 0.5] };
+    remeasure(l, scored(0.5), scored(0.5));
+    expect(statusOf(l, RULES)).toBe('peaked');
+    remeasure(l, scored(0.4), scored(0.4));
+    expect(statusOf(l, RULES)).toBe('open');
+    expect(l.marks).toEqual([0.3, 0.4]);
   });
 
   it('breeding keeps two builds and refuses an illegal trio', () => {

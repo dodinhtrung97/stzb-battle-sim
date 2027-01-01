@@ -16,7 +16,12 @@
  *       [--hypotheses <file>] [--budget 240] [--workers 6] [--patience 60] [--cap 4000] [--cost 10] [--hyp-tries 20] [--ledger <dir>] [--bar-only]
  *
  * Ledger: evolve.jsonl (every try, champion and verification). Records from another engine version,
- * opponent set or schema are ignored. All output is in English with Vietnamese game names.
+ * opponent set or schema are ignored, unless they are imported once:
+ *   --import-from <old engine fingerprint> --stale-weapons <id,id>
+ * for an engine change that only affects those weapons. Results with such a weapon are not carried over, and champions
+ * that use one are measured again. Unaffected builds are replayed first; any difference refuses the import. Then it stops.
+ * --recheck measures every champion again, saves the results that differ and stops.
+ * All output is in English with Vietnamese game names.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,7 +42,7 @@ import { displayHeroName, displaySkillName } from '../web/displayNames';
 import { TROOP_VI, traitVi } from '../src/localization/troops';
 import { featureLoadout, featureText, loadOpponents, matchedLevel, REDNESS, type Job, type JobResult } from './eval_worker.mts';
 import {
-  ALLIANCE, CARD_LIMIT, CARD_PRICE, STAGES, STATS, Credit, addTally, advancing, breed, buildSlot, cardsOf, challenger, charged, compareRank, cardVariants, discountVariants, emptyTally, fitCost, grade, heroWeight, judge, lineIdOf, lineScore, parseKey,
+  ALLIANCE, CARD_LIMIT, CARD_PRICE, STAGES, STATS, Credit, addTally, advancing, breed, buildSlot, cardsOf, challenger, charged, compareRank, cardVariants, discountVariants, emptyTally, fitCost, grade, heroWeight, judge, lineIdOf, lineScore, parseKey, remeasure, usesWeapon,
   owedLine, pickLine, recordTry, score, stageOf, statusOf, teamCost, teamKey, teamProblem, trioProblem, versusBar, winRate, winSE,
   type Catalog, type Free, type Judgement, type Line, type LineOrigin, type LineRules, type Slot, type Tally, type Team,
 } from './eval_lines.mts';
@@ -94,6 +99,8 @@ type Rec =
    * No reason: Trần Thọ effects became available (every line). 'cards': Tung hoành cards are charged (lines that use them).
    */
   | { k: 'reopen'; why?: 'cards' }
+  /** Results of an older engine count as well, except builds with these weapons */
+  | { k: 'import'; from: string; staleWeapons: string[] }
   | { k: 'verify'; key: string; tranche: number; tally: Tally }
   | { k: 'run'; ts: number; battles: number; seconds: number; tries: number; improved: number; founded: number; best: number | null; bar: number | null; topPeaks: number | null; cardPrice?: number };
 type Stamped = Rec & { s: number; e: string; p: string };
@@ -136,7 +143,12 @@ class Pool {
       });
     });
   }
-  play(team: Team, runs: number, seed: number): Promise<Tally> {
+  /**
+   * Plays the build exactly as its key records it. The order of a hero's two strategems matters in battle and the key
+   * sorts them, so playing any other order would give a score that belongs to a build nobody can look up.
+   */
+  play(build: Team, runs: number, seed: number): Promise<Tally> {
+    const team = parseKey(teamKey(build));
     const i = this.load.indexOf(Math.min(...this.load));
     this.load[i] += 1;
     this.next += 1;
@@ -307,7 +319,14 @@ async function main(): Promise<void> {
   const tried = new Set<string>();
   const spent = new Map<string, number>();
   const verified = new Map<string, { tally: Tally; tranches: number }>();
-  const runs: Array<Extract<Rec, { k: 'run' }>> = [];
+  const runs: Array<Extract<Rec, { k: 'run' }> & { e: string }> = [];
+  /** Engines whose results count, each with the weapons that changed since */
+  const staleAt = new Map<string, Set<string>>([[stamp.e, new Set()]]);
+  /** Lines whose champion was last measured before its weapon changed */
+  const staleLines = new Set<string>();
+  /** Lines started again on a new engine before the older one was imported: their builds count, the older line stays */
+  const merged = new Set<string>();
+  const seenTranche = new Set<string>();
   let reopened = false;
   let cardsCharged = false;
   /** Best confirmed build of each line by score; differs from the champion only when the scoring changed */
@@ -319,9 +338,12 @@ async function main(): Promise<void> {
   }
   const spend = (key: string, n: number): void => void spent.set(key, (spent.get(key) ?? 0) + n);
 
-  function apply(r: Rec): void {
-    if (r.k === 'run') return void runs.push(r);
+  function apply(r: Rec, engine = stamp.e): void {
+    if (r.k === 'run') return void runs.push({ ...r, e: engine });
+    if (r.k === 'import') return void merged.clear();
+    const stale = (key: string): boolean => usesWeapon(parseKey(key), staleAt.get(engine)!);
     if (r.k === 'reopen') {
+      if (r.why === 'cards' ? cardsCharged : reopened) return;
       if (r.why === 'cards') cardsCharged = true;
       else reopened = true;
       for (const l of lines.values()) if (r.why !== 'cards' || cardsOf(l.champion) > 0) l.sinceImproved = 0;
@@ -330,28 +352,55 @@ async function main(): Promise<void> {
     if (r.k === 'repair') {
       const l = lines.get(r.line);
       if (!r.key || !r.quick || !r.confirm) return void lines.delete(r.line);
+      if (stale(r.key)) {
+        if (l) Object.assign(l, { champion: parseKey(r.key), quick: r.quick, confirm: r.confirm });
+        return void staleLines.add(r.line);
+      }
       tried.add(r.key);
       if (!r.reused) spend(r.key, r.quick.runs + r.confirm.runs);
       remember(r.line, r.key, r.quick, r.confirm);
-      if (l) Object.assign(l, { champion: parseKey(r.key), quick: r.quick, confirm: r.confirm });
+      if (l && teamKey(l.champion) === r.key) {
+        remeasure(l, r.quick, r.confirm);
+        if (bestBuild.get(r.line)?.key === r.key) bestBuild.set(r.line, { key: r.key, quick: r.quick, confirm: r.confirm, score: lineScore(l) });
+      }
+      else if (l) Object.assign(l, { champion: parseKey(r.key), quick: r.quick, confirm: r.confirm });
+      staleLines.delete(r.line);
       return;
     }
     if (r.k === 'verify') {
+      // Two engines may have played the same seeds: count them once
+      if (stale(r.key) || seenTranche.has(`${r.key}#${r.tranche}`)) return;
+      seenTranche.add(`${r.key}#${r.tranche}`);
       const v = verified.get(r.key) ?? { tally: emptyTally(), tranches: 0 };
       verified.set(r.key, { tally: addTally(v.tally, r.tally), tranches: Math.max(v.tranches, r.tranche + 1) });
       return spend(r.key, r.tally.runs);
     }
-    tried.add(r.key);
-    spend(r.key, r.quick.runs + (r.confirm?.runs ?? 0));
-    if (r.confirm) remember(r.line, r.key, r.quick, r.confirm);
+    const old = stale(r.key);
+    if (!old) {
+      tried.add(r.key);
+      spend(r.key, r.quick.runs + (r.confirm?.runs ?? 0));
+      if (r.confirm) remember(r.line, r.key, r.quick, r.confirm);
+    }
+    if (r.k === 'found' && lines.has(r.line)) return void merged.add(r.line);
+    if (merged.has(r.line)) return;
     if (r.k === 'found') {
+      if (old) staleLines.add(r.line);
       lines.set(r.line, { id: r.line, origin: r.origin, from: r.from, champion: parseKey(r.key), quick: r.quick, confirm: r.confirm, startGrade: score(r.confirm, parseKey(r.key)), tries: 0, sinceImproved: 0, improvements: 0 });
       return;
     }
     const line = lines.get(r.line);
-    credit.add(r.features, r.delta - (line ? CARD_PRICE * (cardsOf(parseKey(r.key)) - cardsOf(line.champion)) : 0));
-    if (line) recordTry(line, r.won && r.confirm ? { team: parseKey(r.key), quick: r.quick, confirm: r.confirm } : undefined);
+    // A comparison with a changed weapon on either side says nothing about the engine as it is now
+    if (!old && !staleLines.has(r.line)) credit.add(r.features, r.delta - (line ? CARD_PRICE * (cardsOf(parseKey(r.key)) - cardsOf(line.champion)) : 0));
+    if (!line) return;
+    const won = r.won && r.confirm ? { team: parseKey(r.key), quick: r.quick, confirm: r.confirm } : undefined;
+    recordTry(line, won);
+    if (won && old) staleLines.add(r.line);
+    else if (won) staleLines.delete(r.line);
+    else if (old) line.sinceImproved -= 1;
   }
+  const importFrom = arg('import-from', '');
+  const importRec: Extract<Rec, { k: 'import' }> | null = importFrom ? { k: 'import', from: importFrom, staleWeapons: arg('stale-weapons', '').split(',').filter(Boolean) } : null;
+  const rows: Stamped[] = [];
   if (fs.existsSync(LEDGER)) {
     for (const row of fs.readFileSync(LEDGER, 'utf8').split('\n')) {
       if (!row.trim()) continue;
@@ -361,9 +410,18 @@ async function main(): Promise<void> {
       } catch {
         continue; // half-written last line of an interrupted run
       }
-      if (r.s === stamp.s && r.e === stamp.e && r.p === stamp.p) apply(r);
+      if (r.s === stamp.s && r.p === stamp.p) rows.push(r);
     }
   }
+  const imports = new Map(rows.flatMap((r) => (r.k === 'import' ? [[r.e, r] as const] : [])));
+  if (importRec) {
+    if (imports.has(stamp.e)) throw new Error(`This engine already imported ${imports.get(stamp.e)!.from}.`);
+    if (importFrom === stamp.e || !rows.some((r) => r.e === importFrom)) throw new Error(`No results of another engine ${importFrom} for these opponents.`);
+    if (importRec.staleWeapons.some((id) => !TREASURES_BY_ID[Number(id)])) throw new Error('--stale-weapons needs weapon ids, separated by commas.');
+  }
+  const importOf = (e: string): Extract<Rec, { k: 'import' }> | undefined => imports.get(e) ?? (e === stamp.e ? importRec ?? undefined : undefined);
+  for (let e = stamp.e, hop = importOf(e); hop && !staleAt.has(hop.from); e = hop.from, hop = importOf(e)) staleAt.set(hop.from, new Set([...staleAt.get(e)!, ...hop.staleWeapons]));
+  for (const r of rows) if (staleAt.has(r.e)) apply(r, r.e);
   fs.mkdirSync(DIR, { recursive: true });
   const save = (r: Rec): void => {
     fs.appendFileSync(LEDGER, `${JSON.stringify({ ...stamp, ...r })}\n`, 'utf8');
@@ -394,7 +452,59 @@ async function main(): Promise<void> {
     }));
   }
 
-  // 0. Lines from before a rule changed: fix champions that break a limit, reopen peaked lines once
+  // 0a. Import: replay unaffected champions first, the best ones and an even spread of the rest
+  if (importRec) {
+    const safe = [...lines.values()].filter((l) => !staleLines.has(l.id)).sort((a, b) => lineScore(b) - lineScore(a));
+    const sample = safe.filter((_, i) => i < 40 || i % Math.ceil(safe.length / 60) === 0);
+    const same = await Promise.all(sample.map(async (l) => JSON.stringify(await pool.play(l.champion, CONFIRM, CONFIRM_SEED)) === JSON.stringify(l.confirm)));
+    const differ = same.filter((x) => !x).length;
+    if (sample.length === 0 || differ > 0) throw new Error(`Import refused, nothing was written: ${differ} of ${sample.length} builds without the changed weapons gave a different result.`);
+    console.log(`${sample.length} of ${safe.length} unaffected champions replayed: all identical.`);
+    save(importRec);
+  }
+  // 0b. Champions with a weapon that changed: measure them again, then go back to an earlier build if that is better now
+  const remeasured = [...staleLines].filter((id) => lines.has(id));
+  let lowered = 0;
+  let raised = 0;
+  let replaced = 0;
+  await Promise.all(remeasured.map(async (id) => {
+    const l = lines.get(id)!;
+    const was = lineScore(l);
+    const [quick, confirm] = await Promise.all([pool.play(l.champion, QUICK, QUICK_SEED), pool.play(l.champion, CONFIRM, CONFIRM_SEED)]);
+    save({ k: 'repair', line: id, key: teamKey(l.champion), quick, confirm });
+    if (lineScore(l) < was) lowered += 1;
+    if (lineScore(l) > was) raised += 1;
+    const b = bestBuild.get(id);
+    if (!b || b.score <= lineScore(l)) return;
+    replaced += 1;
+    save({ k: 'repair', line: id, key: b.key, quick: b.quick, confirm: b.confirm, reused: true });
+  }));
+  if (importRec) {
+    await pool.close();
+    const count = (s: string): number => [...lines.values()].filter((l) => statusOf(l, RULES) === s).length;
+    console.log(`Imported ${importFrom}: ${lines.size} lines (${count('incubating')} incubating, ${count('open')} open, ${count('peaked')} peaked), ${[...lines.values()].reduce((a, l) => a + l.tries, 0)} tries.`);
+    console.log(`${remeasured.length} champions with a changed weapon measured again: ${lowered} lower, ${raised} higher, ${remeasured.length - lowered - raised} the same; ${replaced} went back to an earlier build.`);
+    console.log(`${pool.battles} battles in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    return;
+  }
+
+  if (process.argv.includes('--recheck')) {
+    let changed = 0;
+    let down = 0;
+    await Promise.all([...lines.values()].map(async (l) => {
+      const was = lineScore(l);
+      const confirm = await pool.play(l.champion, CONFIRM, CONFIRM_SEED);
+      if (JSON.stringify(confirm) === JSON.stringify(l.confirm)) return;
+      save({ k: 'repair', line: l.id, key: teamKey(l.champion), quick: await pool.play(l.champion, QUICK, QUICK_SEED), confirm });
+      changed += 1;
+      if (lineScore(l) < was) down += 1;
+    }));
+    await pool.close();
+    console.log(`${lines.size} champions measured again: ${changed} had a different result, ${down} of them lower. ${pool.battles} battles in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    return;
+  }
+
+  // 0c. Lines from before a rule changed: fix champions that break a limit, reopen peaked lines once
   let repaired = 0;
   let dropped = 0;
   await Promise.all([...lines.values()].filter((l) => teamCost(l.champion, cat) > cat.costLimit || cardsOf(l.champion) > CARD_LIMIT).map(async (l) => {
@@ -688,8 +798,8 @@ async function main(): Promise<void> {
 
   // ─── Learnings ───
   const learn: string[] = ['# Learnings · eval-meta', '', 'Generated from `evolve.jsonl` by `scripts/eval_evolve.mts`. Presets are not part of it.', ''];
-  learn.push('## Runs', '', 'Scores and wins are after the charge for Tung hoành cards. Rows with "none" come from before the charge and are not comparable with later ones.', '', '| When (UTC) | Battles | New lines | Tries | Improvements | Mean score of the 10 best lines | Best verified win | Bar | Charge per card |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
-  for (const r of runs.slice(-12)) learn.push(`| ${new Date(r.ts).toISOString().slice(0, 16)} | ${r.battles} | ${r.founded} | ${r.tries} | ${r.improved} | ${r.topPeaks?.toFixed(3) ?? '-'} | ${r.best == null ? '-' : pct(r.best)} | ${r.bar == null ? '-' : pct(r.bar)} | ${r.cardPrice == null ? 'none' : pct(r.cardPrice)} |`);
+  learn.push('## Runs', '', 'Scores and wins are after the charge for Tung hoành cards. Rows with "none" come from before the charge and are not comparable with later ones.', '', '| When (UTC) | Battles | New lines | Tries | Improvements | Mean score of the 10 best lines | Best verified win | Bar | Charge per card | Engine |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  for (const r of runs.slice(-12)) learn.push(`| ${new Date(r.ts).toISOString().slice(0, 16)} | ${r.battles} | ${r.founded} | ${r.tries} | ${r.improved} | ${r.topPeaks?.toFixed(3) ?? '-'} | ${r.best == null ? '-' : pct(r.best)} | ${r.bar == null ? '-' : pct(r.bar)} | ${r.cardPrice == null ? 'none' : pct(r.cardPrice)} | ${r.e.slice(0, 6)} |`);
   for (const size of [1, 2] as const) {
     const js = judge(all, size, RULES);
     const count = (v: string): number => js.filter((j) => j.verdict === v).length;
