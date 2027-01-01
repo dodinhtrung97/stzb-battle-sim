@@ -40,6 +40,7 @@ import { loadHotPresets, hotVersion } from '../web/hotPresets';
 import { presetToViewCfg } from '../web/opponentPool';
 import { simulateWinRate, type WinRateStats } from '../web/winRate';
 import { displayHeroName, displaySkillName } from '../web/displayNames';
+import { buildPromotionGate, type PromoCandidate, type PromotionDecision } from './eval_promotion.mts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -53,7 +54,8 @@ const LEARNINGS_FILE = path.join(LEDGER_DIR, 'learnings.md');
 const REPORT_FILE = path.join(LEDGER_DIR, 'last-report.md');
 /** Ledger schema. Bumped to 3 when free points joined the candidate key; older records are ignored. */
 const SCHEMA = 3;
-const LEVEL = 40;
+/** Red team level. Set once in main() to the level every opponent fields (see matchedLevel). */
+let LEVEL = 40;
 const REDNESS = 0;
 
 const argv = process.argv.slice(2);
@@ -66,6 +68,11 @@ const ACCOUNT_PATH = arg('account', '');
 const BUDGET_S = Number(arg('budget', '240'));
 const COARSE_RUNS = Math.max(2, Math.round(Number(arg('coarse', '4')) / 2) * 2);
 const VERIFY_RUNS = Math.max(20, Math.round(Number(arg('verify', '40')) / 2) * 2);
+/** Depth at which a re-verification counts as a deep promotion. The promotion gate applies only when
+ *  --verify is at or above this depth (see scripts/eval_promotion.mts). */
+const DEEP_RUNS = 100;
+/** Promotions per family per run for near-leader and new-tweak candidates (top ten is exempt) */
+const FAMILY_PROMOTE_LIMIT = Math.max(1, Math.round(Number(arg('family-promote', '3'))));
 /** Ceiling on total battles per composition, counting screen and verify records together.
  *  A composition at or above the cap is never screened, verified or re-sampled again. */
 const CAP_BATTLES = Math.max(2, Math.round(Number(arg('cap', '4000'))));
@@ -373,6 +380,17 @@ interface Opponent {
   id: string;
   label: string;
   general: General[];
+}
+
+/** Our level must equal the enemy level. Read it from the opponents; refuse a mixed opponent set,
+ *  because one screened team can only sit at one level. */
+function matchedLevel(opps: Opponent[]): number {
+  const levels = new Set<number>();
+  for (const o of opps) for (const g of o.general) levels.add(g.level ?? 40);
+  if (levels.size !== 1) {
+    throw new Error(`Opponent levels are mixed (${[...levels].sort((a, b) => a - b).join(', ')}); a single red level cannot match them all.`);
+  }
+  return [...levels][0];
 }
 
 function loadOpponents(): Opponent[] {
@@ -715,7 +733,7 @@ function writeLearnings(records: LedgerRecord[], runs: RunSummary[]): void {
   out.push('## Notes');
   out.push('');
   out.push(`- Screening records under the current fingerprint: ${records.length}.`);
-  out.push('- Level is fixed at 40 and redness at 0. Free points are searched like strategems and weapons.');
+  out.push('- Red level matches the opponents\' level (read from the Team meta presets). Redness is fixed at 0. Free points are searched like strategems and weapons.');
   out.push('- Half of all samples are guided by these tables; the other half stay uniform so untried options keep getting explored.');
   out.push(`- A combination is called a synergy only with at least ${PAIR_MIN_N} teams in at least ${PAIR_MIN_GROUPS} hero groups, and a mean residual at least twice its standard error across those groups. Smaller pairs are candidates and do not steer sampling.`);
   fs.writeFileSync(LEARNINGS_FILE, out.join('\n'), 'utf8');
@@ -882,8 +900,11 @@ function loadSeeds(file: string, heroSet: Set<string>, skillSet: Set<string>, tr
       notes.push(`${name}: skipped (needs 3 slots, has ${slots.length})`);
       continue;
     }
-    if (slots.some((s) => (s.level ?? LEVEL) !== LEVEL || (s.redness ?? REDNESS) !== REDNESS)) {
-      notes.push(`${name}: level or redness differs; built at level ${LEVEL}, redness ${REDNESS}`);
+    if (slots.some((s) => (s.level ?? LEVEL) !== LEVEL)) {
+      notes.push(`${name}: level differs from the opponents; built at level ${LEVEL} to match them`);
+    }
+    if (slots.some((s) => (s.redness ?? REDNESS) !== REDNESS)) {
+      notes.push(`${name}: redness differs; built at redness ${REDNESS}`);
     }
     if (slots.some((s) => !s.heroId)) {
       notes.push(`${name}: skipped (has an empty slot)`);
@@ -1018,6 +1039,7 @@ function main(): void {
 
   const opps = loadOpponents();
   if (opps.length === 0) throw new Error('No valid opponent teams found in Team meta.');
+  LEVEL = matchedLevel(opps);
   const poolFp = `meta:${hotVersion()}|${opps.map((o) => o.id).join(',')}`;
   const engine = engineFingerprint();
 
@@ -1105,8 +1127,31 @@ function main(): void {
   );
   let verifiedNow = 0;
   let capSkipped = 0;
+  // Promotion gate: active only for deep verification. Top ten, near-family-best and new-tweak
+  // promotions run; the rest are held back. Screening and first verification are never gated.
+  const gated = VERIFY_RUNS >= DEEP_RUNS;
+  const rankedNow = [...scored.values()].filter((s) => s.verify && s.verifyRuns > 0).sort((a, b) => compareRank(b.verify!, a.verify!));
+  const gate = gated
+    ? buildPromotionGate(
+        rankedNow.map((s) => ({ team: s.team, victory: s.verify!.victory, runs: s.verify!.runs, verifyRuns: s.verifyRuns })),
+        { deepRuns: DEEP_RUNS, perFamilyLimit: FAMILY_PROMOTE_LIMIT, topKeys: new Set(pickDistinctTop(rankedNow, TEAMS_OUT).map((s) => s.key)) },
+      )
+    : null;
+  const promoDone: Record<PromotionDecision, number> = { 'top-ten': 0, 'near-leader': 0, 'new-tweak': 0, 'family-limit': 0, held: 0 };
   for (const s of byScreen) {
     if (s.verify && s.verifyRuns >= VERIFY_RUNS) continue;
+    let promoAllowed: PromotionDecision | null = null;
+    let promoCand: PromoCandidate | null = null;
+    if (gate && s.verify) {
+      const cand: PromoCandidate = { key: s.key, team: s.team, victory: s.verify.victory, runs: s.verify.runs, verifyRuns: s.verifyRuns };
+      const d = gate.decide(cand);
+      if (d === 'held' || d === 'family-limit') {
+        promoDone[d] += 1;
+        continue;
+      }
+      promoAllowed = d;
+      promoCand = cand;
+    }
     // Cap: verify only with the battles left under CAP_BATTLES for this composition.
     const used = battlesByKey.get(s.key) ?? 0;
     const runsHere = Math.min(VERIFY_RUNS, Math.floor((CAP_BATTLES - used) / opps.length / 2) * 2);
@@ -1132,6 +1177,10 @@ function main(): void {
     s.verify = r.tally;
     s.verifyRuns = runsHere;
     verifiedNow += 1;
+    if (gate && promoAllowed && promoCand) {
+      promoDone[promoAllowed] += 1;
+      gate.record(promoCand, promoAllowed);
+    }
   }
 
   // 3. Rank; the output is the top TEAMS_OUT distinct teams (distinct = different hero or position).
@@ -1174,12 +1223,17 @@ function main(): void {
   lines.push('# Team search report · your account');
   lines.push('');
   lines.push(`- Engine fingerprint: \`${engine}\` · Opponent set: \`${poolFp}\``);
-  lines.push(`- Fixed: level ${LEVEL}, redness ${REDNESS}. Searched: strategems, weapons, free-point split.`);
+  lines.push(`- Red level ${LEVEL}, matched to the opponents' level. Redness fixed at ${REDNESS}. Searched: strategems, weapons, free-point split.`);
   lines.push(`- Time limit ${BUDGET_S} s; actual run ${wall.toFixed(1)} s`);
   lines.push(`- Throughput this run: ${battlesNow.toLocaleString('en-US')} battles in ${(simMs / 1000).toFixed(1)} s of simulation ≈ ${throughput.toFixed(0)} battles/s`);
   lines.push(`- Account: ${heroes.length} usable heroes, ${skills.length} equippable strategems, ${treasures.length} owned weapons`);
   lines.push(`- Screening: ${screenedNow} new teams (${COARSE_RUNS} battles per opponent). Ledger already held ${priorScreens}; skipped ${skippedFromLedger} repeat samples.`);
   lines.push(`- Verification: ${verifiedNow} teams (up to ${VERIFY_RUNS} battles per opponent, within the cap)${truncated ? '. Time ran out; some teams were not verified.' : '.'}`);
+  if (gated) {
+    const allowed = promoDone['top-ten'] + promoDone['near-leader'] + promoDone['new-tweak'];
+    const held = promoDone['family-limit'] + promoDone.held;
+    lines.push(`- Promotion gate (deep runs ≥ ${DEEP_RUNS}): ${allowed} promotions allowed (top ten ${promoDone['top-ten']}, near family best ${promoDone['near-leader']}, new weapon or stat split ${promoDone['new-tweak']}); ${held} held back (family limit ${promoDone['family-limit']}, not competitive ${promoDone.held}). Screening and first verification are not gated.`);
+  }
   lines.push(`- Cap: ${CAP_BATTLES.toLocaleString('en-US')} battles per composition (screen + verify). ${saturatedKeys} compositions are at or above the cap and were not screened or verified again; ${capSkipped} verification candidates were skipped for the cap.`);
   lines.push(`- Ledger integrity: ${ledger.duplicateScreens} duplicate screening records found (should be 0).`);
   const earlierBests = runs.slice(0, -1).map((r) => r.bestWin).filter((x): x is number => x != null);
