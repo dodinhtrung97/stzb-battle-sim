@@ -169,6 +169,32 @@ export function fitCost(team: Team, cat: Catalog): Team | null {
   return t;
 }
 
+/**
+ * Every way to bring a team within the cost limit by giving one hero the discount. Used for presets over the limit:
+ * the discount replaces that hero's own effect, so which hero carries it matters and each way is measured.
+ */
+export function discountVariants(team: Team, cat: Catalog): Team[] {
+  const one = team.map((_, i) => {
+    const t = cloneTeam(team);
+    t[i].feature = DISCOUNT;
+    return t;
+  }).filter((t, i) => team[i].feature !== DISCOUNT && teamCost(t, cat) <= cat.costLimit);
+  if (one.length > 0) return one;
+  const fitted = fitCost(team, cat);
+  return fitted ? [fitted] : [];
+}
+
+/** Every way to bring a team with too many Tung hoành cards down to the limit by taking them off heroes */
+export function cardVariants(team: Team): Team[] {
+  if (cardsOf(team) <= CARD_LIMIT) return [team];
+  return team.flatMap((s, i) => {
+    if (!s.feature.startsWith(ALLIANCE)) return [];
+    const t = cloneTeam(team);
+    t[i].feature = '';
+    return cardVariants(t);
+  });
+}
+
 export function trioProblem(heroIds: string[], cat: Catalog): string | null {
   if (new Set(heroIds).size !== heroIds.length) return 'the same hero appears twice';
   const groups = heroIds.map((h) => cat.groupOf(h)).filter((g): g is string => Boolean(g));

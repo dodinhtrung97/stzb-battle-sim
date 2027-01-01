@@ -9,7 +9,7 @@
  * 阵亡单位跳过、后排前移（前锋阵亡 → 中军压到 0 位 → 大营压到 1 位），再按压缩后的
  * 相对位次查距离矩阵。例：双方只剩大营 → 双方大营都压到己方 0 位 → 距离 1。
  */
-import type { UnitState } from './types';
+import type { Skill, UnitState } from './types';
 import type { Rng } from './rng';
 import { rangeModOf, skillRangeModOf } from './secondaryTroop';
 import type { CombatContext } from './action';
@@ -82,14 +82,29 @@ export function attackRangeOf(unit: UnitState): number {
  * 战法有效距离（含 `skill_range_buff` 状态加成）：战法面板 range + Σ skill_range_buff.amount。
  * 合纵连横「令我军全体武将战法距离 +1」用此口径——只影响战法选目标的距离上限，
  * 不影响普攻可达范围（`attackRangeOf`，对应 `range_buff`）。
+ * `mainActiveOnly` 的加成不在此计入，见 `mainActiveRangeOf`。
  */
 export function skillRangeOf(unit: UnitState, base: number): number {
   let bonus = 0;
   for (const s of unit.statuses) {
-    if (s.type === 'skill_range_buff') bonus += s.amount;
+    if (s.type === 'skill_range_buff' && !s.mainActiveOnly) bonus += s.amount;
   }
   // 二级兵种：弓骑兵「骑射」战法距离 +1
   return base + bonus + skillRangeModOf(unit.general.secondaryTroop);
+}
+
+/**
+ * 战法自身距离 + 只认「主动主战法」的加成（宝物「豪纵」：主动武将主战法的战法距离+1）。
+ * 仅当 `skill` 是携带者的主战法且为主动战法时加算；被动 / 指挥 / 追击主战法与装配战法原样返回 `base`。
+ * 结果作为 `skillTargets` / `unitsInSkillRange` 的 `range` 传入，通用加成仍由 `skillRangeOf` 叠加。
+ */
+export function mainActiveRangeOf(unit: UnitState, skill: Skill, base: number = skill.range): number {
+  if (skill.type !== 'active' || skill.id !== unit.general.mainSkillId) return base;
+  let bonus = 0;
+  for (const s of unit.statuses) {
+    if (s.type === 'skill_range_buff' && s.mainActiveOnly) bonus += s.amount;
+  }
+  return base + bonus;
 }
 
 /**

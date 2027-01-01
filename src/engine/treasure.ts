@@ -151,7 +151,8 @@ const MECHANICS: Record<string, Mechanic> = {
 
   // ── 距离 ──
   穿杨: () => [{ type: 'range_buff', amount: 1, duration: FOREVER } as CreateStatus],
-  豪纵: () => [{ type: 'skill_range_buff', amount: 1, duration: FOREVER } as CreateStatus],
+  // 豪纵：「主动武将主战法的战法距离+1」—— 只认主动主战法，被动 / 指挥 / 追击与装配战法不吃
+  豪纵: () => [{ type: 'skill_range_buff', amount: 1, duration: FOREVER, mainActiveOnly: true } as CreateStatus],
 
   // Thiện Chiến（锻造词条，无中文名）：每次造成攻击/策略伤害，自身伤害 +2%，可叠加至 v 层（玩家选 3~7）
   thien_chien: (v) => [{ type: 'treasure_deal_stack', perStack: 0.02, maxStacks: v, duration: FOREVER } as CreateStatus],

@@ -43,7 +43,7 @@ import { asSubSkillOf, labelSubSkillEvents } from './subSkill';
 import { TREASURES_BY_ID, TREASURE_LEVEL_DEFAULT, treasureEffectValue } from '../data/treasures';
 import type { TreasureType } from '../data/treasures';
 import { TITLE_REGISTRY } from '../data/titles';
-import { nearestEnemy, skillTargets, distanceBetween, adjacentUnits, sameSideDistance, attackRangeOf, attackTargetsInRange, attackDistanceBetween, skillRangeOf, POSITION_INDEX, unitsInSkillRange } from './target';
+import { nearestEnemy, skillTargets, distanceBetween, adjacentUnits, sameSideDistance, attackRangeOf, attackTargetsInRange, attackDistanceBetween, skillRangeOf, mainActiveRangeOf, POSITION_INDEX, unitsInSkillRange } from './target';
 
 const TITLE_SOURCE_PREFIX = 'title:';
 
@@ -1616,7 +1616,7 @@ function stackBeforeDelayedStrategy(
           ctx,
           caster,
           base.filter((u) => u.alive),
-          skill.range,
+          mainActiveRangeOf(caster, skill),
           mode,
           out.groupCount,
         );
@@ -1754,7 +1754,7 @@ export function triggerPendingRoundOutputs(ctx: CombatContext, round: number): v
       const side = p.targetSide ?? 'enemy';
       const source = (side === 'ally' ? all.filter((u) => u.side === caster.side) : all.filter((u) => u.side !== caster.side)).filter((u) => u.alive);
       const mode = p.targetMode ?? 'group';
-      targets = mode === 'all' ? source : skillTargets(ctx, caster, source, skill.range, mode, p.groupCount ?? 2);
+      targets = mode === 'all' ? source : skillTargets(ctx, caster, source, mainActiveRangeOf(caster, skill), mode, p.groupCount ?? 2);
     }
     if (targets.length === 0) continue;
     executeSkillOutputs(ctx, caster, skill, targets, p.output);
@@ -1776,7 +1776,7 @@ function scheduleDelayedRoundOutputs(ctx: CombatContext, caster: UnitState, skil
     if (source.length === 0) continue;
     const mode = e.targetMode ?? 'group';
     const targets =
-      mode === 'all' ? source : skillTargets(ctx, caster, source, skill.range, mode, e.groupCount ?? 2);
+      mode === 'all' ? source : skillTargets(ctx, caster, source, mainActiveRangeOf(caster, skill), mode, e.groupCount ?? 2);
     if (targets.length === 0) continue;
     ctx.pendingRoundOutputs.push({
       atRound: ctx.currentRound + e.afterRounds,
@@ -5149,13 +5149,14 @@ function pushStatus(
     // 由 target.ts skillRangeOf 求和（skillTargets / unitsInSkillRange 均生效），不影响普攻可达距离
     const push: Status = { type, remaining, appliedRound, sourceSkillType, sourceSkillId } as Status;
     (push as { amount: number }).amount = create.amount;
+    if (create.mainActiveOnly) (push as { mainActiveOnly?: true }).mainActiveOnly = true;
     if (casterId) (push as { sourceUnitId?: string }).sourceUnitId = casterId;
     target.statuses.push(push);
     ctx.events.push({
       type: 'status_inflicted',
       unitId: target.general.id,
       statusType: type,
-      detail: `战法距离 +${create.amount} ${create.duration >= 999 ? '持续至战斗结束' : `持续 ${create.duration} 回合`}`,
+      detail: `${create.mainActiveOnly ? '主动主战法' : '战法'}距离 +${create.amount} ${create.duration >= 999 ? '持续至战斗结束' : `持续 ${create.duration} 回合`}`,
     });
     return;
   }
@@ -7184,7 +7185,7 @@ function runChainSkills(
     if (!ref) continue;
     const pool: UnitState[] =
       step.targetMode === 'random_single'
-        ? skillTargets(ctx, caster, rampageAwarePool(ctx, caster, enemies), ref.range ?? skill.range, 'random_single')
+        ? skillTargets(ctx, caster, rampageAwarePool(ctx, caster, enemies), mainActiveRangeOf(caster, skill, ref.range ?? skill.range), 'random_single')
         : primary
           ? [primary]
           : [];
@@ -7255,7 +7256,7 @@ function runChainSkillPickGroups(
     const pool =
       ref.targetMode === 'self'
         ? [caster]
-        : skillTargets(ctx, caster, source, skill.range, ref.targetMode, ref.groupCount ?? 2);
+        : skillTargets(ctx, caster, source, mainActiveRangeOf(caster, skill), ref.targetMode, ref.groupCount ?? 2);
     if (pool.length === 0) continue;
     // 归属父战法（河内世泽）+ 子战法名标 `subSkill`：同 runChainSkills 口径
     ctx.events.push({
@@ -8888,7 +8889,7 @@ function executeSkillOutputs(
       const single = { ...out, repeats: undefined } as SkillOutput;
       for (let i = 0; i < times; i++) {
         const tgt = out.targetMode
-          ? skillTargets(ctx, caster, rampageAwarePool(ctx, caster, enemies), skill.range, out.targetMode, (out as { groupCount?: number }).groupCount)
+          ? skillTargets(ctx, caster, rampageAwarePool(ctx, caster, enemies), mainActiveRangeOf(caster, skill), out.targetMode, (out as { groupCount?: number }).groupCount)
           : targets;
         if (tgt.length === 0) break;
         executeSkillOutputs(ctx, caster, skill, tgt, [single], true, statSource);
@@ -8924,7 +8925,7 @@ function executeSkillOutputs(
           ctx,
           caster,
           base,
-          skill.range,
+          mainActiveRangeOf(caster, skill),
           out.targetMode ?? 'random_single',
           out.groupCount
         );
@@ -9044,7 +9045,7 @@ function executeSkillOutputs(
       (out.kind === 'physical_damage' || out.kind === 'strategy_damage') && 'range' in out && out.range != null
         ? out.range
         : undefined;
-    const outRange = outIgnoreRange ? Number.POSITIVE_INFINITY : (outExplicitRange ?? skill.range);
+    const outRange = outIgnoreRange ? Number.POSITIVE_INFINITY : mainActiveRangeOf(caster, skill, outExplicitRange ?? skill.range);
     // 属性吸取（黄天余音）/ 分流治疗（合流、三军之众、利兵谋胜）/ 段级阵营伤害（自擅江表：友军段 + 敌军段）：
     // inflict_status / heal / physical_damage / strategy_damage 可带 targetSide/targetMode 单输出目标池覆盖
     const isDamageOut = out.kind === 'physical_damage' || out.kind === 'strategy_damage';
@@ -9057,7 +9058,7 @@ function executeSkillOutputs(
         ? out.targetMode
         : undefined;
     // 伤害段的「段级阵营」用伤害段自己的 range/targetMode（outRange / outMode）
-    const sideRange = isDamageOut ? outRange : skill.range;
+    const sideRange = isDamageOut ? outRange : mainActiveRangeOf(caster, skill);
     const sideMode = outSideMode ?? (isDamageOut ? outMode : undefined) ?? 'random_single';
     const allyPool =
       (out.kind === 'heal' || out.kind === 'inflict_status') && out.excludeSelf
@@ -9325,7 +9326,7 @@ function executeSkillOutputs(
       }
       case 'physical_damage': {
         if (out.attacker === 'recipient') {
-          const atkRange = out.range ?? skill.range;
+          const atkRange = mainActiveRangeOf(caster, skill, out.range ?? skill.range);
           const selectedIds: string[] = [];
           // 代打者挑选：highest_attack = 只由我军攻击属性最高者出手（四世三公「额外…」段）
           const riders =
@@ -9483,7 +9484,7 @@ function executeSkillOutputs(
                     ctx,
                     caster,
                     enemies,
-                    out.ignoreRange ? Number.POSITIVE_INFINITY : skill.range,
+                    out.ignoreRange ? Number.POSITIVE_INFINITY : mainActiveRangeOf(caster, skill),
                     out.targetMode,
                     out.groupCount
                   )
@@ -10137,7 +10138,7 @@ function executeSkillOutputs(
         const candidates = allies.filter((u) => u.alive && u.general.id !== caster.general.id);
         const chosen =
           candidates.length > 0
-            ? skillTargets(ctx, caster, candidates, skill.range, 'random_single')[0]
+            ? skillTargets(ctx, caster, candidates, mainActiveRangeOf(caster, skill), 'random_single')[0]
             : undefined;
         if (!chosen) break;
         inflictStatus(
@@ -10169,7 +10170,7 @@ function executeSkillOutputs(
           out.strategyScaled && out.growthRate != null
             ? roundRate(scaledValue(out.rate, out.growthRate, effectiveStat(caster, 'strategy')))
             : out.rate;
-        const picks = skillTargets(ctx, caster, rampageAwarePool(ctx, caster, enemies), skill.range, 'group', out.groupCount ?? 2);
+        const picks = skillTargets(ctx, caster, rampageAwarePool(ctx, caster, enemies), mainActiveRangeOf(caster, skill), 'group', out.groupCount ?? 2);
         ctx.dealPunishMarks ??= [];
         for (const t of picks) {
           if (!t.alive) continue;
@@ -11335,7 +11336,7 @@ function executeSkillWithTargets(
               : selfBuff
                 ? allies
                 : enemies;
-    targets = skillTargets(ctx, unit, pool, skill.range, targetMode, skill.groupCount ?? 2);
+    targets = skillTargets(ctx, unit, pool, mainActiveRangeOf(unit, skill), targetMode, skill.groupCount ?? 2);
     // 战法级「目标数 +1」（五兵之烈【弓】）：选目标阶段掷一次（士气修正 + skill_trigger），
     // 命中则从「战法有效距离内、未选中」的存活单位中随机补 1 个；本次发动的全部输出段共用扩大后的池。
     const bonus = skill.bonusGroupTargets;
@@ -11354,7 +11355,7 @@ function executeSkillWithTargets(
         morale,
       });
       const picked = new Set(targets.map((t) => t.general.id));
-      const candidates = unitsInSkillRange(ctx, unit, pool, skill.range).filter(
+      const candidates = unitsInSkillRange(ctx, unit, pool, mainActiveRangeOf(unit, skill)).filter(
         (u) => !picked.has(u.general.id)
       );
       if (success && candidates.length > 0 && targets.length > 0) {

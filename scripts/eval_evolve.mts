@@ -13,7 +13,7 @@
  *
  * Usage:
  *   npx tsx scripts/eval_evolve.mts --account <account.json> [--presets <presets.json>]
- *       [--hypotheses <file>] [--budget 240] [--workers 6] [--patience 60] [--cap 4000] [--cost 10] [--hyp-tries 20] [--ledger <dir>]
+ *       [--hypotheses <file>] [--budget 240] [--workers 6] [--patience 60] [--cap 4000] [--cost 10] [--hyp-tries 20] [--ledger <dir>] [--bar-only]
  *
  * Ledger: evolve.jsonl (every try, champion and verification). Records from another engine version,
  * opponent set or schema are ignored. All output is in English with Vietnamese game names.
@@ -37,7 +37,7 @@ import { displayHeroName, displaySkillName } from '../web/displayNames';
 import { TROOP_VI, traitVi } from '../src/localization/troops';
 import { featureLoadout, featureText, loadOpponents, matchedLevel, REDNESS, type Job, type JobResult } from './eval_worker.mts';
 import {
-  ALLIANCE, CARD_LIMIT, CARD_PRICE, STAGES, STATS, Credit, addTally, advancing, breed, buildSlot, cardsOf, challenger, charged, compareRank, emptyTally, fitCost, grade, heroWeight, judge, lineIdOf, lineScore, parseKey,
+  ALLIANCE, CARD_LIMIT, CARD_PRICE, STAGES, STATS, Credit, addTally, advancing, breed, buildSlot, cardsOf, challenger, charged, compareRank, cardVariants, discountVariants, emptyTally, fitCost, grade, heroWeight, judge, lineIdOf, lineScore, parseKey,
   owedLine, pickLine, recordTry, score, stageOf, statusOf, teamCost, teamKey, teamProblem, trioProblem, versusBar, winRate, winSE,
   type Catalog, type Free, type Judgement, type Line, type LineOrigin, type LineRules, type Slot, type Tally, type Team,
 } from './eval_lines.mts';
@@ -194,8 +194,11 @@ function fitFree(raw: Partial<Free> | undefined, budget: number): Free {
   return f;
 }
 
-function barTeams(presets: RawPreset[], cat: Catalog, owned: Set<number>): { teams: Array<{ name: string; team: Team; over: boolean }>; notes: string[] } {
-  const teams: Array<{ name: string; team: Team; over: boolean }> = [];
+interface SavedPreset { name: string; team: Team; /** Slots whose saved weapon is not owned; empty in `team` */ missing: number[] }
+
+/** Presets as saved, faults included: `fixPreset` repairs weapons, cost and cards. Any other fault skips the preset. */
+function savedPresets(presets: RawPreset[], cat: Catalog, owned: Set<number>): { saved: SavedPreset[]; notes: string[] } {
+  const saved: SavedPreset[] = [];
   const notes: string[] = [];
   for (const p of presets) {
     const name = p.name?.trim() || 'unnamed preset';
@@ -204,20 +207,16 @@ function barTeams(presets: RawPreset[], cat: Catalog, owned: Set<number>): { tea
       notes.push(`${name}: skipped (needs 3 heroes)`);
       continue;
     }
-    const team = slots.map((s): Slot => {
+    const missing = slots.flatMap((s, i) => (s.treasure?.treasureId != null && !owned.has(s.treasure.treasureId) ? [i] : []));
+    const team = slots.map((s, i): Slot => {
       const heroId = s.heroId as string;
-      const lost = s.treasure?.treasureId != null && !owned.has(s.treasure.treasureId);
-      if (lost) notes.push(`${name}: a weapon is not owned and was dropped`);
-      return { heroId, skillIds: [...(s.extraSkillIds ?? [])], weapon: lost ? '-' : weaponOf(s.treasure), troop: s.secondaryTroop ?? '', traits: s.secondaryTroop ? [...(s.secondaryTraits ?? [])] : [], free: fitFree(s.freePoints, cat.budgetOf(heroId)), feature: featureText(s.chenshou) };
+      return { heroId, skillIds: [...(s.extraSkillIds ?? [])], weapon: missing.includes(i) ? '-' : weaponOf(s.treasure), troop: s.secondaryTroop ?? '', traits: s.secondaryTroop ? [...(s.secondaryTraits ?? [])] : [], free: fitFree(s.freePoints, cat.budgetOf(heroId)), feature: featureText(s.chenshou) };
     });
-    // A preset over the cost limit is still measured, but it cannot be the bar
-    const problem = teamProblem(team, { ...cat, costLimit: Infinity });
-    const over = teamCost(team, cat) > cat.costLimit;
+    const problem = teamProblem(cardVariants(team)[0], { ...cat, costLimit: Infinity });
     if (problem) notes.push(`${name}: skipped (${problem})`);
-    else teams.push({ name, team, over });
-    if (!problem && over) notes.push(`${name}: costs ${teamCost(team, cat)}, over the limit of ${cat.costLimit}; measured, but not used as the bar`);
+    else saved.push({ name, team, missing });
   }
-  return { teams, notes };
+  return { saved, notes };
 }
 
 function readHypotheses(file: string, cat: Catalog): { hyps: Hypothesis[]; notes: string[] } {
@@ -298,7 +297,7 @@ async function main(): Promise<void> {
     costLimit: COST_LIMIT,
   };
   if (cat.heroes.length < 3 || cat.skills.length < 6) throw new Error('The account needs at least 3 usable heroes and 6 strategems.');
-  const { teams: bars, notes } = barTeams(presets, cat, owned);
+  const { saved, notes } = savedPresets(presets, cat, owned);
   const { hyps, notes: hypNotes } = readHypotheses(arg('hypotheses', ''), cat);
 
   // Replay the ledger: lines, credit and battle counts continue where the last run stopped
@@ -432,7 +431,39 @@ async function main(): Promise<void> {
     cardNote = `One-time change this run: Tung hoành cards are now charged. ${using.length} lines used them; ${peakedBefore} of these were peaked and reopened, and ${switched} went back to an earlier build that scores better with the charge. Before any new try, the mean score of the 10 best lines went from ${old} to ${mean10(lineScore)} through the charge alone.`;
   }
 
-  // 1. The bar: every preset once, then the best three to full depth
+  /**
+   * The best of several versions of a preset. All get one tranche; a version can only be chosen after LEADER_TRANCHES,
+   * because the best of many short results is mostly luck.
+   */
+  async function bestVersion(versions: Team[]): Promise<Team> {
+    if (versions.length === 1) return versions[0];
+    const keys = [...new Set(versions.map(teamKey))];
+    await Promise.all(keys.filter((k) => !verified.has(k)).map((k) => verify(k)));
+    const result = (k: string): Tally => charged(verified.get(k)?.tally ?? emptyTally(), parseKey(k));
+    for (;;) {
+      const top = [...keys].sort((a, b) => compareRank(result(b), result(a))).slice(0, LEADERS);
+      const shallow = top.filter((k) => (verified.get(k)?.tranches ?? 0) < LEADER_TRANCHES && (spent.get(k) ?? 0) + TRANCHE * opps.length <= CAP);
+      if (!shallow.includes(top[0])) return parseKey(top[0]);
+      await Promise.all(shallow.map((k) => verify(k, LEADER_TRANCHES - (verified.get(k)?.tranches ?? 0))));
+    }
+  }
+  /** Repair a faulty preset with the fewest changes: an owned weapon for a missing one, then Trần Thọ effects for cards and cost */
+  async function fixPreset(p: SavedPreset): Promise<{ name: string; team: Team; over: boolean }> {
+    let team = p.team;
+    for (const i of p.missing) if (cat.weapons.length > 0) team = await bestVersion(cat.weapons.map((weapon) => team.map((s, j) => (j === i ? { ...s, weapon } : s))));
+    team = await bestVersion(cardVariants(team));
+    const cost = teamCost(team, cat);
+    const fits = cost > cat.costLimit ? discountVariants(team, cat) : [];
+    if (fits.length > 0) team = await bestVersion(fits);
+    const over = teamCost(team, cat) > cat.costLimit;
+    const faults = [p.missing.length ? 'a weapon is not owned' : '', cardsOf(p.team) > CARD_LIMIT ? `more than ${CARD_LIMIT} Tung hoành cards` : '', cost > cat.costLimit ? `cost ${cost} is over the limit of ${cat.costLimit}` : ''].filter(Boolean);
+    const changes = team.flatMap((s, i) => [s.weapon !== p.team[i].weapon ? `${weaponName(s.weapon)} on ${heroName(s.heroId)}` : '', s.feature !== p.team[i].feature ? `${featureName(s.feature)} on ${heroName(s.heroId)}` : ''].filter(Boolean));
+    if (faults.length) notes.push(`${p.name}: ${faults.join(', ')}; ${changes.length ? `fixed with ${changes.join(' and ')}` : 'no fix found'}${over ? '. Still over the cost limit: measured, but not used as the bar' : ''}`);
+    return { name: changes.length ? `${p.name} (fixed)` : p.name, team, over };
+  }
+
+  // 1. The bar: every preset once, faulty ones repaired first, then the best three to full depth
+  const bars = await Promise.all(saved.map(fixPreset));
   const barKeys = [...new Set(bars.map((b) => teamKey(b.team)))];
   const tallyOf = (key: string): Tally => verified.get(key)?.tally ?? emptyTally();
   await Promise.all(barKeys.filter((k) => !verified.has(k)).map((k) => verify(k)));
@@ -443,6 +474,14 @@ async function main(): Promise<void> {
   await Promise.all(rankKeys(eligible).slice(0, 3).map((k) => verify(k, 99)));
   const barKey = rankKeys(eligible)[0];
   const bar = barKey ? chargedOf(barKey) : null;
+
+  if (process.argv.includes('--bar-only')) {
+    await pool.close();
+    console.log(`${pool.battles} battles in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    for (const k of rankKeys(barKeys)) console.log(`${bars.find((b) => teamKey(b.team) === k)?.name}: ${pct(winRate(tallyOf(k)))} ${pm(tallyOf(k))} (${tallyOf(k).runs}), ${pct(winRate(chargedOf(k)))} after charge`);
+    console.log(notes.join('\n'));
+    return;
+  }
 
   // 2. Develop lines
   let founded = 0;
@@ -643,7 +682,7 @@ async function main(): Promise<void> {
       out.push(`| ${h.label} | ${ls.length} | ${ls.filter((l) => statusOf(l, RULES) === 'peaked').length} | ${ls.reduce((a, l) => a + l.tries, 0)} | ${ls.length ? Math.max(...ls.map((l) => lineScore(l))).toFixed(3) : '-'} | ${wins[0] ? `${pct(winRate(tallyOf(wins[0])))} (${tallyOf(wins[0]).runs} battles, ${cardsOf(parseKey(wins[0]))} cards)` : 'not verified'} |`);
     }
   }
-  out.push('', '## Bar: your presets as saved', '', '| Preset | Win | Advantage draw | Disadvantage draw | Loss | Battles | Cards | Win after charge |', '| --- | --- | --- | --- | --- | --- | --- | --- |');
+  out.push('', '## Bar: your presets as saved (faulty ones fixed, see the input notes)', '', '| Preset | Win | Advantage draw | Disadvantage draw | Loss | Battles | Cards | Win after charge |', '| --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const k of rankKeys(barKeys)) out.push(`| ${nameOfBar(k)} | ${rates(tallyOf(k))} | ${cardsOf(parseKey(k))} | ${pct(winRate(chargedOf(k)))} |`);
   if (notes.length + hypNotes.length) out.push('', 'Input notes:', ...[...new Set([...notes, ...hypNotes])].map((n) => `- ${n}`));
 

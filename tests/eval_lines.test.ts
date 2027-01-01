@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ALLIANCE, CARD_PRICE, Credit, DISCOUNT, JUDGE_MIN, STAGES, advancing, breed, buildSlot, cardsOf, challenger, charged, emptyTally, fitCost, grade, judge, lineIdOf, owedLine, parseKey, pickLine, recordTry, score, statusOf,
+  ALLIANCE, CARD_PRICE, Credit, DISCOUNT, JUDGE_MIN, STAGES, advancing, breed, buildSlot, cardVariants, cardsOf, challenger, charged, discountVariants, emptyTally, fitCost, grade, judge, lineIdOf, owedLine, parseKey, pickLine, recordTry, score, statusOf,
   teamCost, teamKey, teamProblem, versusBar, type Catalog, type Line, type Tally, type Team,
 } from '../scripts/eval_lines.mts';
 
@@ -136,6 +136,17 @@ describe('line search rules', () => {
     expect(fitCost(over, { ...cat, costLimit: 9 })).toBeNull();
   });
 
+  it('a team over the limit gets one version per hero whose discount makes it fit', () => {
+    const over = team(seeded(9), ['c', 'd', 'e']).map((s, i) => ({ ...s, feature: i === 2 ? 'stat~5' : 'up~0.5' }));
+    const small = { ...cat, costLimit: 9 };
+    const versions = discountVariants(over, small);
+    // Only the two heroes that give up the +0.5 bring 10 down to 9; the third would leave 9.5
+    expect(versions.map((t) => t.map((s) => s.feature))).toEqual([[DISCOUNT, 'up~0.5', 'stat~5'], ['up~0.5', DISCOUNT, 'stat~5']]);
+    expect(versions.every((t) => teamProblem(t, small) === null)).toBe(true);
+    expect(over.some((s) => s.feature === DISCOUNT)).toBe(false);
+    expect(discountVariants(over, { ...cat, costLimit: 7 })).toEqual([]);
+  });
+
   it('empty Trần Thọ slots get filled, and a new alliance always matches a teammate', () => {
     const rng = seeded(13);
     const champion = team(rng, ['a', 'c', 'd']);
@@ -169,6 +180,10 @@ describe('line search rules', () => {
     const fitted = fitCost(three, cat)!;
     expect(cardsOf(fitted)).toBe(2);
     expect(teamProblem(fitted, cat)).toBeNull();
+    const versions = cardVariants(three);
+    expect(versions.map((t) => t.findIndex((s) => s.feature === ''))).toEqual([0, 1, 2]);
+    expect(versions.every((t) => cardsOf(t) === 2)).toBe(true);
+    expect(cardVariants(fitted)).toEqual([fitted]);
   });
 
   it('breeding keeps two builds and refuses an illegal trio', () => {
