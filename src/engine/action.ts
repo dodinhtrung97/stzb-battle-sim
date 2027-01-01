@@ -42,7 +42,7 @@ import { isFacilitySource } from './facility-source';
 import { asSubSkillOf, labelSubSkillEvents } from './subSkill';
 import { TREASURES_BY_ID, TREASURE_LEVEL_DEFAULT, treasureEffectValue } from '../data/treasures';
 import type { TreasureType } from '../data/treasures';
-import { TITLE_REGISTRY } from '../data/titles';
+import { TITLE_REGISTRY, type TitleDef } from '../data/titles';
 import { nearestEnemy, skillTargets, distanceBetween, adjacentUnits, sameSideDistance, attackRangeOf, attackTargetsInRange, attackDistanceBetween, skillRangeOf, mainActiveRangeOf, POSITION_INDEX, unitsInSkillRange } from './target';
 
 const TITLE_SOURCE_PREFIX = 'title:';
@@ -11857,18 +11857,54 @@ function triggerOnHeal(ctx: CombatContext, target: UnitState): void {
   }
 }
 
+/** 该单位所在队伍是否凑齐称号的任一有效组合（按原始武将 id；只看本队，与对方阵容无关） */
+function teamHasTitle(ctx: CombatContext, unit: UnitState, title: TitleDef): boolean {
+  const team = unit.side === 'my' ? ctx.myTeam : ctx.enemyTeam;
+  const present = new Set(team.map((u) => u.general.heroId ?? u.general.id));
+  const groups = title.trios?.length ? title.trios : [title.memberIds];
+  return groups.some((ids) => ids.every((id) => present.has(id)));
+}
+
+/**
+ * 称号「驰马西凉」特殊效果：我军每次对敌军造成伤害（普攻 / 战法 / 持续伤害等全部类型）后，
+ * 造成伤害者恢复「本次实际扣兵 × rate」的兵力。受围困与伤兵池限制，与其他恢复同口径。
+ */
+function applyTitleLifesteal(ctx: CombatContext, source: UnitState, target: UnitState, damage: number): void {
+  if (damage <= 0 || !source.alive || source.side === target.side) return; // 暴走打自己人不算
+  for (const title of TITLE_REGISTRY) {
+    const cfg = title.lifesteal;
+    if (!cfg || !teamHasTitle(ctx, source, title)) continue;
+    const want = Math.round(damage * cfg.rate);
+    if (want <= 0) continue;
+    const skillId = `${TITLE_SOURCE_PREFIX}${title.id}`;
+    if (hasStatus(source, 'siege')) {
+      ctx.events.push({ type: 'siege_blocked', unitId: source.general.id, skillId });
+      continue;
+    }
+    const before = source.troops;
+    const healed = recoverTroops(ctx, source, want);
+    if (healed <= 0) continue;
+    ctx.events.push({
+      type: 'heal',
+      sourceId: source.general.id,
+      targetId: source.general.id,
+      skillId,
+      skillName: title.name,
+      amount: healed,
+      before,
+      after: source.troops,
+    });
+  }
+}
+
 /**
  * 称号「桃园结义」特殊效果（2026-12）：任一有效三人组在同一队时，我军单位每次实际受到恢复后，
  * 给受恢复者叠 1 层「受到伤害降低 5%」，最多 20 层；称号状态与常规战法互不冲突，同源正常叠层。
  */
 function applyTitleHealEffects(ctx: CombatContext, target: UnitState): void {
-  const team = target.side === 'my' ? ctx.myTeam : ctx.enemyTeam;
-  const present = new Set(team.map((u) => u.general.heroId ?? u.general.id));
   for (const title of TITLE_REGISTRY) {
     const cfg = title.onHealDamageReduce;
-    if (!cfg) continue;
-    const groups = title.trios?.length ? title.trios : [title.memberIds];
-    if (!groups.some((ids) => ids.every((id) => present.has(id)))) continue;
+    if (!cfg || !teamHasTitle(ctx, target, title)) continue;
     inflictStatus(
       ctx,
       target,
@@ -12821,6 +12857,8 @@ export function applyDamage(
     if (source) noteTeamDamage(ctx, source);
     // 攻心 / 士气降低（心战为上）：我军对敌军造成伤害后的监听（伤害值 = 本次实际扣兵）
     if (source) triggerHealOnDamageCommands(ctx, source, target, actual, damageType);
+    // 称号「驰马西凉」：造成伤害者按本次实际伤害恢复兵力
+    if (source) applyTitleLifesteal(ctx, source, target, actual);
     consumeTakenCharges(target, hitCtx);
     decayFifthsOnHit(ctx, target, hitCtx);
     // 宝物「济世」：下一次受到伤害后全部层数清空（本次伤害已计入）
