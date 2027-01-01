@@ -3515,7 +3515,11 @@ export function actUnit(ctx: CombatContext, unit: UnitState): void {
   //  b) 再逐槽判定主动战法：本回合刚释放的战法与仍在准备中的战法跳过判定，其余照常判定。
   //     **进入准备不中断其他主动的判定**（用户 2026-09-22 口径）：
   //     双准备 = 第 1 回合判 A 成功（登记 A 的准备槽）/ B 失败 → 第 2 回合释放 A + 继续判 B。
-  const canCastActive = !hasStatus(unit, 'hesitation');
+  const ownActiveLocked = unit.general.passiveSkillIds.some((id) => {
+    const s = resolveSkill(ctx, id);
+    return s?.type === 'passive' && s.locksOwnActive === true;
+  });
+  const canCastActive = !ownActiveLocked && !hasStatus(unit, 'hesitation');
   const releasedThisTurn = new Set<string>();
   for (const prep of [...unit.preparations]) {
     if (prep.left > 1) {

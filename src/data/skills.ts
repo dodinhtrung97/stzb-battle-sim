@@ -617,8 +617,13 @@ export const SKILL_REGISTRY: Record<string, Skill> = {
     triggerRate: 1,
     timing: 'battle_start',
     targetMode: 'self',
-    tags: ['damage_boost'],
-    output: [{ kind: 'inflict_status', status: { type: 'damage_boost', damageType: 'physical', rate: 1.2, duration: 999, direction: 'caused' }, target: 'self' }],
+    tags: ['damage_boost', 'hesitation'],
+    // 代价「无法发动主动战法」（包内 effect 902 犹豫(自身)）：锁保证洞察 / 净化解不掉；被动 / 指挥 / 追击不受影响
+    locksOwnActive: true,
+    output: [
+      { kind: 'inflict_status', status: { type: 'hesitation', duration: 999 }, target: 'self' },
+      { kind: 'inflict_status', status: { type: 'damage_boost', damageType: 'physical', rate: 1.2, duration: 999, direction: 'caused' }, target: 'self' },
+    ],
   },
 
   // ─── 批量2（v0.6.2）───

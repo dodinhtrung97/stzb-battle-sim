@@ -2050,6 +2050,11 @@ export interface PassiveSkill extends BaseSkill {
   triggerRate: 1;
   timing: 'battle_start' | 'round_start';
   targetMode: 'self' | 'all';
+  /**
+   * 代价「自身无法发动主动战法」（血溅黄砂）：携带者整场跳过主动战法阶段。
+   * 是战法自身的代价、不是受到的控制 —— 洞察 / 免疫 / 净化都解除不了（自缚犹豫状态会被洞察挡掉，故单独设锁）。
+   */
+  locksOwnActive?: true;
   /** 施法者阵亡后受击效果仍生效（同仇敌忾全队光环），缺省 false */
   retainAfterDeath?: boolean;
   /**
