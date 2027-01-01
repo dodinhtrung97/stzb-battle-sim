@@ -4085,6 +4085,53 @@ function inflictStatusCore(
       (boostDir === undefined || !('direction' in s) || s.direction === boostDir) &&
       (incomingSign === undefined || conflictSign(statusValue(s)) === incomingSign)
   );
+  // 增伤（正值 damage_boost）冲突：**先施加者生效**（用户 2027-01-01 实机确认：神兵天降 / 大赏三军 / 知己知彼 互相冲突）。
+  // 「全域」= 攻击 + 谋略两条，逐维判定；落败的维不施加、不改数值、不顺延既有状态的时长。
+  if (!sameSource && type === 'damage_boost' && create.type === 'damage_boost' && create.rate > 0 && !isTitleSourceId(sourceSkillId)) {
+    const dims = boostDims(create);
+    const rivals = target.statuses.filter(
+      (s): s is Extract<Status, { type: 'damage_boost' }> =>
+        s.type === 'damage_boost' &&
+        s.rate > 0 &&
+        s.sourceSkillType === sourceSkillType &&
+        s.sourceSkillId !== sourceSkillId &&
+        (s.direction ?? 'taken') === boostDir &&
+        !isTitleSourceId(s.sourceSkillId) &&
+        !isTreasureSource(s.sourceSkillId) &&
+        !isChenshouSource(s.sourceSkillId) &&
+        !isFacilitySource(s.sourceSkillId) &&
+        sameBoostScope(s, create)
+    );
+    const free = dims.filter((d) => !rivals.some((r) => boostDims(r).includes(d)));
+    if (free.length < dims.length) {
+      const winners = [...new Set(rivals.map((r) => skillVi(r.sourceSkillId) ?? resolveSkill(ctx, r.sourceSkillId)?.name ?? r.sourceSkillId))];
+      const part = free.length > 0 ? `（${damageKindText(dims.find((d) => !free.includes(d)))}）` : '';
+      ctx.events.push({
+        type: 'status_conflict',
+        unitId: target.general.id,
+        statusType: type,
+        sourceSkillType,
+        detail: `${statusName(type)}冲突${part}（已有【${winners.join('】【')}】），先施加者生效，未生效`,
+      });
+      if (free.length === 0) return;
+    }
+    // 本战法此前只落下单维（另一维当时被占）→ 仍逐维施加，避免「全域 + 单维」自我重复
+    const ownSplit =
+      create.damageType === undefined &&
+      target.statuses.some(
+        (s) => s.type === type && s.sourceSkillType === sourceSkillType && s.sourceSkillId === sourceSkillId &&
+          'direction' in s && s.direction === boostDir &&
+          dims.some((d) => sameDamageBoostFilter(s, { ...create, damageType: d }))
+      );
+    if (free.length < dims.length || ownSplit) {
+      for (const d of free) {
+        inflictStatusCore(ctx, target, { ...create, damageType: d }, sourceSkillType, sourceSkillId, casterId);
+      }
+      return;
+    }
+    pushStatus(ctx, target, create, sourceSkillType, sourceSkillId, casterId);
+    return;
+  }
   // 不同战法类型施加的同名效果
   const diffType = target.statuses.find((s) => s.type !== 'first_aid' && s.type !== 'rest' && s.type === type && s.sourceSkillType !== sourceSkillType);
 
@@ -4742,7 +4789,8 @@ function createClassKey(c: CreateStatus): string | undefined {
  * 「受到的攻击伤害降低 + 受到的谋略伤害降低」两条，因此它（大类「全域」）与限定伤害类型的减伤
  * 在**小类相同时属于同一维**、应当冲突。现场 = 于禁【当敌制决】（全域 50%，指挥）与
  * 【一夫当关】（受攻击伤害降低，指挥）在模拟器里叠成 100%（`buffMult` 被压到下限）。
- * 增伤侧**不适用**（2026-09-16 口径：血溅黄砂 +120% 全域 与 虎步关右 +70% 攻击 → +190% 并存）。
+ * 增伤（正值）不走这里：见 `inflictStatusCore` 的「先施加者生效」分支（用户 2027-01-01 口径，
+ * 取代 2026-09-16「全域与攻击 / 谋略并存」），全域同样按攻击 + 谋略两维判定。
  */
 function classKeysConflict(existing: Status, incoming: CreateStatus): boolean {
   const a = statusClassKey(existing);
@@ -4760,6 +4808,22 @@ function classKeysConflict(existing: Status, incoming: CreateStatus): boolean {
   if (aMinor !== bMinor) return false;
   // 大类相同的情形已由 a === b 命中，这里只剩「全域 ↔ 攻击/谋略」
   return aMajor === '全域' || bMajor === '全域';
+}
+
+/** 增伤覆盖的伤害维：「全域」= 攻击 + 谋略（包内无「所有伤害」码，恒为 531+533 / 521+523）；「进行攻击」只占攻击维。 */
+function boostDims(s: { damageType?: 'physical' | 'strategy'; attackOnly?: boolean }): Array<'physical' | 'strategy'> {
+  if (s.damageType) return [s.damageType];
+  return s.attackOnly ? ['physical'] : ['physical', 'strategy'];
+}
+
+/** 增伤的来源维是否同类：小类（普攻 / 主动 / 追击…）与持续伤害限定一致才可能冲突；指定燃烧等 DoT 的增伤是另一种效果。 */
+function sameBoostScope(
+  a: { damageSource?: 'basic' | 'skill'; skillTypes?: SkillType[]; dotTypes?: DotType[] },
+  b: { damageSource?: 'basic' | 'skill'; skillTypes?: SkillType[]; dotTypes?: DotType[] }
+): boolean {
+  const minor = (x: typeof a) => damageClassKey({ damageSource: x.damageSource, skillTypes: x.skillTypes });
+  const dots = (x: typeof a) => [...(x.dotTypes ?? [])].sort().join(',');
+  return minor(a) === minor(b) && dots(a) === dots(b);
 }
 
 function sameDamageBoostFilter(existing: Status, incoming: CreateStatus): boolean {

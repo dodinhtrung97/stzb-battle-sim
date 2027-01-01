@@ -198,17 +198,22 @@ npm run rag:slots                               # 槽位层对拍（tb_cfg_skill
 | DoT（sorcery/burning/panic/curse/ignite）、`first_aid`、`rest` | **本次不动**（各自专门逻辑：挂上时结算 / 指挥急救互斥 / 刷新或取较高） | — |
 | 消耗制（`ignore_evasion`/`control_spread`） | 只刷新、不叠加（不按回合递减） | — |
 
-**同类型不同战法** → 冲突：控制 / 概率规避**先施加者生效**（`status_conflict`）；增益数值取较高替换（分正负号：属性类/增减伤/士气反号共存）。
+**同类型不同战法** → 冲突：控制 / 概率规避**先施加者生效**（`status_conflict`）；**增伤（正值 `damage_boost`）先施加者生效**（2027-01-01，见下）；其余增益数值取较高替换（分正负号：属性类/增减伤/士气反号共存）。
 **例外 —— 减伤的「全域」与限定伤害类型互为同类（用户 2026-11-24 口径，勿改回）**：官方「受到**所有**伤害降低」在语义上是
 「受到的攻击伤害降低 + 受到的谋略伤害降低」两条，因此它（分类键大类「全域」）与限定 `damageType` 的减伤在**小类相同时冲突**。
 现场 = 于禁【当敌制决】（全域 50%，指挥）+【一夫当关】（`damageType:'physical'`，指挥）在模拟器里被当成两类直接相加 →
 物理伤害吃 100%（`buffMult` 压到下限）。实现两段：
-① `action.ts` 的 `classKeysConflict`（判定「同类」，`sameType` 谓词改用它）—— 只有**减伤**这样放宽，**增伤侧不变**
-（2026-09-16 口径：血溅黄砂 +120% 全域 与 虎步关右 +70% 攻击 → +190% 并存）；
+① `action.ts` 的 `classKeysConflict`（判定「同类」，`sameType` 谓词改用它）—— 只有**减伤**这样放宽，增伤侧另有规则
+（见下条；2026-09-16 的「全域与攻击增伤并存」已作废）；
 ② `inflictStatus` 的 `sameType` 分支里**按伤害类型维拆分**：交集维取较高、另一维保留全域原值
 （全域 50% + 受攻击 95% → 物理 95% / 策略 50%），**不是整条替换** —— 整条替换会让被顶掉一侧的另一维减伤一起消失。
 小类不同（「受普通攻击伤害降低」vs「受所有伤害降低」）仍各自共存。回归 `tests/damage_reduce_all_types.test.ts`（7 例）＋
 `tests/damage_class_stack.test.ts` 该条已按新口径改写。
+**增伤冲突 = 先施加者生效（用户 2027-01-01 实机确认，取代「取较高」与 2026-09-16「全域并存」）**：【神兵天降】【大赏三军】【知己知彼】
+互相冲突、不叠加。「全域」增伤按 攻击 + 谋略 两维判定（包内恒为 531+533 / 521+523，无「所有伤害」码）；被占的维整段不施加，
+**不改既有数值、也不顺延其时长**（旧实现会把 3 回合的神兵天降续成整场）。仍各自共存：不同战法类型（实机确认：被动【血溅黄砂】与指挥【大赏三军】叠加，包内两者同为 531）、不同方向、不同小类
+（普攻 / 主动 / 追击，如伏波扬砂 321）、限定 DoT 的增伤。**减伤、负增伤与属性类仍是「取较高」**，未随本条改动。
+实现 = `inflictStatusCore` 的 `boostDims` / `sameBoostScope` 分支；回归 `tests/boost_first_wins.test.ts`。
 **例外 —— 宝物 / 陈寿特性状态不参与冲突（双向，2026-10-17 报障后钉死）**：`treasure:` / `chenshou:` 前缀的施加**跳过全部冲突判定**（用户 2026-09-21 口径），
 反向同样成立 —— 它们作为**既有状态**时也不进 `sameType` 候选（`inflictStatusCore` 的 `sameType` 谓词显式排除 `isTreasureSource` / `isChenshouSource`），
 否则宝物给的一条减伤会把战法叠层吞掉：报障现场 = 鲁肃带宝物词条【济世】5%（`damage_reduce 0.05`）后，【同仇敌忾】每层 3% 被判「减伤冲突，数值取较高 0.05」而永远叠不上去。
@@ -734,7 +739,7 @@ base 76/88/72/78 · grow 1.48/2.32/1.38/1.16）** 全量纠正（id 仍为 `h42`
 
 - 追击可带 `strategy_damage`（受谋略，王异世仇本可，但围困缺失被撤）。
 - 二类指挥 `actLayer`（奋疾先登）：**每叠 1 层后立即检查阈值**，层数 × perLayer 达到 cap（40%=5 层）立即触发攻击（攻击时当前层增伤生效）→ 清空层数（计数器归零 + 移除增伤状态）→ 目标降速（同战法累加）→ **继续**剩余速度对比判定（剩余层数保留供下回合累计）。修正确认（用户）：原实现全部判定完才检查，导致增伤攒超 5 层（如 6 层 48% 才触发）且清空后次数比预期少。
-- **damage_boost 冲突语义（v0.14 两次确认，最终规则）**：同类型不同战法的增减伤（damage_boost）同方向**冲突、数值取较高替换**（大赏三军 30% vs 奋疾先登 8% → 大赏三军生效，奋疾先登层增伤被压制；奋疾先登 40% > 30% → 替换大赏三军）。**奋疾先登的层数计数与满 5 层砍刀独立于增伤状态冲突**（actLayerCounters 战法级计数器，inflictStatus 被拒不影响计数）——大赏三军在场时层照叠、满 5 层照砍（砍刀增伤来源为大赏三军）。同战法重复触发仍 sameSource 累加；带 stacks 上限的（银龙冲阵 markTakenBoost）各自独立计数、施加方自行封顶。**damage_reduce 同规则（取较高替换）**（避其锋芒 vs 共饮避世，conflict.test.ts 锁定）。注：曾误改"共存叠加"（第一版修复），用户澄清应为冲突替换——已回滚。
+- **damage_boost 冲突语义（v0.14 两次确认，最终规则；⚠️ 正值增伤已于 2027-01-01 改为「先施加者生效」，下文「取较高」只剩负值适用）**：同类型不同战法的增减伤（damage_boost）同方向**冲突、数值取较高替换**（大赏三军 30% vs 奋疾先登 8% → 大赏三军生效，奋疾先登层增伤被压制；奋疾先登 40% > 30% → 替换大赏三军）。**奋疾先登的层数计数与满 5 层砍刀独立于增伤状态冲突**（actLayerCounters 战法级计数器，inflictStatus 被拒不影响计数）——大赏三军在场时层照叠、满 5 层照砍（砍刀增伤来源为大赏三军）。同战法重复触发仍 sameSource 累加；带 stacks 上限的（银龙冲阵 markTakenBoost）各自独立计数、施加方自行封顶。**damage_reduce 同规则（取较高替换）**（避其锋芒 vs 共饮避世，conflict.test.ts 锁定）。注：曾误改"共存叠加"（第一版修复），用户澄清应为冲突替换——已回滚。
 - **Web 增减伤统计行覆盖（v0.14 补全）**：`battleView.ts` `appendDamageModifierLine` 净值 >0 显示「共计提升 x%」、净值 <0 显示「共计降低 x%」（原实现净负不显示，纯减伤/减伤占优的伤害缺失"降低"行）；**dot_tick 分支补渲染**（原缺失——DoT/诅咒/引燃跳伤无行，归属施法者 casterId，modifiers 挂上时冻结）。引擎侧除白衣 delayedOutput（预先结算不吃增减伤，modifiers 恒缺、合理）外所有伤害事件均带 modifiers。
 - **避锐（`avoid_charge`，疲兵沮意）属增减伤字段，不是独立乘区（用户 2026-10-17 报障后钉死）**：每层减伤由 `avoidChargeRateOf(target, hit)`（攻击档 `perStackRate` / 策略档 `perStackRateStrategy`）提供，**走 `sumReduce` 入池**（`buffMult` 单一总和 `max(10%, 1+Σ增伤−Σ减伤)`，`troopBase` 段不乘该 mult），并由 `collectDamageModifiers` 归因成 `{ skillName:'避锐', direction:'reduce' }` + `DamageModifiers.avoidUnitId`（= 携带者 id）。`applyDamage` 见到 `avoidUnitId === 目标` **只消耗 1 层、不再乘算**；没有该标记的路径（DoT 挂上时冻结跳伤 / 伤害分摊 / 延迟结算 / 直调 `applyDamage`）保留旧口径单独乘算 —— 这些调用点 `sumReduce` / `collectDamageModifiers` 传 `{ excludeAvoidCharge: true }` / `{ includeAvoid: false }`（避锐逐次消耗，不能烘进冻结值，否则挂上 N 层就免费吃 N 次）。同理**反击（`settleCounterOnHurt`，在 `ctx.resolvingHurtHooks` 内）不消耗避锐**，也走排除档位。取证：`scripts/_evidence_avoid_pool.mts`（「只吃避锐」的伤害事件必须满足 `damage = troopBase + (base+main)`，旧独立乘区会额外扣 `troopBase × 避锐率`）；机制契约在 `tests/pibing_juyi.test.ts`。
 - 被动 `round_start`：每回合行动阶段触发，每次施加的连击覆盖全回合（连击按回合结算、回合结束掉）。

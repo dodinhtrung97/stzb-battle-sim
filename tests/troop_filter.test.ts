@@ -190,7 +190,7 @@ describe('增减伤分类键（大类|小类）：不同类共存相加 / 同类
     }
   });
 
-  it('分类键相同（均为「全域|主动」）→ 仍取较高；过滤字段随胜者写入/清除', () => {
+  it('分类键相同（均为「全域|主动」）→ 先施加者生效；数值与过滤字段都不被后者改写', () => {
     const u = dummyUnit('u', '前锋');
     const ctx = makeCtx([u], [dummyUnit('foe', '前锋', {}, 'enemy')]);
     inflictStatus(ctx, u, { type: 'damage_boost', rate: 0.3, duration: 3, direction: 'caused', damageSource: 'skill', skillTypes: ['active'] }, 'command', 'skill_a');
@@ -198,16 +198,14 @@ describe('增减伤分类键（大类|小类）：不同类共存相加 / 同类
 
     const caused = causedList(u);
     expect(caused).toHaveLength(1);
-    expect(caused[0].rate).toBe(0.5);
-    expect(caused[0].sourceSkillId).toBe('skill_b');
-    // 胜者只带 skillTypes：damageSource 被清掉，不留败者残留
-    expect(caused[0].damageSource).toBeUndefined();
+    expect(caused[0].rate).toBe(0.3);
+    expect(caused[0].sourceSkillId).toBe('skill_a');
+    expect(caused[0].damageSource).toBe('skill');
     expect(caused[0].skillTypes).toEqual(['active']);
 
-    // 低率再施加不替换高率，字段也不回退
     inflictStatus(ctx, u, { type: 'damage_boost', rate: 0.3, duration: 3, direction: 'caused', damageSource: 'skill', skillTypes: ['active'] }, 'command', 'skill_c');
     expect(causedList(u)).toHaveLength(1);
-    expect(causedList(u)[0].rate).toBe(0.5);
+    expect(causedList(u)[0].rate).toBe(0.3);
     expect(causedList(u)[0].skillTypes).toEqual(['active']);
   });
 });

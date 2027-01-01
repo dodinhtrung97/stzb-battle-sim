@@ -9,7 +9,7 @@
  * 全域是独立一类，与攻击/谋略大类、与四个小类都能叠。
  * ⚠️ 例外（用户 2026-11-24）：**减伤**的「全域」不再独立 —— 官方「受到的所有伤害降低」在语义上
  * 是「受到攻击伤害降低 + 受到谋略伤害降低」，故与限定伤害类型的减伤在交集维冲突、数值取较高
- * （`classKeysConflict` + `inflictStatus` 按维拆分）。增伤侧口径不变。
+ * （`classKeysConflict` + `inflictStatus` 按维拆分）。增伤（正值）自 2027-01-01 起同样按维判定，且**先施加者生效**（见 `boost_first_wins.test.ts`）。
  *
  * 依据：官方战法库措辞分布（造成的伤害提高 21 / 造成的攻击伤害提高 5 / 造成的策略伤害提高 1 /
  * 主动战法伤害提高 23 / 追击战法伤害提高 8 / 指挥战法伤害提高 1 / 普通攻击伤害提高 10）。
@@ -189,18 +189,18 @@ describe('增减伤分类键（大类|小类）', () => {
     expect(u.statuses.filter((s) => s.type === 'damage_boost')).toHaveLength(2);
   });
 
-  it('全域 × 大类：血溅黄砂(+120% 全域) 与 虎步关右(+70% 攻击) 叠加（官方「造成的伤害提高」是独立一类）', () => {
+  it('全域 × 大类：全域 = 攻击 + 谋略，与攻击大类同维冲突、先施加者生效（用户 2027-01-01）', () => {
     const ctx = makeCtx();
     const u = makeUnit('machao');
     inflictStatus(ctx, u, { type: 'damage_boost', rate: 1.2, duration: 999, direction: 'caused' }, 'passive', 'xuejian_huangsha', 'machao');
     inflictStatus(ctx, u, { type: 'damage_boost', rate: 0.7, duration: 3, direction: 'caused', damageType: 'physical' }, 'passive', 'hubu_guanyou', 'guanyu');
 
-    expect(countConflict(ctx)).toBe(0);
+    expect(countConflict(ctx)).toBe(1);
     const all = u.statuses.filter(
       (s): s is Extract<Status, { type: 'damage_boost' }> => s.type === 'damage_boost' && s.direction === 'caused'
     );
-    expect(all).toHaveLength(2);
-    expect(all.reduce((acc, s) => acc + s.rate, 0)).toBeCloseTo(1.9, 10);
+    expect(all).toHaveLength(1);
+    expect(all[0].rate).toBe(1.2);
   });
 
   it('小类按标签过滤：主动/追击增伤不进普攻，大类攻击增伤普攻照吃', () => {

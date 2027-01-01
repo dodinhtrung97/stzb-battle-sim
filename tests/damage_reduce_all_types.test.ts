@@ -142,13 +142,13 @@ describe('「受到的所有伤害降低」与限定伤害类型的减伤冲突'
     expect(reduceFor(u, { damageSource: 'basic', damageType: 'physical' })).toBeCloseTo(0.7, 10);
   });
 
-  it('增伤侧不受影响：全域增伤与攻击增伤仍并存（用户 2026-09-16 口径）', () => {
+  it('增伤侧：全域与攻击增伤在攻击维冲突、先施加者生效（用户 2027-01-01 口径，取代 2026-09-16）', () => {
     const ctx = makeCtx();
     const u = makeUnit('boost');
     inflictStatus(ctx, u, { type: 'damage_boost', rate: 1.2, duration: 3, direction: 'caused' }, 'passive', 'xuejian_huangsha');
     inflictStatus(ctx, u, { type: 'damage_boost', rate: 0.7, duration: 3, direction: 'caused', damageType: 'physical' }, 'passive', 'hubu_guanyou');
-    expect(ctx.events.some((e) => e.type === 'status_conflict')).toBe(false);
-    expect(u.statuses.filter((s) => s.type === 'damage_boost')).toHaveLength(2);
+    expect(ctx.events.some((e) => e.type === 'status_conflict')).toBe(true);
+    expect(u.statuses.filter((s) => s.type === 'damage_boost')).toHaveLength(1);
   });
 
   it('真实数据：于禁【当敌制决】与【一夫当关】的减伤段冲突（不是叠加）', () => {
