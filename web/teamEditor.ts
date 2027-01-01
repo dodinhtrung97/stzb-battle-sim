@@ -1067,6 +1067,7 @@ export function renderHeroPool(state: EditorState, h: EditorHandlers, searchSlot
   });
 
   const draw = () => {
+    hideHover();
     grid.innerHTML = '';
     const q = input.value.trim();
     const heroes = [...poolHeroes()].sort(
@@ -1080,9 +1081,6 @@ export function renderHeroPool(state: EditorState, h: EditorHandlers, searchSlot
       card.className = 'hero-card' + (reason ? ' offline' : '') + (picked.has(hero.id) ? ' picked' : '');
       card.innerHTML = heroCardHtml(hero, levelOf.get(hero.id) ?? 40, reason, ADJUSTED_RANK_202612.has(hero.id))
         + (ownedMark('hero', hero.id) ? ownBadgeHtml() : '');
-      card.title = reason
-        ? `【已下架 · 调试显示】${reason}\n${heroMainSkillName(hero)}｜${skillDescVi(hero.mainSkillId ?? '')?.desc ?? (hero.skillDesc || '')}`
-        : `${heroMainSkillName(hero)}｜${skillDescVi(hero.mainSkillId ?? '')?.desc ?? (hero.skillDesc || '')}`;
       card.draggable = true;
       card.dataset.heroId = hero.id;
       card.addEventListener('dragstart', (e) => {
@@ -1090,9 +1088,15 @@ export function renderHeroPool(state: EditorState, h: EditorHandlers, searchSlot
         e.dataTransfer?.setData('text/plain', hero.id);
         if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
       });
-      card.onclick = () => {
-        openHeroDetail(hero.id, { pool: true, handlers: h });
-      };
+      // 点击 = 标记 / 取消「已拥有」（写入「我的账号」）；悬停 = 浮出武将详情（与战法背包一致）
+      const toggleOwn = (): void => { setOwned('hero', hero.id, !ownedMark('hero', hero.id)); };
+      card.onclick = toggleOwn;
+      card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleOwn(); } };
+      card.onmouseenter = () => showHeroHover(card, hero, reason ?? undefined);
+      card.onmouseleave = hideHover;
+      card.setAttribute('role', 'checkbox');
+      card.setAttribute('aria-checked', ownedMark('hero', hero.id) ? 'true' : 'false');
+      card.tabIndex = 0;
       grid.appendChild(card);
     }
   };
@@ -2402,13 +2406,14 @@ export function openHeroPicker(team: 'red' | 'blue', slotIndex: number, h: Edito
  * 战法背包的悬停说明：鼠标移到卡片上浮出说明（与战法详情同一份文案），移开即收。
  * 点击卡片是「标记已拥有」，不再弹详情（详情仍可从上阵槽位进入）。
  */
-let skillHoverEl: HTMLElement | null = null;
-function hideSkillHover(): void {
-  skillHoverEl?.remove();
-  skillHoverEl = null;
+let hoverEl: HTMLElement | null = null;
+/** 收起悬停浮层（战法与武将共用同一个浮层节点） */
+function hideHover(): void {
+  hoverEl?.remove();
+  hoverEl = null;
 }
 function showSkillHover(anchor: HTMLElement, skillId: string): void {
-  hideSkillHover();
+  hideHover();
   const s = SKILL_REGISTRY[skillId];
   if (!s) return;
   const grade = skillGrade(skillId);
@@ -2425,8 +2430,12 @@ function showSkillHover(anchor: HTMLElement, skillId: string): void {
     <div class="sh-meta">${t(SKILL_TYPE_NAME[s.type])} · ${skillMeta(s)}${info?.targetType ? ` · ${t('目标：')}${targetPhraseVi(info.targetType)}` : ''}</div>
     <p class="sh-desc">${desc}</p>
   `;
+  placeHover(anchor, el);
+}
+
+/** 把浮层挂到 body 并贴在卡片右侧；右侧放不下就翻到左侧；底部放不下就上移 */
+function placeHover(anchor: HTMLElement, el: HTMLElement): void {
   document.body.appendChild(el);
-  // 贴在卡片右侧；右侧放不下就翻到左侧；底部放不下就上移
   const r = anchor.getBoundingClientRect();
   const w = el.offsetWidth || 300;
   const h = el.offsetHeight || 0;
@@ -2435,7 +2444,30 @@ function showSkillHover(anchor: HTMLElement, skillId: string): void {
   const top = Math.max(8, Math.min(r.top, window.innerHeight - h - 8));
   el.style.left = `${left}px`;
   el.style.top = `${top}px`;
-  skillHoverEl = el;
+  hoverEl = el;
+}
+
+/** 武将悬停浮层：名字 / 势力 / 兵种 / Lv40 基础四维 / 主战法与描述（悬停即看，不跳详情页） */
+function showHeroHover(anchor: HTMLElement, hero: HeroJson, offlineNote?: string): void {
+  hideHover();
+  const { base } = statsAt(hero, 40);
+  const mainId = hero.mainSkillId ?? '';
+  const mainDesc = mainId ? (skillDescVi(mainId)?.desc ?? SKILL_DESCS[mainId]?.desc ?? t('No official description')) : '';
+  const stats: Array<[keyof typeof base, string]> = [
+    ['attack', t('Attack')], ['defense', t('Defense')], ['strategy', t('Strategy')], ['speed', t('Speed')],
+  ];
+  const owned = ownedMark('hero', hero.id);
+  const el = document.createElement('div');
+  el.className = 'skill-hover hero-hover';
+  el.innerHTML = `
+    <div class="hh-name"><img class="hh-fac" src="${factionIconSrc(hero.faction)}" alt="" />${displayHeroName(hero.name)}${owned ? `<span class="hh-owned">✓ ${t('Owned')}</span>` : ''}</div>
+    <div class="sh-meta">${hero.faction} · ${t(TYPE_CHAR[hero.troopType] ?? '?')}${hero.tags.includes('sp') ? ' · SP' : ''}</div>
+    <div class="hh-stats">${stats.map(([k, name]) => `<span>${name} <b>${base[k]}</b></span>`).join('')}</div>
+    <div class="hh-skill"><b>${t('Main skill')}</b> ${heroMainSkillName(hero)}</div>
+    <p class="sh-desc">${mainDesc}</p>
+    ${offlineNote ? `<p class="hh-note">${t('Delisted')}：${offlineNote}</p>` : ''}
+  `;
+  placeHover(anchor, el);
 }
 
 export function openSkillBag(): void {
@@ -2483,7 +2515,7 @@ export function openSkillBag(): void {
   input.addEventListener('focus', () => tools.classList.remove('is-tucked'));
 
   const draw = () => {
-    hideSkillHover();
+    hideHover();
     grid.innerHTML = '';
     const q = input.value.trim().toLowerCase();
     shown = 0;
@@ -2527,7 +2559,7 @@ export function openSkillBag(): void {
       item.onclick = toggleOwn;
       item.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleOwn(); } };
       item.onmouseenter = () => showSkillHover(item, id);
-      item.onmouseleave = hideSkillHover;
+      item.onmouseleave = hideHover;
       item.setAttribute('role', 'checkbox');
       item.setAttribute('aria-checked', ownedMark('skill', id) ? 'true' : 'false');
       item.tabIndex = 0;
@@ -2561,7 +2593,7 @@ export function openSkillBag(): void {
   const close = () => {
     unbindScroll?.();
     unsubOwned();
-    hideSkillHover();
+    hideHover();
     mask.remove();
   };
   modal.querySelector('.m-close')!.addEventListener('click', close);

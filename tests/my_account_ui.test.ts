@@ -147,6 +147,28 @@ describe('战法背包：点击=标记已拥有，悬停=浮出说明', () => {
   });
 });
 
+describe('武将池：点击=标记已拥有，悬停=浮出武将详情', () => {
+  it('点卡片切换已拥有（不弹详情）；悬停浮出详情，移开即收', () => {
+    const pool = renderHeroPool(emptyState(), noopHandlers);
+    document.body.appendChild(pool);
+    const firstCard = () => pool.querySelector('.hero-card') as HTMLElement;
+    const id = firstCard().getAttribute('data-hero-id')!;
+
+    firstCard().click();
+    expect(isOwned(getMyAccount(), 'hero', id)).toBe(true);
+    expect(firstCard().querySelector('.own-badge')).not.toBeNull();
+    expect(document.querySelector('.hero-detail-modal')).toBeNull();
+
+    firstCard().dispatchEvent(new MouseEvent('mouseenter'));
+    expect(document.querySelector('.hero-hover')).not.toBeNull();
+    firstCard().dispatchEvent(new MouseEvent('mouseleave'));
+    expect(document.querySelector('.hero-hover')).toBeNull();
+
+    firstCard().click();
+    expect(isOwned(getMyAccount(), 'hero', id)).toBe(false);
+  });
+});
+
 /** 战法背包第一张卡对应的战法 id（卡片不带 id，按同一排序重算） */
 function learnableSkillIdInBag(): string {
   return Object.keys(SKILL_REGISTRY).find((k) => isLearnableSkillListed(k) && !isMainSkill(k)) ?? '';

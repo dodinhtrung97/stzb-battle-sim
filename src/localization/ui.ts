@@ -645,4 +645,12 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '通过该战法造成杀伤的武将': 'Tướng gây sát thương qua chiến pháp này',
   '武将统计': 'Thống kê tướng',
   '战法统计': 'Thống kê chiến pháp',
+  'Owned': 'Đã sở hữu',
+  'Delisted': 'Đã gỡ',
+  'Main skill': 'Chiến pháp chính',
+  'Attack': 'Công',
+  'Defense': 'Thủ',
+  'Strategy': 'Mưu',
+  'Speed': 'Tốc',
+  'No official description': 'Chưa có mô tả chính thức',
 });

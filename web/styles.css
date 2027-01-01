@@ -4079,6 +4079,13 @@ main {
 .skill-hover .sh-name { font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .skill-hover .sh-meta { color: #8a8579; font-size: 12px; margin: 2px 0 6px; }
 .skill-hover .sh-desc { margin: 0; }
+.hero-hover .hh-name { font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.hero-hover .hh-fac { width: 18px; height: 18px; }
+.hero-hover .hh-owned { margin-left: auto; color: var(--gold-bright); font-size: 12px; font-weight: 400; }
+.hero-hover .hh-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 0; font-size: 12px; color: #d8d2c4; }
+.hero-hover .hh-stats b { color: var(--gold-bright); font-weight: 700; }
+.hero-hover .hh-skill { margin-top: 6px; }
+.hero-hover .hh-note { margin: 6px 0 0; color: #e0806a; font-size: 12px; }
 
 /* ── 陈寿特性：武将详情格（红框区）+ 选择弹窗 ───────────────────────── */
 
