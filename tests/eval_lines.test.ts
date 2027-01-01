@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   ALLIANCE, CARD_PRICE, Credit, DISCOUNT, JUDGE_MIN, STAGES, advancing, breed, buildSlot, cardVariants, cardsOf, challenger, charged, discountVariants, emptyTally, fitCost, grade, judge, lineIdOf, owedLine, parseKey, pickLine, recordTry, remeasure, keepBuilds, score, statusOf,
-  cardCharged, cardScore, isExpensive, isKnownValue, learnSwaps, pairValues, setSkillPrices, skillCharge, skillPrices, skillValues,
+  adapt, isCopyOf, standing, isClearlyWorth, learnSwaps, loadoutKeys, popularityOf, pairValues, startTeam, skillValues,
   teamCost, teamKey, teamProblem, versusBar, type Swap, type SwapRecord, type Catalog, type Line, type ScoredBuild, type Tally, type Team,
 } from '../scripts/eval_lines.mts';
 
@@ -9,7 +9,7 @@ const RULES = { incubate: 30, patience: 60 };
 const cat: Catalog = {
   heroes: ['a', 'b', 'c', 'd', 'e', 'f', 'g'],
   skills: Array.from({ length: 12 }, (_, i) => `s${i}`),
-  weapons: ['1', '2~x~5'],
+  weapons: ['1', '2~x~5', '3', '4'],
   groupOf: (h) => (h === 'a' || h === 'b' ? 'same' : null),
   mainSkillOf: (h) => (h === 'c' ? 's0' : null),
   recoversTroops: (s) => s === 's0',
@@ -35,6 +35,24 @@ const team = (rng: () => number, ids: string[]): Team => {
   const used = new Set<string>();
   return ids.map((h) => buildSlot(rng, h, cat, new Credit(), used));
 };
+
+describe('what counts as a discovery', () => {
+  const known = [{ heroId: 'a', skillIds: ['s1', 's2'] }, { heroId: 'c', skillIds: ['s3', 's4'] }, { heroId: 'd', skillIds: ['s5', 's6'] }];
+  const withSkills = (...ids: string[]): typeof known => known.map((s, i) => ({ ...s, skillIds: ids.slice(2 * i, 2 * i + 2) }));
+
+  it('the same heroes with mostly the same strategems are a copy, wherever the strategems sit', () => {
+    expect(isCopyOf(withSkills('s3', 's4', 's1', 's2', 's7', 's8'), known)).toBe(true);
+    expect(isCopyOf(withSkills('s1', 's2', 's3', 's7', 's8', 's9'), known)).toBe(false);
+    expect(isCopyOf([{ ...known[0], heroId: 'e' }, known[1], known[2]], known)).toBe(false);
+  });
+
+  it('a team holds its own only when it clearly wins more than it loses', () => {
+    expect(standing(tally({ runs: 1000, victory: 450, defeat: 350 }))).toBe('holds');
+    expect(standing(tally({ runs: 100, victory: 45, defeat: 40 }))).toBe('unclear');
+    expect(standing(tally({ runs: 1000, victory: 350, defeat: 450 }))).toBe('falls short');
+    expect(standing(emptyTally())).toBe('unclear');
+  });
+});
 
 describe('line search rules', () => {
   it('grade separates two teams that both lose every battle', () => {
@@ -83,7 +101,7 @@ describe('line search rules', () => {
     expect(l.marks![0]).toBeCloseTo(0.3);
   });
 
-  it('every open hypothesis line gets its share of tries, whatever its score', () => {
+  it('every open or new hypothesis line gets its share of tries, whatever its score', () => {
     const hyp = (id: string, from: string, g: number, tries: number, since: number): Line => ({ ...line(id, g, tries, since), origin: 'hypothesis', from });
     const lines = [
       line('a+c+d', 0.9, 80, 10), hyp('a+c+e', 'h1', 0.01, 45, 10), hyp('a+c+f', 'h1', 0.5, 80, 5),
@@ -93,7 +111,26 @@ describe('line search rules', () => {
     for (let l = owedLine(lines, new Set(['h1']), given, 20, RULES); l; l = owedLine(lines, new Set(['h1']), given, 20, RULES)) {
       given.set(l.id, (given.get(l.id) ?? 0) + 1);
     }
-    expect([...given.entries()].sort()).toEqual([['a+c+e', 20], ['a+c+f', 20]]);
+    expect([...given.entries()].sort()).toEqual([['a+c+e', 20], ['a+c+f', 20], ['b+c+e', 30]]);
+  });
+
+  it('a new hypothesis line gets its guaranteed tries in its first run, a peaked one gets none', () => {
+    const fresh: Line = { ...line('a+c+g', 0.1, 0, 0), origin: 'hypothesis', from: 'h1' };
+    const peaked: Line = { ...line('a+d+e', 0.1, 200, 60), origin: 'hypothesis', from: 'h1' };
+    const given = new Map<string, number>();
+    for (let l = owedLine([fresh, peaked], new Set(['h1']), given, 20, RULES); l; l = owedLine([fresh, peaked], new Set(['h1']), given, 20, RULES)) {
+      given.set(l.id, (given.get(l.id) ?? 0) + 1);
+    }
+    expect([...given.entries()]).toEqual([['a+c+g', 30]]);
+  });
+
+  it('a hypothesis that names all three heroes serves their line whoever founded it', () => {
+    const older: Line = { ...line('a+b+c', 0.1, 45, 10), origin: 'hypothesis', from: 'dropped' };
+    const bred: Line = { ...line('a+b+d', 0.1, 45, 10), origin: 'bred', from: 'x+y+z' };
+    const owed = (l: Line, named: string[]): string | undefined => owedLine([l], new Set(named), new Map(), 20, RULES)?.id;
+    expect(owed(older, ['h1', 'a+b+c'])).toBe('a+b+c');
+    expect(owed(bred, ['h1', 'a+b+d'])).toBe('a+b+d');
+    expect(owed(bred, ['h1'])).toBeUndefined();
   });
 
   it('low scores alone never make a combination ineffective: enough peaked lines do', () => {
@@ -223,21 +260,20 @@ describe('line search rules', () => {
   });
 });
 
-describe('valuable strategems', () => {
-  afterEach(() => setSkillPrices(new Map()));
-  const slot = (heroId: string, skillIds: string[]): Team[number] => ({ heroId, skillIds, weapon: '1', troop: 'T1', traits: ['t1'], free: { attack: 40, defense: 0, strategy: 0, speed: 0 }, feature: 'stat~5' });
+describe('strategem worth', () => {
+  const slot = (heroId: string, skillIds: string[]): Team[number] => ({ heroId, skillIds, weapon: { a: '1', c: '3' }[heroId] ?? '4', troop: 'T1', traits: ['t1'], free: { attack: 40, defense: 0, strategy: 0, speed: 0 }, feature: 'stat~5' });
   const build = (...skills: string[]): Team => [slot('a', skills.slice(0, 2)), slot('c', skills.slice(2, 4)), slot('d', skills.slice(4, 6))];
   const base = build('s1', 's2', 's3', 's4', 's5', 's6');
   const attempt = (t: Team, more: Partial<SwapRecord> = {}): SwapRecord => ({ k: 'try', e: 'now', line: 'a+c+d', key: teamKey(t), features: ['skill:s7'], delta: -0.1, ...more });
   const swapsOf = (out: string, trios: number, each: number, loss: number, rest: string[] = []): Swap[] =>
-    Array.from({ length: trios * each }, (_, i) => ({ line: `${out}${rest.join('')}${i % trios}`, out, rest, loss }));
+    Array.from({ length: trios * each }, (_, i) => ({ line: `${out}${rest.join('')}${i % trios}`, out, in: 'plain', rest, loss }));
 
   it('learns only from tries that replaced one strategem of a decent champion', () => {
     const found = (g: number): SwapRecord => ({ k: 'found', e: 'now', line: 'a+c+d', key: teamKey(base), confirm: scored(g) });
     const one = build('s7', 's2', 's3', 's4', 's5', 's6');
     const two = build('s7', 's8', 's3', 's4', 's5', 's6');
     const otherWeapon = one.map((s, i) => (i === 0 ? { ...s, weapon: '-' } : s));
-    expect(learnSwaps([found(0.5), attempt(one)])).toEqual([{ line: 'a+c+d', out: 's1', rest: ['s2', 's3', 's4', 's5', 's6'], loss: 0.1 }]);
+    expect(learnSwaps([found(0.5), attempt(one)])).toEqual([{ line: 'a+c+d', out: 's1', in: 's7', rest: ['s2', 's3', 's4', 's5', 's6'], loss: 0.1 }]);
     expect(learnSwaps([found(0.5), attempt(two), attempt(otherWeapon), attempt(one, { features: [] })])).toEqual([]);
     expect(learnSwaps([found(0.1), attempt(one)])).toEqual([]);
   });
@@ -252,43 +288,57 @@ describe('valuable strategems', () => {
     expect(swaps.map((s) => s.out)).toEqual(['s1', 's7']);
   });
 
-  it('charges the most valuable known strategem the maximum and leaves thin evidence uncharged', () => {
-    const values = skillValues([...swapsOf('s1', 4, 5, 0.2), ...swapsOf('s2', 5, 4, 0.1), ...swapsOf('s3', 1, 50, 0.9), ...swapsOf('s4', 4, 5, -0.1)]);
-    expect(values.filter(isKnownValue).map((v) => v.id)).toEqual(['s1', 's2', 's4']);
-    const prices = skillPrices(values, 0.02);
-    expect([...prices.keys()]).toEqual(['s1', 's2']);
-    expect(prices.get('s1')).toBeCloseTo(0.02);
-    expect(prices.get('s2')).toBeCloseTo(0.01);
-    expect(skillPrices([], 0.02).size).toBe(0);
+  it('learns from a try for the set by comparing it with the build it came from', () => {
+    const start = build('s8', 's2', 's3', 's4', 's5', 's6');
+    const one = build('s7', 's2', 's3', 's4', 's5', 's6');
+    const found: SwapRecord = { k: 'found', e: 'now', line: 'a+c+d', key: teamKey(base), confirm: scored(0.5) };
+    const seat = (from?: string): SwapRecord => attempt(one, { k: 'seat', from });
+    expect(learnSwaps([found, { ...seat(), key: teamKey(start), confirm: scored(0.45) }, seat(teamKey(start))]).map((s) => [s.out, s.in])).toEqual([['s8', 's7']]);
+    expect(learnSwaps([found, seat()])).toEqual([]);
   });
 
-  it('a trio with many tries counts once in a value', () => {
-    const [v] = skillValues([...swapsOf('s1', 1, 90, 0.3), { line: 'other', out: 's1', rest: [], loss: 0.1 }]);
-    expect(v.loss).toBeCloseTo(0.2);
+  /** Each strategem is swapped with every other one in 8 trios, and the score follows the true worths less a fixed cost of change */
+  const roundRobin = (truth: Record<string, number>, cost = 0.1): Swap[] =>
+    Object.keys(truth).flatMap((out) => Object.keys(truth).filter((x) => x !== out).flatMap((put) => Array.from({ length: 24 }, (_, i) => ({ line: `t${i % 8}`, out, in: put, rest: [], loss: truth[out] - truth[put] + cost }))));
+
+  it('learns the worth from both sides of a swap, whatever a change costs by itself', () => {
+    const values = skillValues(roundRobin({ s1: 0.1, s2: 0.04, s3: 0, s4: -0.04, s5: -0.1 }));
+    expect(values.map((v) => v.id)).toEqual(['s1', 's2', 's3', 's4', 's5']);
+    expect(Math.abs(values[2].worth)).toBeLessThan(0.005);
+    expect(values[0].worth - values[4].worth).toBeGreaterThan(0.12);
+    // Only ever put in, never taken out: still evidence
+    const putIn = skillValues(Array.from({ length: 40 }, (_, i) => ({ line: `t${i % 8}`, out: `s${i % 4}`, in: i % 2 ? 'good' : 'bad', rest: [], loss: i % 2 ? -0.1 : 0.2 })));
+    const worth = (id: string): number => putIn.find((v) => v.id === id)!.worth;
+    expect(worth('good')).toBeGreaterThan(worth('bad') + 0.05);
   });
 
-  it('the charge lowers score and ranking, while the strongest build ignores it', () => {
-    const t = tally({ victory: 60 });
-    setSkillPrices(new Map([['s1', 0.02], ['s2', 0.01]]));
-    expect(skillCharge(base)).toBeCloseTo(0.03);
-    expect(score(t, base)).toBeCloseTo(grade(t) - 0.03);
-    expect(charged(t, base).victory).toBeCloseTo(57);
-    expect(cardScore(t, base)).toBeCloseTo(grade(t));
-    expect(cardCharged(t, base).victory).toBe(60);
+  it('popularity is a small head start that evidence replaces, and never makes a strategem clearly valuable', () => {
+    const loadout = (heroId: string, ...skillIds: string[]) => ({ heroId, skillIds });
+    const popular = popularityOf([loadout('a', 's1', 's2'), loadout('a', 's2', 's1'), loadout('b', 's1', 's3')]);
+    expect([...popular].sort()).toEqual([['s1', 2], ['s2', 1], ['s3', 1]]);
+    const thin = skillValues([...roundRobin({ s8: 0.05, s9: -0.05 }), { line: 't0', out: 's1', in: 's9', rest: [], loss: 0.1 }], new Map([['s1', 10]]));
+    const s1 = thin.find((v) => v.id === 's1')!;
+    expect(s1.worth).toBeGreaterThan(0.01);
+    expect(isClearlyWorth(s1)).toBe(false);
+    const plenty = skillValues(roundRobin({ s1: -0.1, s2: 0, s3: 0.1 }), new Map([['s1', 10]]));
+    expect(plenty.find((v) => v.id === 's1')!.worth).toBeLessThan(-0.03);
   });
 
-  it('an expensive champion also tries cheaper versions of itself', () => {
-    setSkillPrices(new Map([['s1', 0.02], ['s2', 0.02]]));
-    expect(isExpensive(base)).toBe(true);
-    const rng = seeded(5);
-    const oneChange = (): boolean => {
-      const c = challenger(rng, base, cat, new Credit(), () => false)!;
-      return skillCharge(c.team) < skillCharge(base) && c.features.length > 0;
-    };
-    const cheaper = Array.from({ length: 300 }, oneChange).filter(Boolean).length;
-    setSkillPrices(new Map());
-    expect(isExpensive(base)).toBe(false);
-    expect(cheaper).toBeGreaterThan(75);
+  it('a planned starting build keeps its order and every given part, and the rest is filled in', () => {
+    const build = [{ heroId: 'd', skillIds: ['s1', 's2'], weapon: '1', free: { attack: 0, defense: 0, strategy: 40, speed: 0 } }, { heroId: 'c', skillIds: ['s3', 's4'], feature: 'stat~5' }, { heroId: 'e', skillIds: ['s5', 's6'] }];
+    for (let seed = 1; seed < 30; seed += 1) {
+      const t = startTeam(seeded(seed), build, cat, new Credit());
+      expect(teamProblem(t, cat)).toBeNull();
+      expect(t.map((s) => [s.heroId, ...s.skillIds])).toEqual([['d', 's1', 's2'], ['c', 's3', 's4'], ['e', 's5', 's6']]);
+      expect(t[0]).toMatchObject(build[0]);
+      expect(t[1].feature).toBe('stat~5');
+    }
+  });
+
+  it('a hero leans towards what it carries in popular teams', () => {
+    const credit = new Credit(loadoutKeys([{ heroId: 'a', skillIds: ['s1'] }]));
+    const estimate = (hero: string): number => credit.estimate('skill:s1', `skill:${hero}:s1`);
+    expect(estimate('a')).toBeGreaterThan(estimate('b') + 0.03);
   });
 
   it('a pair is listed only with enough trios with and without the partner', () => {
@@ -296,6 +346,24 @@ describe('valuable strategems', () => {
     const pairs = pairValues(swaps, skillValues(swaps));
     expect(pairs.map((p) => [p.id, p.partner])).toEqual([['s1', 's2']]);
     expect(pairs[0].loss - pairs[0].lossWithout).toBeCloseTo(0.2);
+  });
+});
+
+describe('adapting a team to what is left', () => {
+  it('replaces only the strategems that are missing, and keeps a weapon two heroes share', () => {
+    const base = team(seeded(21), ['c', 'd', 'e']).map((s) => ({ ...s, weapon: '1' }));
+    expect(teamProblem(base, cat)).toBeNull();
+    for (let seed = 1; seed < 40; seed += 1) {
+      const gone = base[0].skillIds[0];
+      const left: Catalog = { ...cat, skills: cat.skills.filter((id) => id !== gone), cardLimit: 0 };
+      const t = adapt(seeded(seed), base.map((s) => ({ ...s, feature: `${ALLIANCE}X` })), left, new Credit())!;
+      expect(teamProblem(t, left)).toBeNull();
+      expect(t.map((s) => s.weapon)).toEqual(['1', '1', '1']);
+      expect(cardsOf(t)).toBe(0);
+      expect(t[0].skillIds).not.toContain(gone);
+      expect([t[0].skillIds[1], ...t[1].skillIds, ...t[2].skillIds]).toEqual([base[0].skillIds[1], ...base[1].skillIds, ...base[2].skillIds]);
+    }
+    expect(adapt(seeded(1), base, { ...cat, heroes: ['c', 'd'] }, new Credit())).toBeNull();
   });
 });
 

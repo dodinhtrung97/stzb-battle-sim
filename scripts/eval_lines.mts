@@ -71,26 +71,13 @@ export const CARD_LIMIT = 2;
 /** Charge per card, in win rate and in score (the two move about one for one) */
 export const CARD_PRICE = 0.02;
 export const cardsOf = (team: Team): number => team.filter((s) => s.feature.startsWith(ALLIANCE)).length;
-/** Default charge for the most valuable strategem; the others are charged in proportion to their value */
-export const SKILL_PRICE_MAX = 0.02;
-let skillPrice: ReadonlyMap<string, number> = new Map();
-/** Set what each strategem costs a team. Prices stay fixed during a run, so that all scores in it are comparable. */
-export const setSkillPrices = (prices: ReadonlyMap<string, number>): void => void (skillPrice = prices);
-export const priceOf = (skillId: string): number => skillPrice.get(skillId) ?? 0;
-/** Charge for the valuable strategems a team uses up. Only equipped ones count: a hero's own strategem is not scarce. */
-export const skillCharge = (team: Team): number => team.reduce((a, s) => a + s.skillIds.reduce((b, id) => b + priceOf(id), 0), 0);
 const cardCharge = (team: Team): number => CARD_PRICE * cardsOf(team);
-export const chargeOf = (team: Team): number => cardCharge(team) + skillCharge(team);
 
 const lessWins = (t: Tally, charge: number): Tally => ({ ...t, victory: Math.max(0, t.victory - charge * t.runs) });
-/** Search score of a build: its grade less the charge for its cards and strategems */
-export const score = (t: Tally, team: Team): number => grade(t) - chargeOf(team);
-/** Score without the strategem charge. Learned prices move between runs, so results of different runs are compared with this one. */
-export const cardScore = (t: Tally, team: Team): number => grade(t) - cardCharge(team);
+/** Search score of a build: its grade less the charge for its cards */
+export const score = (t: Tally, team: Team): number => grade(t) - cardCharge(team);
 /** Result with the charge taken off the wins, for ranking and for the bar. The real win rate is always shown next to it. */
-export const charged = (t: Tally, team: Team): Tally => lessWins(t, chargeOf(team));
-/** Same with only the cards charged, to find the strongest build whatever strategems it uses up */
-export const cardCharged = (t: Tally, team: Team): Tally => lessWins(t, cardCharge(team));
+export const charged = (t: Tally, team: Team): Tally => lessWins(t, cardCharge(team));
 
 /** Final ranking: win, advantage draw, disadvantage draw, then fewer losses. Positive when a is better. */
 export function compareRank(a: Tally, b: Tally): number {
@@ -115,6 +102,16 @@ export function versusBar(t: Tally, bar: Tally): BarVerdict {
   const se = Math.sqrt(winSE(t) ** 2 + winSE(bar) ** 2);
   if (gap > 2 * se) return 'beats';
   return gap < -2 * se ? 'below' : 'level';
+}
+
+export type Standing = 'holds' | 'unclear' | 'falls short';
+/** Against the Team meta teams a team holds its own when it clearly wins more battles than it loses (two standard errors); draws count for neither */
+export function standing(t: Tally): Standing {
+  if (t.runs === 0) return 'unclear';
+  const [win, loss] = [t.victory / t.runs, t.defeat / t.runs];
+  const se = Math.sqrt(Math.max(win + loss - (win - loss) ** 2, 1 / t.runs) / t.runs);
+  if (win - loss > 2 * se) return 'holds';
+  return win - loss < -2 * se ? 'falls short' : 'unclear';
 }
 
 // ─── Keys ───
@@ -168,7 +165,11 @@ export interface Catalog {
   featuresOf(heroId: string): string[];
   costOf(heroId: string, feature: string): number;
   costLimit: number;
+  /** Tung hoành cards a team may use, when other teams already hold some; CARD_LIMIT when absent */
+  cardLimit?: number;
 }
+
+const cardLimitOf = (cat: Catalog): number => cat.cardLimit ?? CARD_LIMIT;
 
 /** Lowers a hero's cost by 0.5 and does nothing else */
 export const DISCOUNT = 'cs_106002~0.5';
@@ -178,7 +179,7 @@ export const teamCost = (team: Team, cat: Catalog): number => team.reduce((a, s)
 /** Bring a team within the card and cost limits with as few changes as possible, on heroes without an effect first. Null when impossible. */
 export function fitCost(team: Team, cat: Catalog): Team | null {
   const t = cloneTeam(team);
-  while (cardsOf(t) > CARD_LIMIT) t.find((s) => s.feature.startsWith(ALLIANCE))!.feature = '';
+  while (cardsOf(t) > cardLimitOf(cat)) t.find((s) => s.feature.startsWith(ALLIANCE))!.feature = '';
   while (teamCost(t, cat) > cat.costLimit) {
     const s = t.find((x) => x.feature === '') ?? t.filter((x) => x.feature !== DISCOUNT).sort((a, b) => cat.costOf(b.heroId, b.feature) - cat.costOf(b.heroId, '') - (cat.costOf(a.heroId, a.feature) - cat.costOf(a.heroId, '')))[0];
     if (!s) return null;
@@ -244,7 +245,7 @@ export function teamProblem(team: Team, cat: Catalog): string | null {
     }
     if (STATS.reduce((a, k) => a + s.free[k], 0) !== cat.budgetOf(s.heroId)) return `free points for ${s.heroId} do not match the budget`;
   }
-  if (cardsOf(team) > CARD_LIMIT) return `uses more than ${CARD_LIMIT} Tung hoành cards`;
+  if (cardsOf(team) > cardLimitOf(cat)) return `uses more than ${cardLimitOf(cat)} Tung hoành cards`;
   const cost = teamCost(team, cat);
   if (cost > cat.costLimit) return `cost ${cost} is over the limit of ${cat.costLimit}`;
   return null;
@@ -257,6 +258,8 @@ interface Stat { n: number; sum: number }
 const PRIOR_N = 6;
 /** Bonus for options with few tries, in grade points */
 const NOVELTY = 0.04;
+/** Head start for a strategem on a hero that carries it in popular teams. Measured in the ledger: 4.4 ±2.4 points over 29 trios */
+const LOADOUT_LEAD = 0.04;
 /** Share of picks that ignore credit entirely */
 const UNIFORM_PICK = 0.25;
 const TEMPERATURE = 0.025;
@@ -264,6 +267,8 @@ const TEMPERATURE = 0.025;
 export class Credit {
   private readonly m = new Map<string, Stat>();
   private total: Stat = { n: 0, sum: 0 };
+  /** `loadouts`: strategems heroes carry in popular teams. They get a head start on that hero. */
+  constructor(private readonly loadouts: ReadonlySet<string> = new Set()) {}
   /** `delta` = challenger score − score of the build it was changed from, on the same seeds */
   add(features: string[], delta: number): void {
     for (const f of features) {
@@ -288,24 +293,26 @@ export class Credit {
     const g = this.m.get(general) ?? { n: 0, sum: 0 };
     const prior = (g.sum + PRIOR_N * all) / (g.n + PRIOR_N);
     const s = this.m.get(specific) ?? { n: 0, sum: 0 };
-    return (s.sum + PRIOR_N * prior) / (s.n + PRIOR_N) + NOVELTY / Math.sqrt(1 + s.n);
+    const lead = this.loadouts.has(specific) ? LOADOUT_LEAD : 0;
+    return (s.sum + PRIOR_N * (prior + lead)) / (s.n + PRIOR_N) + NOVELTY / Math.sqrt(1 + s.n);
   }
 }
 
 // ─── What each strategem is worth ───
 
 /** The parts of a ledger record that the strategem values are learned from */
-export interface SwapRecord { k: string; e: string; line?: string; key?: string; features?: string[]; delta?: number; won?: boolean; confirm?: Tally }
-/** One strategem of a decent champion was replaced and nothing else changed. `loss` is how far the score fell. */
-export interface Swap { line: string; out: string; rest: string[]; loss: number }
-export interface SkillValue { id: string; trios: number; tries: number; loss: number; se: number }
+export interface SwapRecord { k: string; /** Parent build of a try for the set of teams */ from?: string; e: string; line?: string; key?: string; features?: string[]; delta?: number; won?: boolean; confirm?: Tally }
+/** One strategem of a decent champion was replaced by another and nothing else changed. `loss` is how far the score fell. */
+export interface Swap { line: string; out: string; in: string; rest: string[]; loss: number }
+/** `worth` is the score a strategem adds compared with an ordinary one. `tries` and `trios` count swaps that took it out or put it in. */
+export interface SkillValue { id: string; trios: number; tries: number; worth: number; se: number }
 export interface PairValue { id: string; partner: string; trios: number; loss: number; triosWithout: number; lossWithout: number }
 
 /** Champions below this grade teach little: most changes leave a losing team losing */
 const DECENT = 0.35;
 /** On its first engine the ledger holds results the next engine could not reproduce with the same builds and seeds */
 const UNRELIABLE_ENGINES = new Set(['f1a781bb7bf7cc48']);
-/** Evidence needed before a strategem is charged. Below it the value is unknown, which is not the same as cheap. */
+/** Evidence needed before the worth of a strategem counts as known */
 export const VALUE_MIN = { trios: 4, tries: 20 };
 /** Trios needed on each side, with and without the partner, before a pair is listed */
 const PAIR_MIN_TRIOS = 4;
@@ -315,18 +322,23 @@ const withoutSkills = (t: Team): string => teamKey(t.map((s) => ({ ...s, skillId
 /** Every single-strategem swap in the ledger, in the order the records were written */
 export function learnSwaps(records: SwapRecord[]): Swap[] {
   const champions = new Map<string, { key: string; grade: number }>();
+  /** Grade of every build, for tries that started from another build than the champion */
+  const grades = new Map<string, number>();
   const swaps: Swap[] = [];
   for (const r of records) {
     if (!r.line || !r.key) continue;
-    const c = champions.get(r.line);
-    if (r.k === 'try' && c && c.grade >= DECENT && r.features?.[0]?.startsWith('skill:') && !UNRELIABLE_ENGINES.has(r.e)) {
+    const champion = champions.get(r.line);
+    const c = r.k === 'seat' ? (r.from ? { key: r.from, grade: grades.get(r.from) ?? 0 } : undefined) : champion;
+    if (r.confirm) grades.set(r.key, grade(r.confirm));
+    if ((r.k === 'try' || r.k === 'seat') && c && c.grade >= DECENT && r.features?.[0]?.startsWith('skill:') && !UNRELIABLE_ENGINES.has(r.e)) {
       const [before, after] = [parseKey(c.key), parseKey(r.key)];
       const had = before.flatMap((s) => s.skillIds);
       const has = after.flatMap((s) => s.skillIds);
       const out = had.filter((id) => !has.includes(id));
-      if (out.length === 1 && withoutSkills(before) === withoutSkills(after)) swaps.push({ line: r.line, out: out[0], rest: had.filter((id) => id !== out[0]), loss: -(r.delta ?? 0) });
+      const put = has.filter((id) => !had.includes(id));
+      if (out.length === 1 && put.length === 1 && withoutSkills(before) === withoutSkills(after)) swaps.push({ line: r.line, out: out[0], in: put[0], rest: had.filter((id) => id !== out[0]), loss: -(r.delta ?? 0) });
     }
-    const replaces = r.k === 'found' ? !c : r.k === 'repair' || r.k === 'rescore' || (r.k === 'try' && r.won);
+    const replaces = r.k === 'found' ? !champion : r.k === 'repair' || r.k === 'rescore' || (r.k === 'try' && r.won);
     if (replaces && r.confirm) champions.set(r.line, { key: r.key, grade: grade(r.confirm) });
   }
   return swaps;
@@ -340,27 +352,107 @@ function lossByTrio(swaps: Swap[]): number[] {
   return [...trios.values()].map(meanOf);
 }
 
-/** Value of every strategem that was ever swapped out: the average loss without it, most valuable first */
-export function skillValues(swaps: Swap[]): SkillValue[] {
-  return [...new Set(swaps.map((s) => s.out))].map((id) => {
-    const own = swaps.filter((s) => s.out === id);
-    const trios = lossByTrio(own);
-    const loss = meanOf(trios);
-    const se = trios.length > 1 ? Math.sqrt(trios.reduce((a, x) => a + (x - loss) ** 2, 0) / (trios.length - 1) / trios.length) : Infinity;
-    return { id, trios: trios.length, tries: own.length, loss, se };
-  }).sort((a, b) => b.loss - a.loss);
+/** One hero of a popular team with the strategems it carries there */
+export interface Loadout { heroId: string; skillIds: string[] }
+/** Shared strategems, of six, from which a team with the same heroes is a copy of a known team and not a discovery */
+const COPY_SKILLS = 4;
+export function isCopyOf(team: Loadout[], known: Loadout[]): boolean {
+  const heroes = new Set(known.map((s) => s.heroId));
+  const skills = new Set(known.flatMap((s) => s.skillIds));
+  return team.every((s) => heroes.has(s.heroId)) && team.flatMap((s) => s.skillIds).filter((id) => skills.has(id)).length >= COPY_SKILLS;
+}
+/** Number of different loadouts each strategem appears in. Copies of a loadout in several teams count once. */
+export function popularityOf(loadouts: Loadout[]): Map<string, number> {
+  const distinct = new Map(loadouts.map((l) => [`${l.heroId}:${[...l.skillIds].sort().join('+')}`, l]));
+  const counts = new Map<string, number>();
+  for (const id of [...distinct.values()].flatMap((l) => l.skillIds)) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return counts;
+}
+
+/** Weight of the starting estimate, in trios, against what the swaps say */
+const WORTH_PRIOR = 10;
+/** Starting estimate per unit of log popularity: a strategem in 10 loadouts starts about 2.4 points above an ordinary one */
+const WORTH_PER_POPULARITY = 0.01;
+const FIT_ROUNDS = 40;
+/** Groups of trios left out one at a time to measure how much the worth depends on them */
+const JACKKNIFE_GROUPS = 10;
+
+/** `noise`: what is left uncertain by the amount of evidence alone, however well the trios agree */
+interface Fit { worth: Map<string, number>; noise: Map<string, number> }
+
+/**
+ * Worth of every strategem such that, for each swap, worth(in) - worth(out) - c matches the change in score.
+ * `c` is what any change costs a tuned champion, whichever strategem is involved.
+ */
+function fitWorth(swaps: Swap[], start: ReadonlyMap<string, number>): Fit {
+  const ids = [...new Set([...start.keys(), ...swaps.flatMap((s) => [s.in, s.out])])];
+  const at = new Map(ids.map((id, i) => [id, i]));
+  const perTrio = new Map<string, number>();
+  for (const s of swaps) perTrio.set(s.line, (perTrio.get(s.line) ?? 0) + 1);
+  const xs = swaps.map((s) => ({ i: at.get(s.in)!, o: at.get(s.out)!, d: -s.loss, w: 1 / Math.sqrt(perTrio.get(s.line)!) }));
+  const uses = ids.map((): number[] => []);
+  xs.forEach((x, k) => {
+    uses[x.i].push(k);
+    uses[x.o].push(k);
+  });
+  const prior = ids.map((id) => start.get(id) ?? 0);
+  const worth = [...prior];
+  const weight = xs.reduce((a, x) => a + x.w, 0);
+  for (let round = 0; round < FIT_ROUNDS && xs.length > 0; round += 1) {
+    const c = xs.reduce((a, x) => a + x.w * (worth[x.i] - worth[x.o] - x.d), 0) / weight;
+    uses.forEach((own, i) => {
+      let sum = WORTH_PRIOR * prior[i];
+      let n = WORTH_PRIOR;
+      for (const k of own) {
+        const x = xs[k];
+        sum += x.w * (x.i === i ? x.d + c + worth[x.o] : worth[x.i] - x.d - c);
+        n += x.w;
+      }
+      worth[i] = sum / n;
+    });
+  }
+  const c = xs.reduce((a, x) => a + x.w * (worth[x.i] - worth[x.o] - x.d), 0) / (weight || 1);
+  const spread = xs.reduce((a, x) => a + x.w * (worth[x.i] - worth[x.o] - c - x.d) ** 2, 0) / (weight || 1);
+  return {
+    worth: new Map(ids.map((id, i) => [id, worth[i]])),
+    noise: new Map(ids.map((id, i) => [id, Math.sqrt(spread / (WORTH_PRIOR + uses[i].reduce((a, k) => a + xs[k].w, 0)))])),
+  };
+}
+
+/**
+ * Worth of every strategem that was swapped, most valuable first. Both sides of a swap are evidence: what the score lost
+ * without a strategem, and what it did when put in. Popular strategems start with a small advantage that evidence replaces.
+ */
+export function skillValues(swaps: Swap[], popularity: ReadonlyMap<string, number> = new Map()): SkillValue[] {
+  const start = new Map([...popularity].map(([id, n]) => [id, WORTH_PER_POPULARITY * Math.log1p(n)]));
+  const { worth, noise } = fitWorth(swaps, start);
+  const group = new Map([...new Set(swaps.map((s) => s.line))].sort().map((line, i) => [line, i % JACKKNIFE_GROUPS]));
+  const groups = [...new Set(group.values())];
+  const without = groups.map((g) => fitWorth(swaps.filter((s) => group.get(s.line) !== g), start).worth);
+  const seen = new Map<string, { tries: number; trios: Set<string> }>();
+  for (const s of swaps) {
+    for (const id of [s.in, s.out]) {
+      const x = seen.get(id) ?? { tries: 0, trios: new Set<string>() };
+      x.tries += 1;
+      x.trios.add(s.line);
+      seen.set(id, x);
+    }
+  }
+  return [...seen].map(([id, x]) => {
+    const parts = without.map((w) => w.get(id) ?? start.get(id) ?? 0);
+    const mean = meanOf(parts);
+    const betweenTrios = groups.length > 1 ? Math.sqrt(((groups.length - 1) / groups.length) * parts.reduce((a, p) => a + (p - mean) ** 2, 0)) : Infinity;
+    const se = Math.max(betweenTrios, noise.get(id)!);
+    return { id, trios: x.trios.size, tries: x.tries, worth: worth.get(id)!, se };
+  }).sort((a, b) => b.worth - a.worth);
 }
 
 export const isKnownValue = (v: SkillValue): boolean => v.trios >= VALUE_MIN.trios && v.tries >= VALUE_MIN.tries;
 
-/** Charge per strategem: the most valuable known one costs `max`, the rest in proportion */
-export function skillPrices(values: SkillValue[], max: number): Map<string, number> {
-  const known = values.filter((v) => isKnownValue(v) && v.loss > 0);
-  const top = Math.max(...known.map((v) => v.loss));
-  return new Map(known.map((v) => [v.id, (max * v.loss) / top]));
-}
+/** Clearly worth more than an ordinary strategem. The worth of the rest may be chance. */
+export const isClearlyWorth = (v: SkillValue): boolean => isKnownValue(v) && v.worth > 2 * v.se;
 
-/** Strategems that were missed more while a partner was in the team. Shown, never charged: the samples are small. */
+/** Strategems that were missed more while a partner was in the team. The samples are small. */
 export function pairValues(swaps: Swap[], values: SkillValue[]): PairValue[] {
   const ids = values.filter(isKnownValue).map((v) => v.id);
   return ids.flatMap((id) => {
@@ -389,6 +481,8 @@ function pickByCredit(rng: () => number, options: string[], credit: Credit, kind
   return options[options.length - 1];
 }
 
+/** Key under which a hero's own record with an option is kept */
+export const loadoutKeys = (loadouts: Loadout[]): Set<string> => new Set(loadouts.flatMap((l) => l.skillIds.map((id) => `skill:${l.heroId}:${id}`)));
 const creditOf = (kind: string, heroId: string, o: string): string[] => [`${kind}:${o}`, `${kind}:${heroId}:${o}`];
 
 // ─── Builds and moves ───
@@ -427,6 +521,14 @@ export function buildSlot(rng: () => number, heroId: string, cat: Catalog, credi
   const weapon = cat.weapons.length ? pickByCredit(rng, cat.weapons, credit, 'weapon', heroId) : '-';
   const stat: StatKey = rng() < 0.8 ? pickOne(rng, ['attack', 'strategy'] as StatKey[]) : pickOne(rng, STATS);
   return { heroId, skillIds, weapon, ...randomTroop(rng, heroId, cat), free: allIn(cat.budgetOf(heroId), stat), feature: '' };
+}
+
+/** One hero of a planned starting build. Parts that are left out are drawn like in any new line. */
+export type StartSlot = Loadout & Partial<Slot>;
+/** A planned starting build with its missing parts filled in. Heroes stay in the given order: Đại doanh, Trung quân, Tiên phong. */
+export function startTeam(rng: () => number, build: StartSlot[], cat: Catalog, credit: Credit): Team {
+  const used = new Set<string>();
+  return build.map((s) => ({ ...buildSlot(rng, s.heroId, cat, credit, used, s.skillIds), ...structuredClone(s) }));
 }
 
 export type MoveKind = 'skill' | 'trade' | 'weapon' | 'stats' | 'troop' | 'order' | 'feature';
@@ -491,39 +593,33 @@ function applyMove(rng: () => number, t: Team, kind: MoveKind, cat: Catalog, cre
   return [];
 }
 
-/** A team is expensive when its strategems cost this many times the dearest single one */
-const EXPENSIVE_FROM = 1.5;
-/** Expensive champions also look for cheaper versions of themselves */
-export const isExpensive = (team: Team): boolean => skillCharge(team) > 0 && skillCharge(team) >= EXPENSIVE_FROM * Math.max(...skillPrice.values());
-/** Share of an expensive line's tries that replace a valuable strategem with a cheaper one */
-const THRIFT_SHARE = 0.25;
-
-/** Replace one charged strategem, the dearest most often, with one that costs less */
-function thriftMove(rng: () => number, t: Team, cat: Catalog, credit: Credit): string[] {
-  const dear = t.flatMap((s) => s.skillIds.map((id, i) => ({ s, i, price: priceOf(id) }))).filter((x) => x.price > 0);
-  let r = rng() * dear.reduce((a, x) => a + x.price, 0);
-  const x = dear.find((d) => (r -= d.price) <= 0) ?? dear[0];
-  if (!x) return [];
-  const used = new Set(t.flatMap((s) => s.skillIds));
-  const options = cat.skills.filter((id) => !used.has(id) && id !== cat.mainSkillOf(x.s.heroId) && priceOf(id) < x.price);
-  if (options.length === 0) return [];
-  const id = pickByCredit(rng, options, credit, 'skill', x.s.heroId);
-  x.s.skillIds[x.i] = id;
-  return creditOf('skill', x.s.heroId, id);
+/**
+ * The same heroes with only what the catalog has: strategems that are missing are replaced. Weapons may be shared, so they stay.
+ * Null when a hero is missing or the team cannot be made legal.
+ */
+export function adapt(rng: () => number, team: Team, cat: Catalog, credit: Credit): Team | null {
+  if (team.some((s) => !cat.heroes.includes(s.heroId))) return null;
+  const t = cloneTeam(team);
+  for (const s of t) if (weaponProblem(s, cat) !== null) s.weapon = '-';
+  for (const s of t) {
+    for (let i = 0; i < s.skillIds.length; i += 1) {
+      if (cat.skills.includes(s.skillIds[i])) continue;
+      const used = new Set(t.flatMap((x) => x.skillIds));
+      const free = cat.skills.filter((id) => !used.has(id) && id !== cat.mainSkillOf(s.heroId));
+      if (free.length === 0) return null;
+      s.skillIds[i] = pickByCredit(rng, free, credit, 'skill', s.heroId);
+    }
+  }
+  const fitted = fitCost(t, cat);
+  return fitted && teamProblem(fitted, cat) === null ? fitted : null;
 }
 
 /** A changed copy of the champion that has not been tried before, or null when none turned up */
 export function challenger(
   rng: () => number, champion: Team, cat: Catalog, credit: Credit, tried: (key: string) => boolean
 ): { team: Team; features: string[] } | null {
-  const thrifty = isExpensive(champion);
   for (let k = 0; k < 40; k += 1) {
     const team = cloneTeam(champion);
-    if (thrifty && rng() < THRIFT_SHARE) {
-      const features = thriftMove(rng, team, cat, credit);
-      if (teamProblem(team, cat) === null && !tried(teamKey(team))) return { team, features };
-      continue;
-    }
     const fill = team.some((s) => s.feature === '') && rng() < FILL_SHARE;
     const steps = !fill && rng() < COMBO_SHARE ? 2 + Math.floor(rng() * 2) : 1;
     let features: string[] = [];
@@ -645,12 +741,16 @@ export function advancing(lines: Line[], rules: LineRules): Line[] {
 const LEADER_SHARE = 0.25;
 const NEW_SHARE = 0.3;
 
+/** New lines that share the tries for new lines */
+const INCUBATING_AT_ONCE = 10;
+
 /**
  * Next line to work on. Lines advance in stages, so most attention goes to trios that are still young.
  * A group with nothing to do passes its share on. Null when no line can use a try.
  */
 export function pickLine(rng: () => number, lines: Line[], rules: LineRules): Line | null {
-  const incubating = lines.filter((l) => statusOf(l, rules) === 'incubating');
+  // The furthest ones first, so that a long queue still gets lines through their guaranteed tries
+  const incubating = lines.filter((l) => statusOf(l, rules) === 'incubating').sort((a, b) => b.tries - a.tries).slice(0, INCUBATING_AT_ONCE);
   const open = lines.filter((l) => statusOf(l, rules) === 'open').sort((a, b) => lineScore(b) - lineScore(a));
   const leaders = open.filter((l) => stageOf(l) === STAGES.length - 1).slice(0, 8);
   // A few at a time, so that lines finish a stage instead of all creeping forward together
@@ -665,13 +765,17 @@ export function pickLine(rng: () => number, lines: Line[], rules: LineRules): Li
 }
 
 /**
- * Open hypothesis line still owed tries this run, the least served first; null when all have their share.
+ * Hypothesis line still owed tries this run, the least served first; null when all have their share.
+ * An open line is owed `floor` tries, a new one enough to finish its guaranteed tries.
+ * `hypotheses` holds hypothesis ids, and line ids for those that name all three heroes: such a line counts
+ * even when it was bred or founded by an older hypothesis.
  * Without this floor a low-scoring line is never picked, so it can neither peak nor be replaced.
  * `given` counts the tries handed out this run, including the ones still being played.
  */
 export function owedLine(lines: Line[], hypotheses: Set<string>, given: Map<string, number>, floor: number, rules: LineRules): Line | null {
   const n = (l: Line): number => given.get(l.id) ?? 0;
-  const owed = lines.filter((l) => l.origin === 'hypothesis' && hypotheses.has(l.from ?? '') && statusOf(l, rules) === 'open' && n(l) < floor);
+  const due = { incubating: rules.incubate, open: floor, peaked: 0 };
+  const owed = lines.filter((l) => (hypotheses.has(l.id) || (l.origin === 'hypothesis' && hypotheses.has(l.from ?? ''))) && n(l) < due[statusOf(l, rules)]);
   return owed.length > 0 ? owed.reduce((a, b) => (n(b) < n(a) ? b : a)) : null;
 }
 
