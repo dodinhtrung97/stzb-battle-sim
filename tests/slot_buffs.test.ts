@@ -24,6 +24,13 @@ describe('槽位卡部队加成行', () => {
     expect(zhangfei[2].textContent).toContain('+40');
   });
 
+  it('驰马西凉：速度 +32 之外写出恢复效果', () => {
+    const title = rows(slotBuffsHtml([slot('h13'), slot('h19'), slot('h615')])[0]).find((r) => r.classList.contains('title'));
+    expect(title?.textContent).toContain('Trì Mã Tây Lương');
+    expect(title?.textContent).toContain('+32');
+    expect(title?.textContent).toContain('hồi phục 10% sát thương gây ra');
+  });
+
   it('空槽与无加成武将不出行，下标与槽位对齐', () => {
     expect(slotBuffsHtml([slot(null), slot('h16'), slot(null)])).toEqual(['', '', '']);
   });

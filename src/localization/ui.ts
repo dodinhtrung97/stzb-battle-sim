@@ -571,6 +571,7 @@ export const UI_TEXT_VI: Readonly<Record<string, string>> = Object.freeze({
   '稀世 {0} 级': 'Hiếm · cấp {0}',
   '在武将详情中佩戴宝物': 'Trang bị bảo vật trong chi tiết tướng',
   '受到恢复后受伤 -{0}%（最多 {1} 层）': 'Mỗi lần được hồi phục: sát thương nhận -{0}% (tối đa {1} tầng)',
+  '造成伤害后恢复伤害量的 {0}%': 'Mỗi lần gây sát thương: hồi phục {0}% sát thương gây ra',
   '兵种加成': 'Gia thành binh chủng',
   '主动战法判定': 'Kiểm định chiến pháp chủ động',
   '普通攻击': 'Thường công',

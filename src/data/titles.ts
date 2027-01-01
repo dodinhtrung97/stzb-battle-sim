@@ -11,6 +11,8 @@ export interface TitleDef {
   effects: Array<{ stat: keyof FormationBonus; amount: number }>;
   /** 2026-12 桃园结义称号特殊效果：我军全体实际受到恢复后，受恢复者获得可叠层的受到伤害降低 */
   onHealDamageReduce?: { rate: number; maxStacks: number };
+  /** 驰马西凉称号特殊效果：我军对敌军造成伤害后，造成伤害者按本次实际伤害 × rate 恢复兵力（全部伤害类型） */
+  lifesteal?: { rate: number };
 }
 
 /** 五星武将称号。点数来自 tb_cfg_skill_detail（原值/100）。 */
@@ -1461,6 +1463,7 @@ export const TITLE_REGISTRY: TitleDef[] = [
       ['h19', 'h5004', 'h785'],
     ],
     effects: [{ stat: 'speed', amount: 32 }],
+    lifesteal: { rate: 0.1 },
   },
   {
     id: 'wei_zhi_zhi',

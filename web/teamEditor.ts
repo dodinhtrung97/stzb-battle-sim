@@ -669,9 +669,12 @@ export function slotBuffsHtml(slots: SlotState[], season: SeasonMode = 'classic'
           const n = generals.filter((x) => x.faction === g.faction).length;
           rows.push(row(cat, t('势力'), `${t(g.faction)} ×${n}`, stats));
         } else {
-          const heal = TITLE_REGISTRY.find((x) => x.id === line.titleId)?.onHealDamageReduce;
+          const title = TITLE_REGISTRY.find((x) => x.id === line.titleId);
+          const heal = title?.onHealDamageReduce;
+          const steal = title?.lifesteal;
           const extra = heal ? ` · ${tf('受到恢复后受伤 -{0}%（最多 {1} 层）', Math.round(heal.rate * 100), heal.maxStacks)}` : '';
-          rows.push(row(cat, t('称号'), displayTitleName(line.titleId ?? '', line.titleName), stats + extra));
+          const stealText = steal ? ` · ${tf('造成伤害后恢复伤害量的 {0}%', Math.round(steal.rate * 100))}` : '';
+          rows.push(row(cat, t('称号'), displayTitleName(line.titleId ?? '', line.titleName), stats + extra + stealText));
         }
       }
     }
