@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
-  ALLIANCE, CARD_PRICE, Credit, DISCOUNT, JUDGE_MIN, STAGES, advancing, breed, buildSlot, cardVariants, cardsOf, challenger, charged, discountVariants, emptyTally, fitCost, grade, judge, lineIdOf, owedLine, parseKey, pickLine, recordTry, remeasure, score, statusOf,
-  teamCost, teamKey, teamProblem, usesWeapon, versusBar, type Catalog, type Line, type Tally, type Team,
+  ALLIANCE, CARD_PRICE, Credit, DISCOUNT, JUDGE_MIN, STAGES, advancing, breed, buildSlot, cardVariants, cardsOf, challenger, charged, discountVariants, emptyTally, fitCost, grade, judge, lineIdOf, owedLine, parseKey, pickLine, recordTry, remeasure, keepBuilds, score, statusOf,
+  cardCharged, cardScore, isExpensive, isKnownValue, learnSwaps, pairValues, setSkillPrices, skillCharge, skillPrices, skillValues,
+  teamCost, teamKey, teamProblem, versusBar, type Swap, type SwapRecord, type Catalog, type Line, type ScoredBuild, type Tally, type Team,
 } from '../scripts/eval_lines.mts';
 
 const RULES = { incubate: 30, patience: 60 };
@@ -187,23 +188,29 @@ describe('line search rules', () => {
     expect(cardVariants(fitted)).toEqual([fitted]);
   });
 
-  it('finds a changed weapon whatever its affix, and only an exact id', () => {
-    const t = team(seeded(7), ['c', 'd', 'e']).map((s) => ({ ...s, weapon: '-' }));
-    const ids = new Set(['1087']);
-    expect(usesWeapon(t, ids)).toBe(false);
-    for (const [weapon, found] of [['1087', true], ['1087~x~19', true], ['108', false], ['2~x~1087', false]] as const) {
-      expect(usesWeapon([{ ...t[0], weapon }, t[1], t[2]], ids)).toBe(found);
-    }
-    expect(usesWeapon(t, new Set())).toBe(false);
+  it('measuring a line again reopens it only when its score moved', () => {
+    const l = { ...line('c+d+e', 0.5, 200, 60), marks: [0.3, 0.5] };
+    expect(remeasure(l, [], scored(0.505), scored(0.505))).toBe(false);
+    expect(statusOf(l, RULES)).toBe('peaked');
+    expect(remeasure(l, [], scored(0.4), scored(0.4))).toBe(true);
+    expect(statusOf(l, RULES)).toBe('open');
+    expect(l.tries).toBe(200);
+    expect(l.marks).toEqual([0.3, 0.4]);
   });
 
-  it('measuring a champion again reopens the line only when the result changed', () => {
-    const l = { ...line('c+d+e', 0.5, 200, 60), marks: [0.3, 0.5] };
-    remeasure(l, scored(0.5), scored(0.5));
-    expect(statusOf(l, RULES)).toBe('peaked');
-    remeasure(l, scored(0.4), scored(0.4));
+  it('a former build that is better now becomes the champion and reopens the line', () => {
+    const former = team(seeded(3), ['c', 'd', 'e']);
+    const l = line('c+d+e', 0.5, 200, 60);
+    const s = tally({ share: 100 + 200 * CARD_PRICE * cardsOf(former) });
+    expect(remeasure(l, former, s, s)).toBe(true);
+    expect(l.champion).toEqual(former);
     expect(statusOf(l, RULES)).toBe('open');
-    expect(l.marks).toEqual([0.3, 0.4]);
+  });
+
+  it('keeps the best builds of a line and replaces the result of one measured again', () => {
+    const kept = [['a', 0.5], ['b', 0.4], ['c', 0.3], ['d', 0.45]].reduce<ScoredBuild[]>((k, [key, score]) => keepBuilds(k, { key: key as string, score: score as number }, 3), []);
+    expect(kept.map((b) => b.key)).toEqual(['a', 'd', 'b']);
+    expect(keepBuilds(kept, { key: 'a', score: 0.1 }, 3).map((b) => b.key)).toEqual(['d', 'b', 'a']);
   });
 
   it('breeding keeps two builds and refuses an illegal trio', () => {
@@ -213,6 +220,82 @@ describe('line search rules', () => {
     const kept = child.filter((s) => parent.some((p) => JSON.stringify(p) === JSON.stringify(s)));
     expect(kept).toHaveLength(2);
     expect(teamProblem(team(rng, ['a', 'b', 'c']), cat)).toMatch(/mutual-exclusion/);
+  });
+});
+
+describe('valuable strategems', () => {
+  afterEach(() => setSkillPrices(new Map()));
+  const slot = (heroId: string, skillIds: string[]): Team[number] => ({ heroId, skillIds, weapon: '1', troop: 'T1', traits: ['t1'], free: { attack: 40, defense: 0, strategy: 0, speed: 0 }, feature: 'stat~5' });
+  const build = (...skills: string[]): Team => [slot('a', skills.slice(0, 2)), slot('c', skills.slice(2, 4)), slot('d', skills.slice(4, 6))];
+  const base = build('s1', 's2', 's3', 's4', 's5', 's6');
+  const attempt = (t: Team, more: Partial<SwapRecord> = {}): SwapRecord => ({ k: 'try', e: 'now', line: 'a+c+d', key: teamKey(t), features: ['skill:s7'], delta: -0.1, ...more });
+  const swapsOf = (out: string, trios: number, each: number, loss: number, rest: string[] = []): Swap[] =>
+    Array.from({ length: trios * each }, (_, i) => ({ line: `${out}${rest.join('')}${i % trios}`, out, rest, loss }));
+
+  it('learns only from tries that replaced one strategem of a decent champion', () => {
+    const found = (g: number): SwapRecord => ({ k: 'found', e: 'now', line: 'a+c+d', key: teamKey(base), confirm: scored(g) });
+    const one = build('s7', 's2', 's3', 's4', 's5', 's6');
+    const two = build('s7', 's8', 's3', 's4', 's5', 's6');
+    const otherWeapon = one.map((s, i) => (i === 0 ? { ...s, weapon: '-' } : s));
+    expect(learnSwaps([found(0.5), attempt(one)])).toEqual([{ line: 'a+c+d', out: 's1', rest: ['s2', 's3', 's4', 's5', 's6'], loss: 0.1 }]);
+    expect(learnSwaps([found(0.5), attempt(two), attempt(otherWeapon), attempt(one, { features: [] })])).toEqual([]);
+    expect(learnSwaps([found(0.1), attempt(one)])).toEqual([]);
+  });
+
+  it('compares a try with the champion of that moment', () => {
+    const next = build('s7', 's2', 's3', 's4', 's5', 's6');
+    const swaps = learnSwaps([
+      { k: 'found', e: 'now', line: 'a+c+d', key: teamKey(base), confirm: scored(0.5) },
+      attempt(next, { won: true, confirm: scored(0.6), delta: 0.1 }),
+      attempt(build('s8', 's2', 's3', 's4', 's5', 's6')),
+    ]);
+    expect(swaps.map((s) => s.out)).toEqual(['s1', 's7']);
+  });
+
+  it('charges the most valuable known strategem the maximum and leaves thin evidence uncharged', () => {
+    const values = skillValues([...swapsOf('s1', 4, 5, 0.2), ...swapsOf('s2', 5, 4, 0.1), ...swapsOf('s3', 1, 50, 0.9), ...swapsOf('s4', 4, 5, -0.1)]);
+    expect(values.filter(isKnownValue).map((v) => v.id)).toEqual(['s1', 's2', 's4']);
+    const prices = skillPrices(values, 0.02);
+    expect([...prices.keys()]).toEqual(['s1', 's2']);
+    expect(prices.get('s1')).toBeCloseTo(0.02);
+    expect(prices.get('s2')).toBeCloseTo(0.01);
+    expect(skillPrices([], 0.02).size).toBe(0);
+  });
+
+  it('a trio with many tries counts once in a value', () => {
+    const [v] = skillValues([...swapsOf('s1', 1, 90, 0.3), { line: 'other', out: 's1', rest: [], loss: 0.1 }]);
+    expect(v.loss).toBeCloseTo(0.2);
+  });
+
+  it('the charge lowers score and ranking, while the strongest build ignores it', () => {
+    const t = tally({ victory: 60 });
+    setSkillPrices(new Map([['s1', 0.02], ['s2', 0.01]]));
+    expect(skillCharge(base)).toBeCloseTo(0.03);
+    expect(score(t, base)).toBeCloseTo(grade(t) - 0.03);
+    expect(charged(t, base).victory).toBeCloseTo(57);
+    expect(cardScore(t, base)).toBeCloseTo(grade(t));
+    expect(cardCharged(t, base).victory).toBe(60);
+  });
+
+  it('an expensive champion also tries cheaper versions of itself', () => {
+    setSkillPrices(new Map([['s1', 0.02], ['s2', 0.02]]));
+    expect(isExpensive(base)).toBe(true);
+    const rng = seeded(5);
+    const oneChange = (): boolean => {
+      const c = challenger(rng, base, cat, new Credit(), () => false)!;
+      return skillCharge(c.team) < skillCharge(base) && c.features.length > 0;
+    };
+    const cheaper = Array.from({ length: 300 }, oneChange).filter(Boolean).length;
+    setSkillPrices(new Map());
+    expect(isExpensive(base)).toBe(false);
+    expect(cheaper).toBeGreaterThan(75);
+  });
+
+  it('a pair is listed only with enough trios with and without the partner', () => {
+    const swaps = [...swapsOf('s1', 4, 5, 0.3, ['s2']), ...swapsOf('s1', 4, 5, 0.1), ...swapsOf('s2', 4, 5, 0.2, ['s1'])];
+    const pairs = pairValues(swaps, skillValues(swaps));
+    expect(pairs.map((p) => [p.id, p.partner])).toEqual([['s1', 's2']]);
+    expect(pairs[0].loss - pairs[0].lossWithout).toBeCloseTo(0.2);
   });
 });
 

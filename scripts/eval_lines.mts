@@ -71,10 +71,26 @@ export const CARD_LIMIT = 2;
 /** Charge per card, in win rate and in score (the two move about one for one) */
 export const CARD_PRICE = 0.02;
 export const cardsOf = (team: Team): number => team.filter((s) => s.feature.startsWith(ALLIANCE)).length;
-/** Search score of a build: its grade less the charge for its cards */
-export const score = (t: Tally, team: Team): number => grade(t) - CARD_PRICE * cardsOf(team);
+/** Default charge for the most valuable strategem; the others are charged in proportion to their value */
+export const SKILL_PRICE_MAX = 0.02;
+let skillPrice: ReadonlyMap<string, number> = new Map();
+/** Set what each strategem costs a team. Prices stay fixed during a run, so that all scores in it are comparable. */
+export const setSkillPrices = (prices: ReadonlyMap<string, number>): void => void (skillPrice = prices);
+export const priceOf = (skillId: string): number => skillPrice.get(skillId) ?? 0;
+/** Charge for the valuable strategems a team uses up. Only equipped ones count: a hero's own strategem is not scarce. */
+export const skillCharge = (team: Team): number => team.reduce((a, s) => a + s.skillIds.reduce((b, id) => b + priceOf(id), 0), 0);
+const cardCharge = (team: Team): number => CARD_PRICE * cardsOf(team);
+export const chargeOf = (team: Team): number => cardCharge(team) + skillCharge(team);
+
+const lessWins = (t: Tally, charge: number): Tally => ({ ...t, victory: Math.max(0, t.victory - charge * t.runs) });
+/** Search score of a build: its grade less the charge for its cards and strategems */
+export const score = (t: Tally, team: Team): number => grade(t) - chargeOf(team);
+/** Score without the strategem charge. Learned prices move between runs, so results of different runs are compared with this one. */
+export const cardScore = (t: Tally, team: Team): number => grade(t) - cardCharge(team);
 /** Result with the charge taken off the wins, for ranking and for the bar. The real win rate is always shown next to it. */
-export const charged = (t: Tally, team: Team): Tally => ({ ...t, victory: Math.max(0, t.victory - CARD_PRICE * cardsOf(team) * t.runs) });
+export const charged = (t: Tally, team: Team): Tally => lessWins(t, chargeOf(team));
+/** Same with only the cards charged, to find the strongest build whatever strategems it uses up */
+export const cardCharged = (t: Tally, team: Team): Tally => lessWins(t, cardCharge(team));
 
 /** Final ranking: win, advantage draw, disadvantage draw, then fewer losses. Positive when a is better. */
 export function compareRank(a: Tally, b: Tally): number {
@@ -130,9 +146,6 @@ export function parseKey(key: string): Team {
     };
   });
 }
-
-/** True when any hero carries one of these weapons, whatever its affix */
-export const usesWeapon = (team: Team, ids: ReadonlySet<string>): boolean => ids.size > 0 && team.some((s) => ids.has(s.weapon.split('~')[0]));
 
 export const cloneTeam = (t: Team): Team => t.map((s) => ({ ...s, skillIds: [...s.skillIds], traits: [...s.traits], free: { ...s.free } }));
 
@@ -206,13 +219,19 @@ export function trioProblem(heroIds: string[], cat: Catalog): string | null {
   return new Set(groups).size !== groups.length ? 'two heroes share a mutual-exclusion group' : null;
 }
 
+/** Cứu Thế works through the main strategem, so it is wasted on a hero whose main strategem never recovers troops */
+export function weaponProblem(s: Slot, cat: Catalog): string | null {
+  const affix = s.weapon.split('~')[1];
+  return affix === '济世' && !cat.recoversTroops(cat.mainSkillOf(s.heroId) ?? '') ? `${s.heroId} carries Cứu Thế, but its main strategem never recovers troops` : null;
+}
+
 export function teamProblem(team: Team, cat: Catalog): string | null {
   if (team.length !== 3) return 'needs 3 heroes';
   const trio = trioProblem(team.map((s) => s.heroId), cat);
   if (trio) return trio;
   for (const s of team) {
-    const affix = s.weapon.split('~')[1];
-    if (affix === '济世' && !cat.recoversTroops(cat.mainSkillOf(s.heroId) ?? '')) return `${s.heroId} carries Cứu Thế, but its main strategem never recovers troops`;
+    const weapon = weaponProblem(s, cat);
+    if (weapon) return weapon;
   }
   const skills = team.flatMap((s) => s.skillIds);
   if (new Set(skills).size !== skills.length) return 'a strategem appears twice';
@@ -271,6 +290,88 @@ export class Credit {
     const s = this.m.get(specific) ?? { n: 0, sum: 0 };
     return (s.sum + PRIOR_N * prior) / (s.n + PRIOR_N) + NOVELTY / Math.sqrt(1 + s.n);
   }
+}
+
+// ─── What each strategem is worth ───
+
+/** The parts of a ledger record that the strategem values are learned from */
+export interface SwapRecord { k: string; e: string; line?: string; key?: string; features?: string[]; delta?: number; won?: boolean; confirm?: Tally }
+/** One strategem of a decent champion was replaced and nothing else changed. `loss` is how far the score fell. */
+export interface Swap { line: string; out: string; rest: string[]; loss: number }
+export interface SkillValue { id: string; trios: number; tries: number; loss: number; se: number }
+export interface PairValue { id: string; partner: string; trios: number; loss: number; triosWithout: number; lossWithout: number }
+
+/** Champions below this grade teach little: most changes leave a losing team losing */
+const DECENT = 0.35;
+/** On its first engine the ledger holds results the next engine could not reproduce with the same builds and seeds */
+const UNRELIABLE_ENGINES = new Set(['f1a781bb7bf7cc48']);
+/** Evidence needed before a strategem is charged. Below it the value is unknown, which is not the same as cheap. */
+export const VALUE_MIN = { trios: 4, tries: 20 };
+/** Trios needed on each side, with and without the partner, before a pair is listed */
+const PAIR_MIN_TRIOS = 4;
+
+const withoutSkills = (t: Team): string => teamKey(t.map((s) => ({ ...s, skillIds: [] })));
+
+/** Every single-strategem swap in the ledger, in the order the records were written */
+export function learnSwaps(records: SwapRecord[]): Swap[] {
+  const champions = new Map<string, { key: string; grade: number }>();
+  const swaps: Swap[] = [];
+  for (const r of records) {
+    if (!r.line || !r.key) continue;
+    const c = champions.get(r.line);
+    if (r.k === 'try' && c && c.grade >= DECENT && r.features?.[0]?.startsWith('skill:') && !UNRELIABLE_ENGINES.has(r.e)) {
+      const [before, after] = [parseKey(c.key), parseKey(r.key)];
+      const had = before.flatMap((s) => s.skillIds);
+      const has = after.flatMap((s) => s.skillIds);
+      const out = had.filter((id) => !has.includes(id));
+      if (out.length === 1 && withoutSkills(before) === withoutSkills(after)) swaps.push({ line: r.line, out: out[0], rest: had.filter((id) => id !== out[0]), loss: -(r.delta ?? 0) });
+    }
+    const replaces = r.k === 'found' ? !c : r.k === 'repair' || r.k === 'rescore' || (r.k === 'try' && r.won);
+    if (replaces && r.confirm) champions.set(r.line, { key: r.key, grade: grade(r.confirm) });
+  }
+  return swaps;
+}
+
+const meanOf = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
+/** Average loss per trio, so that one trio with hundreds of tries does not decide the value alone */
+function lossByTrio(swaps: Swap[]): number[] {
+  const trios = new Map<string, number[]>();
+  for (const s of swaps) trios.set(s.line, [...(trios.get(s.line) ?? []), s.loss]);
+  return [...trios.values()].map(meanOf);
+}
+
+/** Value of every strategem that was ever swapped out: the average loss without it, most valuable first */
+export function skillValues(swaps: Swap[]): SkillValue[] {
+  return [...new Set(swaps.map((s) => s.out))].map((id) => {
+    const own = swaps.filter((s) => s.out === id);
+    const trios = lossByTrio(own);
+    const loss = meanOf(trios);
+    const se = trios.length > 1 ? Math.sqrt(trios.reduce((a, x) => a + (x - loss) ** 2, 0) / (trios.length - 1) / trios.length) : Infinity;
+    return { id, trios: trios.length, tries: own.length, loss, se };
+  }).sort((a, b) => b.loss - a.loss);
+}
+
+export const isKnownValue = (v: SkillValue): boolean => v.trios >= VALUE_MIN.trios && v.tries >= VALUE_MIN.tries;
+
+/** Charge per strategem: the most valuable known one costs `max`, the rest in proportion */
+export function skillPrices(values: SkillValue[], max: number): Map<string, number> {
+  const known = values.filter((v) => isKnownValue(v) && v.loss > 0);
+  const top = Math.max(...known.map((v) => v.loss));
+  return new Map(known.map((v) => [v.id, (max * v.loss) / top]));
+}
+
+/** Strategems that were missed more while a partner was in the team. Shown, never charged: the samples are small. */
+export function pairValues(swaps: Swap[], values: SkillValue[]): PairValue[] {
+  const ids = values.filter(isKnownValue).map((v) => v.id);
+  return ids.flatMap((id) => {
+    const own = swaps.filter((s) => s.out === id);
+    return ids.filter((p) => p !== id).flatMap((partner) => {
+      const together = lossByTrio(own.filter((s) => s.rest.includes(partner)));
+      const apart = lossByTrio(own.filter((s) => !s.rest.includes(partner)));
+      if (together.length < PAIR_MIN_TRIOS || apart.length < PAIR_MIN_TRIOS) return [];
+      return [{ id, partner, trios: together.length, loss: meanOf(together), triosWithout: apart.length, lossWithout: meanOf(apart) }];
+    });
+  }).sort((a, b) => b.loss - b.lossWithout - (a.loss - a.lossWithout));
 }
 
 const pickOne = <T,>(rng: () => number, xs: T[]): T => xs[Math.floor(rng() * xs.length)];
@@ -390,12 +491,39 @@ function applyMove(rng: () => number, t: Team, kind: MoveKind, cat: Catalog, cre
   return [];
 }
 
+/** A team is expensive when its strategems cost this many times the dearest single one */
+const EXPENSIVE_FROM = 1.5;
+/** Expensive champions also look for cheaper versions of themselves */
+export const isExpensive = (team: Team): boolean => skillCharge(team) > 0 && skillCharge(team) >= EXPENSIVE_FROM * Math.max(...skillPrice.values());
+/** Share of an expensive line's tries that replace a valuable strategem with a cheaper one */
+const THRIFT_SHARE = 0.25;
+
+/** Replace one charged strategem, the dearest most often, with one that costs less */
+function thriftMove(rng: () => number, t: Team, cat: Catalog, credit: Credit): string[] {
+  const dear = t.flatMap((s) => s.skillIds.map((id, i) => ({ s, i, price: priceOf(id) }))).filter((x) => x.price > 0);
+  let r = rng() * dear.reduce((a, x) => a + x.price, 0);
+  const x = dear.find((d) => (r -= d.price) <= 0) ?? dear[0];
+  if (!x) return [];
+  const used = new Set(t.flatMap((s) => s.skillIds));
+  const options = cat.skills.filter((id) => !used.has(id) && id !== cat.mainSkillOf(x.s.heroId) && priceOf(id) < x.price);
+  if (options.length === 0) return [];
+  const id = pickByCredit(rng, options, credit, 'skill', x.s.heroId);
+  x.s.skillIds[x.i] = id;
+  return creditOf('skill', x.s.heroId, id);
+}
+
 /** A changed copy of the champion that has not been tried before, or null when none turned up */
 export function challenger(
   rng: () => number, champion: Team, cat: Catalog, credit: Credit, tried: (key: string) => boolean
 ): { team: Team; features: string[] } | null {
+  const thrifty = isExpensive(champion);
   for (let k = 0; k < 40; k += 1) {
     const team = cloneTeam(champion);
+    if (thrifty && rng() < THRIFT_SHARE) {
+      const features = thriftMove(rng, team, cat, credit);
+      if (teamProblem(team, cat) === null && !tried(teamKey(team))) return { team, features };
+      continue;
+    }
     const fill = team.some((s) => s.feature === '') && rng() < FILL_SHARE;
     const steps = !fill && rng() < COMBO_SHARE ? 2 + Math.floor(rng() * 2) : 1;
     let features: string[] = [];
@@ -452,18 +580,27 @@ export const STAGES = [30, 80, 200];
 /** Score of a line: its champion on the confirmation seeds */
 export const lineScore = (l: Line): number => score(l.confirm, l.champion);
 
+/** A score that moves less than this after an engine change counts as unchanged */
+export const RESCORE_NOISE = 0.01;
+
 /**
- * The champion was measured again after an engine change. A different result reopens the line, and its stage marks
- * may not stay above what the champion is worth now.
+ * The line was measured again, usually after an engine change, and `team` is its best build now. A score that moved
+ * reopens the line, and its stage marks may not stay above what the champion is worth now. True when it moved.
  */
-export function remeasure(l: Line, quick: Tally, confirm: Tally): void {
-  const changed = JSON.stringify([l.quick, l.confirm]) !== JSON.stringify([quick, confirm]);
-  l.quick = quick;
-  l.confirm = confirm;
-  if (!changed) return;
+export function remeasure(l: Line, team: Team, quick: Tally, confirm: Tally): boolean {
+  const was = lineScore(l);
+  const changed = teamKey(l.champion) !== teamKey(team) || Math.abs(score(confirm, team) - was) >= RESCORE_NOISE;
+  Object.assign(l, { champion: team, quick, confirm });
+  if (!changed) return false;
   l.sinceImproved = 0;
   l.marks = l.marks?.map((m) => Math.min(m, lineScore(l)));
+  return true;
 }
+
+export interface ScoredBuild { key: string; score: number }
+/** The best `n` builds, best first. A build measured again replaces its older result. */
+export const keepBuilds = (kept: ScoredBuild[], b: ScoredBuild, n: number): ScoredBuild[] =>
+  [...kept.filter((x) => x.key !== b.key), b].sort((x, y) => y.score - x.score).slice(0, n);
 
 export interface LineRules { incubate: number; patience: number }
 
