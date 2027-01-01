@@ -860,7 +860,7 @@ export interface CombatContext {
    *  可选字段：单元测试直接构造 ctx 时可省略，执行时惰性初始化 */
   actLayerCounters?: Map<string, number>;
   /** 一类指挥「主动主战法发动后叠层」计数器（乘间击隙）：key `${unitId}:${skillId}` → 已发动次数（0..maxStacks）。
-   *  **独立于增伤状态**：增伤可能因与指挥增伤冲突而被判「取较高」不生效，但层照叠、满层照出伤
+   *  **独立于增伤状态**：增伤可能因与指挥增伤冲突而不生效，但层照叠、满层照出伤
    *  （用户 2026-10-19 报障：旧实现拿增伤状态的 stacks 当计数器，冲突后永远为 0 → 整场不出伤）。
    *  可选字段：单元测试直接构造 ctx 时可省略，执行时惰性初始化 */
   mainActiveCastCounters?: Map<string, number>;
@@ -3701,7 +3701,7 @@ function purgeControlsCoveredByImmunity(
  *  - 同一战法重复触发（同源重挂）：**数值型默认刷新**（数值替换、remaining 取 max，不累加）；
  *    仅带显式叠层标记的（`stack` / `stacks` / `chargesStack`）才累加（步步为营、谋议宏图、银龙冲阵…）；
  *    控制类刷新剩余；规避（evasion）为**状态类互斥**——同源重复施加同样不生效（先施加者生效）
- *  - 同类型不同战法 → 冲突：控制/规避/概率规避先施加者生效、增益数值替换取较高（战必 vs 措手不及 / 避其锋芒 vs 共饮避世）
+ *  - 同类型不同战法 → 冲突：控制/规避/概率规避先施加者生效、增减伤与四维属性也先施加者生效（避其锋芒 vs 共饮避世），其余增益数值取较高
  *  - 不同类型 → 各自计数共存（战必指挥怯战 vs 玄武洰流主动怯战）
  */
 function inflictStatusCore(
@@ -4050,18 +4050,7 @@ function inflictStatusCore(
       sameDamageBoostFilter(s, create)
   );
   // 同战法类型、不同战法施加的同名效果（damage_boost 需同方向）。
-  // 增减伤 / 属性类必须找同号：跳过反号实例。否则 find 先命中方圆 −20% basic，
-  // 大赏 +30% 被当成「正负相反、共存」，同号的 +16.8% 永远进不了取较高。
-  const sameTypeUsesSign =
-    type === 'damage_boost' ||
-    type === 'morale_boost' || // 士气提高 / 降低：两个方向都不与任何效果冲突，由 effectiveMorale 逐实例相加（2026-10-18）
-    type === 'attack_buff' || type === 'defense_buff' ||
-    type === 'strategy_buff' || type === 'speed_buff';
-  const incomingSign = sameTypeUsesSign ? conflictSign(statusValue(create)) : undefined;
-  // 增减伤「分类键」（大类|小类）：分类不同的增伤/减伤是**不同效果**，各自共存进加算池，
-  // 不得被判同类取较高吞掉（用户口径 2026-09-16：【攻击伤害提高】+【主动战法伤害提高】直接相加）。
-  // 非增减伤一律 undefined → 不进这道闸门，属性类/控制类行为不变。
-  const incomingClass = createClassKey(create);
+  // 增减伤与四维属性在下方「先施加者生效」分支提前返回，不使用本查找结果。
   // 称号特殊效果（2026-12 桃园结义）与任何战法互不冲突：双向跳过「同类取较高」；
   // 同源叠层仍走 above 的 sameSource 分支。
   const sameType = isTitleSourceId(sourceSkillId) ? undefined : target.statuses.find(
@@ -4080,31 +4069,33 @@ function inflictStatusCore(
       // 设施（四大营）与宝物/陈寿同口径：作为既有状态时不参与同类冲突。
       // 尤其是铁壁营 1 层规避、疾风营 +10 速度不能被后续战法判成「先施加者」。
       !isFacilitySource(s.sourceSkillId) &&
-      // 分类键同类才冲突；减伤侧「全域 ⊇ 攻击/谋略」按同类处理（见 classKeysConflict，用户 2026-11-24）
-      (incomingClass === undefined || classKeysConflict(s, create)) &&
-      (boostDir === undefined || !('direction' in s) || s.direction === boostDir) &&
-      (incomingSign === undefined || conflictSign(statusValue(s)) === incomingSign)
+      (boostDir === undefined || !('direction' in s) || s.direction === boostDir)
   );
-  // 增伤（正值 damage_boost）冲突：**先施加者生效**（用户 2027-01-01 实机确认：神兵天降 / 大赏三军 / 知己知彼 互相冲突）。
+  // 增减伤（damage_boost / damage_reduce）与四维属性：同战法类型、同类效果 **先施加者生效**（用户 2027-01-01 实机确认：
+  // 神兵天降 / 大赏三军 / 知己知彼；避其锋芒 / 鸟云山兵 —— 同队谁速度高谁先挂，后挂者冲突）。
   // 「全域」= 攻击 + 谋略两条，逐维判定；落败的维不施加、不改数值、不顺延既有状态的时长。
-  if (!sameSource && type === 'damage_boost' && create.type === 'damage_boost' && create.rate > 0 && !isTitleSourceId(sourceSkillId)) {
-    const dims = boostDims(create);
+  // 不同战法类型、不同小类（普攻 / 主动 / 追击…）、正负号相反 → 不冲突，各自共存。
+  if (!sameSource && isFirstWinsType(type) && !isTitleSourceId(sourceSkillId)) {
+    const dims = effectDims(create);
+    const sign = conflictSign(statusValue(create));
     const rivals = target.statuses.filter(
-      (s): s is Extract<Status, { type: 'damage_boost' }> =>
-        s.type === 'damage_boost' &&
-        s.rate > 0 &&
+      (s) =>
+        s.type === type &&
         s.sourceSkillType === sourceSkillType &&
         s.sourceSkillId !== sourceSkillId &&
-        (s.direction ?? 'taken') === boostDir &&
+        conflictSign(statusValue(s)) === sign &&
+        (!('direction' in s) || s.direction === boostDir) &&
         !isTitleSourceId(s.sourceSkillId) &&
+        // 宝物 / 陈寿 / 设施作为**既有方**也不参与冲突（2026-10-17：济世 5% 曾吞掉同仇敌忾的叠层）
         !isTreasureSource(s.sourceSkillId) &&
         !isChenshouSource(s.sourceSkillId) &&
         !isFacilitySource(s.sourceSkillId) &&
-        sameBoostScope(s, create)
+        sameEffectScope(s, create)
     );
-    const free = dims.filter((d) => !rivals.some((r) => boostDims(r).includes(d)));
+    const free = dims.filter((d) => !rivals.some((r) => effectDims(r).includes(d)));
     if (free.length < dims.length) {
-      const winners = [...new Set(rivals.map((r) => skillVi(r.sourceSkillId) ?? resolveSkill(ctx, r.sourceSkillId)?.name ?? r.sourceSkillId))];
+      const blockers = rivals.filter((r) => effectDims(r).some((d) => dims.includes(d)));
+      const winners = [...new Set(blockers.map((r) => skillVi(r.sourceSkillId) ?? resolveSkill(ctx, r.sourceSkillId)?.name ?? r.sourceSkillId))];
       const part = free.length > 0 ? `（${damageKindText(dims.find((d) => !free.includes(d)))}）` : '';
       ctx.events.push({
         type: 'status_conflict',
@@ -4117,15 +4108,15 @@ function inflictStatusCore(
     }
     // 本战法此前只落下单维（另一维当时被占）→ 仍逐维施加，避免「全域 + 单维」自我重复
     const ownSplit =
-      create.damageType === undefined &&
+      dims.length > 1 &&
       target.statuses.some(
         (s) => s.type === type && s.sourceSkillType === sourceSkillType && s.sourceSkillId === sourceSkillId &&
-          'direction' in s && s.direction === boostDir &&
-          dims.some((d) => sameDamageBoostFilter(s, { ...create, damageType: d }))
+          (!('direction' in s) || s.direction === boostDir) &&
+          dims.some((d) => sameDamageBoostFilter(s, { ...create, damageType: d } as CreateStatus))
       );
     if (free.length < dims.length || ownSplit) {
       for (const d of free) {
-        inflictStatusCore(ctx, target, { ...create, damageType: d }, sourceSkillType, sourceSkillId, casterId);
+        inflictStatusCore(ctx, target, { ...create, damageType: d } as CreateStatus, sourceSkillType, sourceSkillId, casterId);
       }
       return;
     }
@@ -4290,41 +4281,6 @@ function inflictStatusCore(
   }
 
   if (sameType) {
-    // ── 减伤「全域 ↔ 限定伤害类型」冲突：按**伤害类型维拆分**，不整条替换 ──
-    // 用户 2026-11-24 口径（现场：于禁【当敌制决】「受到的所有伤害降低 50%」+【一夫当关】
-    // 「受到的攻击伤害降低」在模拟器里叠成 100%）：官方「受到所有伤害降低」= 攻击伤害降低 +
-    // 谋略伤害降低两条，故与限定类型的减伤在交集维上冲突、数值取较高（见 classKeysConflict）。
-    // ⚠️ 不能退回「整条取较高替换」：那样被顶掉一侧的**另一维**减伤会一起消失
-    // （全域 50% 被「受攻击伤害降低 95%」顶掉 → 策略伤害从此没有减伤）。
-    if (
-      sameType.type === 'damage_reduce' &&
-      create.type === 'damage_reduce' &&
-      (sameType.damageType === undefined) !== (create.damageType === undefined)
-    ) {
-      const limitedDim = (sameType.damageType ?? create.damageType)!;
-      const otherDim = limitedDim === 'physical' ? 'strategy' : 'physical';
-      const allRate = sameType.damageType === undefined ? sameType.rate : create.rate;
-      const limitedRate = sameType.damageType === undefined ? create.rate : sameType.rate;
-      const kept = Math.max(allRate, limitedRate);
-      if (sameType.damageType === undefined) {
-        // 既有 = 全域条：降为「另一维」保留其原值，交集维交给本次施加的限定条
-        sameType.damageType = otherDim;
-        pushStatus(ctx, target, { ...create, damageType: limitedDim, rate: kept }, sourceSkillType, sourceSkillId, casterId);
-      } else {
-        // 既有 = 限定条：交集维取较高，另补一条全域的「另一维」
-        sameType.rate = kept;
-        pushStatus(ctx, target, { ...create, damageType: otherDim, rate: allRate }, sourceSkillType, sourceSkillId, casterId);
-      }
-      ctx.events.push({
-        type: 'status_conflict',
-        unitId: target.general.id,
-        statusType: 'damage_reduce',
-        sourceSkillType,
-        detail: `减伤冲突（「受到的所有伤害降低」按攻击/策略两维拆分，${damageKindText(limitedDim)}维取较高 ${Math.round(kept * 100)}%）`,
-      });
-      return;
-    }
-
     // 同类型不同战法：冲突
     // 概率规避（列营守险）是状态类：不同来源同样先施加者生效、后施加者被拒（与同源冲突口径一致）
     // 反击 / 分兵（用户 2026-09-20 口径）：同为**状态类**效果——不同来源不可叠加，先施加者生效、后施加者被拒
@@ -4355,49 +4311,12 @@ function inflictStatusCore(
       });
       return;
     }
-    // 增减伤（damage_boost）：**同分类键 + 同类型不同战法**才冲突、数值取较高替换（用户确认——大赏三军 30% 与
-    // 奋疾先登叠层同为指挥增伤互相冲突替换，不叠加）。分类键（大类|小类，见 damageClassKey）不同 →
-    // 两者在 sameType 查找阶段就已错过，走下方「不同类型各自共存」新增独立实例、进同一加算池。
-    // 奋疾先登自身的层数计数与满层触发攻击
-    // 独立于增伤状态冲突（actLayerCounters 战法级计数），层照叠、满 5 层照砍。
-    // 银龙冲阵等带 stacks 上限的增减伤各自独立计数（施加方自行封顶）。
-    // **正负号相反（增伤 vs 减伤，如无心恋战 -30% 与奋疾先登叠层 +32%）不冲突、各自共存**，
-    // 由 buffMult 单一总和模型互相抵消（率土增伤减伤加算）——避免「增伤冲突」误报与减伤被替换吞掉。
-    // 属性类（attack/defense/strategy/speed_buff）：按正负分桶——
-    // 一减一增（如曹操魏武之世速度-15 与张辽其疾如风速度+41）互不冲突，各自共存；
-    // 同号才冲突：数值替换取较高、持续取较长
-    const isAttrBuff =
-      sameType.type === 'attack_buff' || sameType.type === 'defense_buff' ||
-      sameType.type === 'strategy_buff' || sameType.type === 'speed_buff';
-    const isBoost = sameType.type === 'damage_boost';
-    const isMorale = sameType.type === 'morale_boost';
+    // 其余数值型（发动率 / 恢复提升 / 无视防御…）：数值替换取较高，持续取较长
     const incomingVal = statusValue(create);
     const curVal = statusValue(sameType);
-    if ((isAttrBuff || isBoost || isMorale) && conflictSign(incomingVal) !== conflictSign(curVal)) {
-      // 正负相反 → 不冲突，新增独立实例共存（增伤与减伤由 buffMult 单一总和模型互相抵消）
-      pushStatus(ctx, target, create, sourceSkillType, sourceSkillId, casterId);
-      return;
-    }
-    // 增益（或同号属性类）：数值替换取较高，持续取较长
     if (incomingVal > curVal) {
-      if (sameType.type === 'attack_buff' || sameType.type === 'defense_buff' || sameType.type === 'strategy_buff' || sameType.type === 'speed_buff' || sameType.type === 'damage_reduce' || sameType.type === 'damage_boost' || sameType.type === 'heal_boost' || sameType.type === 'trigger_boost' || sameType.type === 'morale_boost' || sameType.type === 'ignore_def') {
-        // 维度不同（点数 vs 百分比）无法直接比较时，后施加者替换
-        const sameDim =
-          ('amount' in sameType && 'amount' in create) &&
-          ('percent' in sameType ? Boolean(sameType.percent) : false) ===
-            ('percent' in create ? Boolean(create.percent) : false);
-        if (sameDim) {
-          if ('amount' in sameType && 'amount' in create) sameType.amount = create.amount;
-          else if ('rate' in sameType && 'rate' in create) sameType.rate = create.rate;
-        } else {
-          // 异维替换：直接替换数值与模式
-          if ('amount' in sameType && 'amount' in create) {
-            sameType.amount = create.amount;
-            (sameType as { percent?: boolean }).percent = Boolean('percent' in create && create.percent);
-          } else if ('rate' in sameType && 'rate' in create) {
-            sameType.rate = create.rate;
-          }
-        }
+      if (sameType.type === 'heal_boost' || sameType.type === 'trigger_boost' || sameType.type === 'ignore_def') {
+        if ('rate' in create) sameType.rate = create.rate;
         if (create.type === 'trigger_boost' && sameType.type === 'trigger_boost') {
           sameType.skillTypes = create.skillTypes;
           sameType.additive = create.additive;
@@ -4412,15 +4331,6 @@ function inflictStatusCore(
           sameType.preparedOnly = create.preparedOnly;
           sameType.expireAfterOwnAct = create.expireAfterOwnAct;
           sameType.charges = create.charges;
-        }
-        // 增减伤过滤元数据随胜者走（与 trigger_boost.skillTypes 同理）：有则写入，缺省则清掉败者残留
-        if (
-          (create.type === 'damage_boost' && sameType.type === 'damage_boost') ||
-          (create.type === 'damage_reduce' && sameType.type === 'damage_reduce')
-        ) {
-          applyDamageFilterFromWinner(sameType, create);
-          // 衰减类状态（decayFifths / decayEighths）胜者重挂 = 刷新：份数与满额率重置
-          refreshDecayCounters(sameType, create);
         }
         sameType.sourceSkillId = sourceSkillId;
         if (casterId) (sameType as { sourceUnitId?: string }).sourceUnitId = casterId;
@@ -4744,7 +4654,7 @@ function damageKindText(t?: 'physical' | 'strategy'): string {
  *   `主动` / `追击` / `指挥`（skillTypes，可多值，官方措辞「×战法伤害提高」）｜`无`
  *
  * 规则：**分类键不同 → 各自共存、进同一加算池**（buffMult 单一总和模型天然加算）；
- * 分类键相同 **且来源战法类型相同** → 冲突、数值取较高。全域是独立一类，
+ * 小类相同 **且来源战法类型相同** → 逐伤害维冲突、先施加者生效（见 `inflictStatusCore`）。⚠️ 2026-09-16 的下述「全域独立」已作废：全域是独立一类，
  * 与攻击/谋略大类、与四个小类都能叠加（血溅黄砂 +120% 全域 与 虎步关右 +70% 攻击 → +190%）。
  *
  * 依据：官方战法库措辞分布（造成的伤害提高 21 条 / 攻击伤害提高 5 / 策略伤害提高 1 /
@@ -4769,61 +4679,37 @@ export function damageClassKey(s: {
   return `${major}|${minor}`;
 }
 
-/** 状态实例的分类键；非增减伤返回 undefined（不参与分类判定）。 */
-function statusClassKey(s: Status): string | undefined {
-  if (s.type !== 'damage_boost' && s.type !== 'damage_reduce') return undefined;
-  return damageClassKey(s);
-}
+const FIRST_WINS_TYPES: readonly StatusType[] = ['damage_boost', 'damage_reduce', 'attack_buff', 'defense_buff', 'strategy_buff', 'speed_buff'];
+const isFirstWinsType = (t: StatusType): boolean => FIRST_WINS_TYPES.includes(t);
 
-/** 新施加效果的分类键；非增减伤返回 undefined。 */
-function createClassKey(c: CreateStatus): string | undefined {
-  if (c.type !== 'damage_boost' && c.type !== 'damage_reduce') return undefined;
-  return damageClassKey(c);
-}
+/** 冲突判定读的过滤维；四维属性都没有这些字段 → 单一维、同一范围 */
+type EffectFilter = {
+  damageType?: 'physical' | 'strategy';
+  attackOnly?: boolean;
+  damageSource?: 'basic' | 'skill';
+  skillTypes?: SkillType[];
+  dotTypes?: DotType[];
+  requireSelfStatus?: StatusType | StatusType[];
+};
 
 /**
- * 增减伤两端是否**同类**（→ 走冲突、数值取较高）。缺省只有分类键完全相同才算同类
- * （用户 2026-09-16 口径：分类不同的增伤/减伤各自共存、进同一加算池）。
- *
- * **减伤例外（用户 2026-11-24 口径，勿改回）**：官方「受到**所有**伤害降低」这句在语义上是
- * 「受到的攻击伤害降低 + 受到的谋略伤害降低」两条，因此它（大类「全域」）与限定伤害类型的减伤
- * 在**小类相同时属于同一维**、应当冲突。现场 = 于禁【当敌制决】（全域 50%，指挥）与
- * 【一夫当关】（受攻击伤害降低，指挥）在模拟器里叠成 100%（`buffMult` 被压到下限）。
- * 增伤（正值）不走这里：见 `inflictStatusCore` 的「先施加者生效」分支（用户 2027-01-01 口径，
- * 取代 2026-09-16「全域与攻击 / 谋略并存」），全域同样按攻击 + 谋略两维判定。
+ * 效果覆盖的伤害维：「全域」= 攻击 + 谋略（包内无「所有伤害」码，恒为 531+533 / 521+523 / 522+524 / 532+534）；
+ * 「进行攻击」只占攻击维。属性类没有伤害维，统一占一格。
  */
-function classKeysConflict(existing: Status, incoming: CreateStatus): boolean {
-  const a = statusClassKey(existing);
-  const b = createClassKey(incoming);
-  if (a === undefined || b === undefined) return false;
-  if (a === b) return true;
-  if (existing.type !== 'damage_reduce') return false;
-  const cut = (k: string) => {
-    const i = k.indexOf('|');
-    return [k.slice(0, i), k.slice(i + 1)] as const;
+function effectDims(s: Status | CreateStatus): Array<'physical' | 'strategy'> {
+  if (s.type !== 'damage_boost' && s.type !== 'damage_reduce') return ['physical'];
+  const f = s as EffectFilter;
+  if (f.damageType) return [f.damageType];
+  return f.attackOnly ? ['physical'] : ['physical', 'strategy'];
+}
+
+/** 来源维是否同类：小类（普攻 / 主动 / 追击…）与持续伤害限定一致才可能冲突；只针对燃烧等 DoT、或仅处于某状态时生效（包内 411~424 独立成码）的增减伤是另一种效果。 */
+function sameEffectScope(a: Status | CreateStatus, b: Status | CreateStatus): boolean {
+  const key = (x: Status | CreateStatus) => {
+    const f = x as EffectFilter;
+    return `${damageClassKey({ damageSource: f.damageSource, skillTypes: f.skillTypes })}/${[...(f.dotTypes ?? [])].sort().join(',')}/${[f.requireSelfStatus ?? []].flat().sort().join(',')}`;
   };
-  const [aMajor, aMinor] = cut(a);
-  const [bMajor, bMinor] = cut(b);
-  // 小类（普通 / 主动 / 追击 / 指挥 …）不同 = 两条独立效果，不冲突
-  if (aMinor !== bMinor) return false;
-  // 大类相同的情形已由 a === b 命中，这里只剩「全域 ↔ 攻击/谋略」
-  return aMajor === '全域' || bMajor === '全域';
-}
-
-/** 增伤覆盖的伤害维：「全域」= 攻击 + 谋略（包内无「所有伤害」码，恒为 531+533 / 521+523）；「进行攻击」只占攻击维。 */
-function boostDims(s: { damageType?: 'physical' | 'strategy'; attackOnly?: boolean }): Array<'physical' | 'strategy'> {
-  if (s.damageType) return [s.damageType];
-  return s.attackOnly ? ['physical'] : ['physical', 'strategy'];
-}
-
-/** 增伤的来源维是否同类：小类（普攻 / 主动 / 追击…）与持续伤害限定一致才可能冲突；指定燃烧等 DoT 的增伤是另一种效果。 */
-function sameBoostScope(
-  a: { damageSource?: 'basic' | 'skill'; skillTypes?: SkillType[]; dotTypes?: DotType[] },
-  b: { damageSource?: 'basic' | 'skill'; skillTypes?: SkillType[]; dotTypes?: DotType[] }
-): boolean {
-  const minor = (x: typeof a) => damageClassKey({ damageSource: x.damageSource, skillTypes: x.skillTypes });
-  const dots = (x: typeof a) => [...(x.dotTypes ?? [])].sort().join(',');
-  return minor(a) === minor(b) && dots(a) === dots(b);
+  return key(a) === key(b);
 }
 
 function sameDamageBoostFilter(existing: Status, incoming: CreateStatus): boolean {
@@ -4853,22 +4739,6 @@ function sameDamageBoostFilter(existing: Status, incoming: CreateStatus): boolea
     ('targetFactionNotSelf' in existing ? Boolean(existing.targetFactionNotSelf) : false) ===
       ('targetFactionNotSelf' in incoming ? Boolean(incoming.targetFactionNotSelf) : false)
   );
-}
-
-/**
- * 同类型冲突「取较高替换」时，把胜者的伤害过滤字段写到存活实例。
- * 胜者有字段则写入；胜者缺省则 delete，避免败者过滤维残留导致错吃/错收窄。
- */
-function applyDamageFilterFromWinner(
-  surviving: { damageSource?: 'basic' | 'skill'; skillTypes?: SkillType[]; damageType?: 'physical' | 'strategy' },
-  winner: { damageSource?: 'basic' | 'skill'; skillTypes?: SkillType[]; damageType?: 'physical' | 'strategy' },
-): void {
-  if ('damageSource' in winner && winner.damageSource != null) surviving.damageSource = winner.damageSource;
-  else delete surviving.damageSource;
-  if ('skillTypes' in winner && winner.skillTypes != null) surviving.skillTypes = winner.skillTypes;
-  else delete surviving.skillTypes;
-  if ('damageType' in winner && winner.damageType != null) surviving.damageType = winner.damageType;
-  else delete surviving.damageType;
 }
 
 /**
@@ -4923,7 +4793,7 @@ function refreshDecayCounters(same: Status, create: CreateStatus): void {
 
 /**
  * 冲突分桶用正负号：负 / 零 / 正 → -1 / 0 / 1。
- * sameType 找同号时跳过反号，让同号走取较高；反号仍走既有共存。
+ * 同号才冲突（先施加者生效）；反号各自共存。
  */
 function conflictSign(v: number): -1 | 0 | 1 {
   return v < 0 ? -1 : v > 0 ? 1 : 0;
@@ -8043,7 +7913,7 @@ function triggerCastKindHooks(
     /**
      * 叠层次数用**独立计数器**（`ctx.mainActiveCastCounters`，同 奋疾先登 actLayerCounters 口径），
      * 不读增伤状态的 `stacks`（用户 2026-10-19 报障）：乘间击隙是**指挥**战法，其 15% 攻击增伤
-     * 会与同属指挥的增伤（始计 20% 等）判「数值取较高」而被拒；旧实现拿状态 stacks 当计数，
+     * 会与同属指挥的增伤（始计 20% 等）判冲突而被拒；旧实现拿状态 stacks 当计数，
      * 冲突后永远读到 0 → 整场既不叠层也不出伤。现在「增伤状态尽力施加（可被冲突吃掉）」与
      * 「层照叠、满 3 层照出伤」解耦；被动 / 主动型增伤本来就不与指挥增伤冲突（冲突域按战法类型划分）。
      */

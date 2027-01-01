@@ -1,7 +1,11 @@
-/** 增伤冲突 = 先施加者生效（用户 2027-01-01 实机确认）：神兵天降 / 大赏三军 / 知己知彼 互相冲突、不叠加。 */
+/**
+ * 增减伤与四维属性冲突 = 先施加者生效（用户 2027-01-01 实机确认）：
+ * 神兵天降 / 大赏三军 / 知己知彼 互相冲突；同队两条指挥减伤，速度高者先挂、后挂者冲突。
+ */
 import { describe, it, expect } from 'vitest';
 import { inflictStatus, type CombatContext } from '../src/engine/action';
 import type { CreateStatus, Skill, SkillType, Status, UnitState } from '../src/engine/types';
+import { runBattle } from '../src/engine/combat';
 import { Rng } from '../src/engine/rng';
 import { SKILL_REGISTRY } from '../src/data/skills';
 
@@ -31,7 +35,7 @@ function setup() {
   const boosts = () =>
     u.statuses.filter((s): s is Boost => s.type === 'damage_boost').map((s) => [s.sourceSkillId, s.damageType ?? 'all', s.rate, s.remaining]);
   const conflicts = () => ctx.events.filter((e) => e.type === 'status_conflict').length;
-  return { u, add, boosts, conflicts };
+  return { ctx, u, add, boosts, conflicts };
 }
 
 const layer = (direction: 'caused' | 'taken', damageType: 'physical' | 'strategy') =>
@@ -97,5 +101,49 @@ describe('增伤冲突：先施加者生效', () => {
     t.add('dot', { rate: 0.2, duration: 3, direction: 'taken', dotTypes: ['burning'] });
     expect(t.boosts()).toHaveLength(5);
     expect(t.conflicts()).toBe(0);
+  });
+});
+
+describe('减伤冲突：先施加者生效', () => {
+  const reduce = (rate: number, extra: object = {}) => ({ type: 'damage_reduce', rate, duration: 3, ...extra }) as CreateStatus;
+  const rates = (u: UnitState) => u.statuses.flatMap((s) => (s.type === 'damage_reduce' ? [[s.sourceSkillId, s.rate]] : []));
+
+  it('指挥 + 指挥冲突；主动 / 被动 / 普攻限定 / 怯战限定的减伤不冲突', () => {
+    const t = setup();
+    const put = (id: string, c: CreateStatus, type: SkillType) => inflictStatus(t.ctx, t.u, c, type, id);
+    put('biqi_fengmang', reduce(0.3), 'command');
+    put('niaoyun_shanbing', reduce(0.8, { damageType: 'physical' }), 'command');
+    expect(rates(t.u)).toEqual([['biqi_fengmang', 0.3]]);
+    expect(t.conflicts()).toBe(1);
+    put('act', reduce(0.5), 'active');
+    put('pas', reduce(0.2), 'passive');
+    put('basic', reduce(0.1, { damageSource: 'basic' }), 'command');
+    put('chue_wujin', reduce(0.1, { requireSelfStatus: 'cowardice' }), 'command');
+    expect(rates(t.u)).toHaveLength(5);
+    expect(t.conflicts()).toBe(1);
+  });
+
+  it('逐目标判定：避其锋芒覆盖 1、2，鸟云山兵覆盖 2、3 → 只有 2 冲突，3 从第 1 回合就生效', () => {
+    const { ctx } = setup();
+    const [g1, g2, g3] = [unit(), unit(), unit()];
+    for (const u of [g1, g2]) inflictStatus(ctx, u, reduce(0.3), 'command', 'biqi_fengmang');
+    for (const u of [g2, g3]) inflictStatus(ctx, u, reduce(0.8, { damageType: 'physical' }), 'command', 'niaoyun_shanbing');
+    expect([g1, g2, g3].map(rates)).toEqual([[['biqi_fengmang', 0.3]], [['biqi_fengmang', 0.3]], [['niaoyun_shanbing', 0.8]]]);
+    expect(ctx.events.filter((e) => e.type === 'status_conflict')).toHaveLength(1);
+  });
+
+  it.each([
+    [200, 100, 'Tị Phong'],
+    [100, 200, 'Kim Quỹ'],
+  ])('同队 避其锋芒(速 %i) 与 金匮要略(速 %i) → 速度高者 %s 生效', (a, b, winner) => {
+    const g = (id: string, speed: number, commandSkillIds: string[]) => ({ ...unit().general, id, name: id, speed, commandSkillIds, position: '中军' as const });
+    const r = runBattle({
+      myTeam: [g('a', a, ['biqi_fengmang']), { ...g('b', b, ['jinkui_yaolue']), position: '前锋' }],
+      enemyTeam: [{ ...g('e', 10, []), position: '前锋' }],
+      seed: 1, maxRounds: 1,
+    });
+    const details = r.events.flatMap((e) => (e.type === 'status_conflict' && e.statusType === 'damage_reduce' ? [e.detail] : []));
+    expect(details.length).toBeGreaterThan(0);
+    expect(details.every((d) => d.includes(winner))).toBe(true);
   });
 });

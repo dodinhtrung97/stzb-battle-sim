@@ -2,7 +2,7 @@
  * 效果冲突规则测试（v0.4）：先判同类型（被动/指挥/主动/追击），再判除「伤害」外标签是否冲突
  *  - 同类型同名控制不可叠加（先施加者生效，后施加者被拒）
  *  - 跨类型同名控制各自计数共存
- *  - 同类型增益替换取较高值（数值不叠加）
+ *  - 同类型增减伤 / 属性：先施加者生效（数值不叠加，用户 2027-01-01）
  *  - 伤害标签永不冲突
  * 全部通过 inflictStatus 单元测试，不依赖战法发动率 RNG。
  */
@@ -108,16 +108,16 @@ describe('效果冲突规则', () => {
     expect(u.statuses.filter((s) => s.type === 'cowardice').length).toBe(2);
   });
 
-  it('同类型不同战法的增益：数值替换取较高，不叠加', () => {
+  it('同类型不同战法的减伤：先施加者生效，不叠加、不替换', () => {
     const ctx = makeCtx();
     const u = makeUnit('d');
     // 共饮避世（指挥）减伤 28%
     inflictStatus(ctx, u, reduce28, 'command', 'gongyin_bishi');
-    // 避其锋芒（指挥）减伤 30% → 数值更高，替换
+    // 避其锋芒（指挥）减伤 30% → 数值更高也不替换
     inflictStatus(ctx, u, reduce30, 'command', 'biqi_fengmang');
     expect(countConflict(ctx, 'damage_reduce')).toBe(1);
-    expect(getStatus(u, 'damage_reduce')!.rate).toBe(0.3);
-    // 反向：低值再施加不替换高值
+    expect(getStatus(u, 'damage_reduce')!.rate).toBe(0.28);
+    // 反向：先高后低，同样保留先施加者
     const ctx2 = makeCtx();
     const u2 = makeUnit('e');
     inflictStatus(ctx2, u2, reduce30, 'command', 'biqi_fengmang');
@@ -125,12 +125,12 @@ describe('效果冲突规则', () => {
     expect(getStatus(u2, 'damage_reduce')!.rate).toBe(0.3);
   });
 
-  it('同类型不同战法的增减伤（damage_boost）：冲突、数值取较高替换（大赏三军 vs 奋疾先登）', () => {
+  it('同类型不同战法的增减伤（damage_boost）：冲突、先施加者生效（大赏三军 vs 奋疾先登）', () => {
     const ctx = makeCtx();
     const u = makeUnit('d2');
     // 大赏三军（指挥）造成侧增伤 30% 先施加
     inflictStatus(ctx, u, { type: 'damage_boost', rate: 0.3, duration: 3, direction: 'caused' }, 'command', 'dashang_sanjun', 'lvmeng');
-    // 奋疾先登（指挥）造成侧增伤 8% → 同类型不同战法：数值取较高 → 8% < 30%，奋疾先登被拒
+    // 奋疾先登（指挥）造成侧增伤 8% → 同类型不同战法：大赏三军先施加，奋疾先登被拒
     inflictStatus(ctx, u, { type: 'damage_boost', rate: 0.08, duration: 999, direction: 'caused' }, 'command', 'fenji_xiandeng', 'lejin');
     expect(countConflict(ctx, 'damage_boost')).toBe(1);
     expect(u.statuses.filter((s) => s.type === 'damage_boost').length).toBe(1);
@@ -146,7 +146,7 @@ describe('效果冲突规则', () => {
     }
     expect(getStatus(u2, 'damage_boost')!.rate).toBe(0.4);
     expect(countConflict(ctx2, 'damage_boost')).toBe(0);
-    // 大赏三军 30% 后挂 → 30% < 40% 被拒
+    // 大赏三军 30% 后挂 → 被拒
     inflictStatus(ctx2, u2, { type: 'damage_boost', rate: 0.3, duration: 3, direction: 'caused' }, 'command', 'dashang_sanjun', 'lvmeng');
     expect(countConflict(ctx2, 'damage_boost')).toBe(1);
     expect(u2.statuses.filter((s) => s.type === 'damage_boost').length).toBe(1);

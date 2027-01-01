@@ -5,11 +5,11 @@
  *   - 大类（伤害类型维）：全域（官方「造成的伤害提高」）/ 攻击（damageType physical）/ 谋略（strategy）
  *   - 小类（战法来源维）：普通（damageSource basic）/ 主动·追击·指挥（skillTypes）/ 无
  * **分类键不同 → 各自共存、进同一加算池直接相加**；
- * **分类键相同 且来源战法类型相同 → 冲突、数值取较高替换**（既有规则不变）。
+ * **分类键相同 且来源战法类型相同 → 冲突、先施加者生效**（用户 2027-01-01）。
  * 全域是独立一类，与攻击/谋略大类、与四个小类都能叠。
  * ⚠️ 例外（用户 2026-11-24）：**减伤**的「全域」不再独立 —— 官方「受到的所有伤害降低」在语义上
- * 是「受到攻击伤害降低 + 受到谋略伤害降低」，故与限定伤害类型的减伤在交集维冲突、数值取较高
- * （`classKeysConflict` + `inflictStatus` 按维拆分）。增伤（正值）自 2027-01-01 起同样按维判定，且**先施加者生效**（见 `boost_first_wins.test.ts`）。
+ * 是「受到攻击伤害降低 + 受到谋略伤害降低」，故与限定伤害类型的减伤在交集维冲突
+ * （`classKeysConflict` + `inflictStatus` 按维拆分）。增伤（正值）自 2027-01-01 起同样按维判定，且**先施加者生效**（见 `effect_first_wins.test.ts`）。
  *
  * 依据：官方战法库措辞分布（造成的伤害提高 21 / 造成的攻击伤害提高 5 / 造成的策略伤害提高 1 /
  * 主动战法伤害提高 23 / 追击战法伤害提高 8 / 指挥战法伤害提高 1 / 普通攻击伤害提高 10）。
@@ -168,7 +168,7 @@ describe('增减伤分类键（大类|小类）', () => {
     expect(merged.dmg!.modifiers!.caused.map((m) => m.rate)).toEqual([0.5, 0.4]);
   });
 
-  it('回归：分类键相同 + 同来源战法类型 → 仍冲突取较高（全域 vs 全域，同为指挥）', () => {
+  it('回归：分类键相同 + 同来源战法类型 → 冲突、先施加者生效（全域 vs 全域，同为指挥）', () => {
     const ctx = makeCtx();
     const u = makeUnit('b');
     inflictStatus(ctx, u, { type: 'damage_boost', rate: 0.3, duration: 3, direction: 'caused' }, 'command', 'dashang_sanjun');
@@ -217,7 +217,7 @@ describe('增减伤分类键（大类|小类）', () => {
     expect(hit!.modifiers!.caused.map((m) => m.skillId)).toEqual(['command_0', 'jinguo_zhanzhen']);
   });
 
-  it('减伤（damage_reduce）：全域 0.11 与攻击大类 0.2 在攻击维冲突取较高、谋略维保留全域值', () => {
+  it('减伤（damage_reduce）：全域 0.11 与攻击大类 0.2 在攻击维冲突、先施加的全域整条保留', () => {
     const split = actGuanyinping(
       [],
       [
@@ -225,7 +225,7 @@ describe('增减伤分类键（大类|小类）', () => {
         { type: 'damage_reduce', rate: 0.2, duration: 999, damageType: 'physical' },
       ]
     );
-    const merged = actGuanyinping([], [{ type: 'damage_reduce', rate: 0.2, duration: 999, damageType: 'physical' }]);
+    const merged = actGuanyinping([], [{ type: 'damage_reduce', rate: 0.11, duration: 999 }]);
 
     // 「受到的所有伤害降低」= 攻击伤害降低 + 谋略伤害降低两条（用户 2026-11-24 口径）
     // → 与攻击大类同维冲突、不再相加
@@ -233,12 +233,8 @@ describe('增减伤分类键（大类|小类）', () => {
     const dims = split.e1.statuses
       .filter((s): s is Extract<Status, { type: 'damage_reduce' }> => s.type === 'damage_reduce')
       .map((s) => [s.damageType ?? 'all', s.rate]);
-    expect(dims).toEqual([
-      ['strategy', 0.11],
-      ['physical', 0.2],
-    ]);
-    // 本次是物理伤害 → 只吃攻击维 0.2（旧口径下是 0.11 + 0.2 = 0.31）
-    expect(split.dmg!.modifiers!.reduce.map((m) => m.rate)).toEqual([0.2]);
+    expect(dims).toEqual([['all', 0.11]]);
+    expect(split.dmg!.modifiers!.reduce.map((m) => m.rate)).toEqual([0.11]);
     expect(split.dmg!.damage).toBe(merged.dmg!.damage);
   });
 

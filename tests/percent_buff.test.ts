@@ -110,14 +110,14 @@ describe('属性类正负分桶（一减一增互不冲突）', () => {
     expect(effectiveStat(u, 'speed')).toBe(120);
   });
 
-  it('同号属性类冲突：数值取较高（+41 vs +30 → 41）', () => {
+  it('同号属性类冲突：先施加者生效（+30 先、+41 后 → 30）', () => {
     const ctx = makeCtx();
     const u = makeUnit('a');
-    inflictStatus(ctx, u, buff41, 'command', 'qiji_rufeng');
     inflictStatus(ctx, u, { type: 'speed_buff', amount: 30, duration: 3 }, 'command', 'other_speed');
+    inflictStatus(ctx, u, buff41, 'command', 'qiji_rufeng');
     const speedStatuses = u.statuses.filter((s) => s.type === 'speed_buff');
     expect(speedStatuses.length).toBe(1);
-    expect(speedStatuses[0].amount).toBe(41);
+    expect(speedStatuses[0].amount).toBe(30);
   });
 
   it('增益与减益即使同为点数也互不冲突（+30 与 -30）', () => {

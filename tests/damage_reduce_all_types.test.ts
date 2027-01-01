@@ -7,7 +7,7 @@
  *
  * 口径（用户原话）：「描述为受到的所有伤害降低的语句其实是受到的攻击伤害降低 + 受到的谋略伤害
  * 降低，所以应该冲突」。实现 = `classKeysConflict` 把「全域」与限定类型按同类处理，
- * `inflictStatus` 里再按**伤害类型维拆分**（交集维取较高、另一维保留全域原值），
+ * `inflictStatus` 里再按**伤害类型维拆分**（交集维先施加者生效、另一维保留全域原值），
  * 不整条替换，否则被顶掉一侧的另一维减伤会一起消失。
  */
 import { describe, it, expect } from 'vitest';
@@ -88,8 +88,8 @@ describe('「受到的所有伤害降低」与限定伤害类型的减伤冲突'
     inflictStatus(ctx, u, allReduce(0.5), 'command', 'dangdi_zhijue');
     inflictStatus(ctx, u, physReduce(0.5), 'command', 'yifudangguan');
 
-    // 两条实例：攻击维 + 策略维，各 0.5（不再是「全域 0.5 与攻击 0.5 相加 = 1.0」）
-    expect(u.statuses.filter((s) => s.type === 'damage_reduce')).toHaveLength(2);
+    // 先施加的全域整条保留（不是「全域 0.5 与攻击 0.5 相加 = 1.0」）
+    expect(u.statuses.filter((s) => s.type === 'damage_reduce')).toHaveLength(1);
     expect(reduceFor(u, PHYS)).toBeCloseTo(0.5, 10);
     expect(reduceFor(u, STRAT)).toBeCloseTo(0.5, 10);
     expect(ctx.events.some((e) => e.type === 'status_conflict' && 'statusType' in e && e.statusType === 'damage_reduce')).toBe(true);
@@ -105,15 +105,15 @@ describe('「受到的所有伤害降低」与限定伤害类型的减伤冲突'
     expect(reduceFor(u, STRAT)).toBeCloseTo(0.5, 10);
   });
 
-  it('交集维取较高，另一维保留全域原值（全域 50% + 受攻击 95% → 物理 95% / 策略 50%）', () => {
+  it('交集维先施加者生效（全域 50% 先 → 物理 50%；受攻击 95% 先 → 物理 95% / 策略 50%）', () => {
     const ctx = makeCtx();
     const u = makeUnit('mix');
     inflictStatus(ctx, u, allReduce(0.5), 'command', 'dangdi_zhijue');
     inflictStatus(ctx, u, physReduce(0.95), 'command', 'yifudangguan');
-    expect(reduceFor(u, PHYS)).toBeCloseTo(0.95, 10);
+    expect(reduceFor(u, PHYS)).toBeCloseTo(0.5, 10);
     expect(reduceFor(u, STRAT)).toBeCloseTo(0.5, 10);
 
-    // 反向：先高值限定、后全域 50% —— 物理仍 95%，策略 50%
+    // 反向：先限定、后全域 50% —— 物理仍 95%，策略 50%
     const ctx2 = makeCtx();
     const u2 = makeUnit('mix2');
     inflictStatus(ctx2, u2, physReduce(0.95), 'command', 'yifudangguan');
@@ -174,7 +174,7 @@ describe('「受到的所有伤害降低」与限定伤害类型的减伤冲突'
     const u = makeUnit('yu_jin_real');
     inflictStatus(ctx, u, yuJin, 'command', 'dangdi_zhijue');
     inflictStatus(ctx, u, yifu, 'command', 'yifudangguan');
-    // 一夫当关本身 50%（受防御缩放要真实属性，这里只验证「同维取较高、不叠加」）
+    // 一夫当关本身 50%（受防御缩放要真实属性，这里只验证「同维冲突、不叠加」）
     expect(reduceFor(u, PHYS)).toBeLessThanOrEqual(0.5 + 1e-9);
     expect(reduceFor(u, STRAT)).toBeCloseTo(0.5, 10);
     expect(ctx.events.some((e) => e.type === 'status_conflict' && 'statusType' in e && e.statusType === 'damage_reduce')).toBe(true);

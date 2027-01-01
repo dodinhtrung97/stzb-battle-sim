@@ -567,7 +567,7 @@ function mountRoundModelInner(root: HTMLElement): void {
         })
         .join('')}</tbody>
     </table>
-    <div class="rm-note">抽取规则：同类型不同战法取较高、同源显式叠层累加、属性正负分桶共存（与引擎冲突口径一致）；
+    <div class="rm-note">抽取规则：同类型不同战法取较高（近似：引擎的增减伤与属性为先施加者生效）、同源显式叠层累加、属性正负分桶共存；
       带几率的修正按几率折算强度；生效回合 = 期望首次发动回合起算 duration 回合。</div>`;
   }
 
