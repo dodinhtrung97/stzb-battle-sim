@@ -29,6 +29,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { TREASURES_BY_ID } from '../src/data/treasures';
+import { SKILL_REGISTRY } from '../src/data/skills';
 import { HERO_SECONDARY_TROOPS } from '../src/data/secondaryTroops';
 import { CHENSHOU_FEATURES, makeChenshouLoadout, type ChenshouLoadout } from '../src/data/chenshouFeatures';
 import { chenshouStatPatch } from '../src/engine/chenshou';
@@ -293,6 +294,7 @@ async function main(): Promise<void> {
     weapons: weaponOptions([...owned], presets),
     groupOf: (id) => getHeroById(id)?.mutualExclusionGroup ?? null,
     mainSkillOf: (id) => HERO_RECORDS[id]?.mainSkillId ?? null,
+    recoversTroops: (id) => SKILL_REGISTRY[id] !== undefined && JSON.stringify(SKILL_REGISTRY[id].output ?? []).includes('"kind":"heal"'),
     budgetOf: (id) => freePointBudget(id, REDNESS, level),
     troopsOf: (id) => HERO_SECONDARY_TROOPS[id] ?? [],
     traitsOf: (t) => traitsFor(t as SecondaryTroopType),

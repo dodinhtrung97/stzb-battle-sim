@@ -292,8 +292,8 @@ describe('宝物 · 控制延时 / 免疫 / 反击 / 回合钩子', () => {
 
     // 济世：造成恢复后给目标叠一条可叠加的减伤
     inflictStatus(ctx, healer, { type: 'heal_trigger_reduce', rate: 0.1, duration: 999 }, 'passive', 'treasure:affix:济世', 'h');
-    recoverTroops(ctx, hurt, 500, healer);
-    recoverTroops(ctx, hurt, 500, healer);
+    recoverTroops(ctx, hurt, 500, healer, true);
+    recoverTroops(ctx, hurt, 500, healer, true);
     const reductions = hurt.statuses.filter((s) => s.type === 'damage_reduce');
     expect(reductions.length).toBeGreaterThanOrEqual(1);
     // 宝物来源不参与「取高替换」→ 多次触发各挂一条，减伤池求和（0.1 + 0.1）

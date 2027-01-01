@@ -145,6 +145,8 @@ export interface Catalog {
   weapons: string[];
   groupOf(heroId: string): string | null;
   mainSkillOf(heroId: string): string | null;
+  /** True when the strategem recovers troops somewhere in its output */
+  recoversTroops(skillId: string): boolean;
   budgetOf(heroId: string): number;
   troopsOf(heroId: string): string[];
   traitsOf(troop: string): string[];
@@ -208,6 +210,10 @@ export function teamProblem(team: Team, cat: Catalog): string | null {
   if (team.length !== 3) return 'needs 3 heroes';
   const trio = trioProblem(team.map((s) => s.heroId), cat);
   if (trio) return trio;
+  for (const s of team) {
+    const affix = s.weapon.split('~')[1];
+    if (affix === '济世' && !cat.recoversTroops(cat.mainSkillOf(s.heroId) ?? '')) return `${s.heroId} carries Cứu Thế, but its main strategem never recovers troops`;
+  }
   const skills = team.flatMap((s) => s.skillIds);
   if (new Set(skills).size !== skills.length) return 'a strategem appears twice';
   for (const s of team) {

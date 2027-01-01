@@ -55,7 +55,7 @@ describe('宝物「济世」：无限叠加 + 下一次受伤后清空', () => {
     const ctx = makeCtx([caster, target], [dummyUnit('foe', '前锋', {}, 'enemy')]);
     inflictStatus(ctx, caster, JISHI, 'passive', 'treasure:affix:济世', caster.general.id);
 
-    for (let i = 0; i < 3; i += 1) recoverTroops(ctx, target, 300, caster);
+    for (let i = 0; i < 3; i += 1) recoverTroops(ctx, target, 300, caster, true);
 
     expect(jishiLayers(target)).toHaveLength(3);
     expect(sumReduce(ctx, target)).toBeCloseTo(0.15, 5);
@@ -68,7 +68,7 @@ describe('宝物「济世」：无限叠加 + 下一次受伤后清空', () => {
     const foe = dummyUnit('foe', '前锋', {}, 'enemy');
     const ctx = makeCtx([caster, target], [foe]);
     inflictStatus(ctx, caster, JISHI, 'passive', 'treasure:affix:济世', caster.general.id);
-    for (let i = 0; i < 3; i += 1) recoverTroops(ctx, target, 300, caster);
+    for (let i = 0; i < 3; i += 1) recoverTroops(ctx, target, 300, caster, true);
 
     const before = sumReduce(ctx, target); // 0.15：这一次伤害生效的减伤
     applyDamage(ctx, target, 500, foe, 'physical', 'skill');
@@ -86,7 +86,7 @@ describe('宝物「济世」：无限叠加 + 下一次受伤后清空', () => {
     const foe = dummyUnit('foe', '前锋', {}, 'enemy');
     const ctx = makeCtx([caster, target], [foe]);
     inflictStatus(ctx, caster, JISHI, 'passive', 'treasure:affix:济世', caster.general.id);
-    recoverTroops(ctx, target, 300, caster);
+    recoverTroops(ctx, target, 300, caster, true);
     applyDamage(ctx, target, 500, foe, 'physical', 'skill');
     const expiredAfterFirst = expiredEvents(ctx.events);
 
@@ -104,10 +104,10 @@ describe('宝物「济世」：无限叠加 + 下一次受伤后清空', () => {
     const foe = dummyUnit('foe', '前锋', {}, 'enemy');
     const ctx = makeCtx([caster, target], [foe]);
     inflictStatus(ctx, caster, JISHI, 'passive', 'treasure:affix:济世', caster.general.id);
-    recoverTroops(ctx, target, 300, caster);
-    recoverTroops(ctx, target, 300, caster);
+    recoverTroops(ctx, target, 300, caster, true);
+    recoverTroops(ctx, target, 300, caster, true);
     applyDamage(ctx, target, 500, foe, 'physical', 'skill');
-    recoverTroops(ctx, target, 300, caster);
+    recoverTroops(ctx, target, 300, caster, true);
 
     expect(jishiLayers(target)).toHaveLength(1);
     expect(sumReduce(ctx, target)).toBeCloseTo(0.05, 5);

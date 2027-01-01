@@ -11,6 +11,7 @@ const cat: Catalog = {
   weapons: ['1', '2~x~5'],
   groupOf: (h) => (h === 'a' || h === 'b' ? 'same' : null),
   mainSkillOf: (h) => (h === 'c' ? 's0' : null),
+  recoversTroops: (s) => s === 's0',
   budgetOf: () => 40,
   troopsOf: () => ['T1', 'T2'],
   traitsOf: () => ['t1', 't2', 't3'],
@@ -212,5 +213,17 @@ describe('line search rules', () => {
     const kept = child.filter((s) => parent.some((p) => JSON.stringify(p) === JSON.stringify(s)));
     expect(kept).toHaveLength(2);
     expect(teamProblem(team(rng, ['a', 'b', 'c']), cat)).toMatch(/mutual-exclusion/);
+  });
+});
+
+describe('weapon affix Cứu Thế needs a recovering main strategem', () => {
+  const slot = (heroId: string, weapon: string, skillIds = ['s1', 's2']): Team[number] => ({ heroId, skillIds, weapon, troop: '', traits: [], free: { attack: 40, defense: 0, strategy: 0, speed: 0 }, feature: '' } as Team[number]);
+  it('rejects Cứu Thế on a hero whose main strategem never recovers', () => {
+    const bad: Team = [slot('d', '2~济世~15'), slot('e', '-', ['s3', 's4']), slot('f', '-')];
+    expect(teamProblem(bad, cat)).toMatch(/never recovers/);
+  });
+  it('accepts Cứu Thế on a hero whose main strategem recovers, and other affixes anywhere', () => {
+    const ok: Team = [slot('c', '2~济世~15'), slot('e', '2~骁锐~15', ['s3', 's4']), slot('f', '-', ['s5', 's6'])];
+    expect(teamProblem(ok, cat)).toBeNull();
   });
 });

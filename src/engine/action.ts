@@ -9747,7 +9747,7 @@ function executeSkillOutputs(
           const amount = calcHealAmount(caster.troops, rate);
           const before = t.troops;
           // 伤兵机制：恢复只能从伤兵池扣除（死亡兵力不可恢复）
-          const healed = recoverTroops(ctx, t, amount, caster);
+          const healed = recoverTroops(ctx, t, amount, caster, skill.id === caster.general.mainSkillId);
           if (healed > 0) {
             ctx.events.push({
               type: 'heal',
@@ -11886,7 +11886,13 @@ function applyTitleHealEffects(ctx: CombatContext, target: UnitState): void {
  *  `demand = floor(amount × (1 + Σheal_boost.rate))`。这是全引擎唯一收口处（主动 heal / 休整 rest /
  *  持续急救 first_aid / 每回合恢复 recoverEachRound / 代打 healSource 均经此函数），
  *  故新状态 heal_boost（勇挚刚毅「受到恢复效果提升」）只需在这里加一次，所有恢复途径统一受益。 */
-export function recoverTroops(ctx: CombatContext, target: UnitState, amount: number, caster?: UnitState): number {
+export function recoverTroops(
+  ctx: CombatContext,
+  target: UnitState,
+  amount: number,
+  caster?: UnitState,
+  triggersHealTreasure = false,
+): number {
   // 已阵亡（兵力 0）不可被急救/休整/主动恢复复活
   if (!target.alive || target.troops <= 0) return 0;
   // 受恢复方（heal_boost）+ 施法方（宝物 仁心/矜节 heal_out_boost）两边加成，统一收口
@@ -11908,13 +11914,13 @@ export function recoverTroops(ctx: CombatContext, target: UnitState, amount: num
     target.troops += recoverable;
     if (ctx.woundedMortality) target.wounded -= recoverable;
   }
-  if (recoverable > 0 && caster) applyTreasureHealOnTarget(ctx, caster, target);
+  if (recoverable > 0 && caster && triggersHealTreasure) applyTreasureHealOnTarget(ctx, caster, target);
   if (recoverable > 0) triggerOnHeal(ctx, target);
   if (recoverable > 0) applyTitleHealEffects(ctx, target);
   return recoverable;
 }
 
-/** 宝物「济世」：携带者每造成一次恢复 → 被恢复者获得一条「受到伤害降低」（**无限叠加**，下一次受伤后全部清空） */
+/** 宝物「济世」：携带者的主战法每造成一次恢复 → 被恢复者获得一条「受到伤害降低」（**无限叠加**，下一次受伤后全部清空） */
 function applyTreasureHealOnTarget(ctx: CombatContext, caster: UnitState, target: UnitState): void {
   for (const s of caster.statuses) {
     if (s.type !== 'heal_trigger_reduce') continue;
