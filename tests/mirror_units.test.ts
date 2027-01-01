@@ -7,6 +7,10 @@
 import { describe, it, expect } from 'vitest';
 import type { BattleConfig, General } from '../src/engine/types';
 import { ensureUniqueUnitIds, runBattle } from '../src/engine/combat';
+import { computeTroopBonuses } from '../src/engine/troopBonus';
+import { recoverTroops, type CombatContext } from '../src/engine/action';
+import { Rng } from '../src/engine/rng';
+import type { UnitState } from '../src/engine/types';
 
 function mk(id: string, name: string, position: General['position'], extra: Partial<General> = {}): General {
   return {
@@ -116,5 +120,45 @@ describe('红蓝同将：单位 id 去重', () => {
     expect(second.enemyTeam.map((g) => g.id)).toEqual(first.enemyTeam.map((g) => g.id));
     expect(second.enemyTeam[0].heroId).toBe('mirror');
     expect(second.events).toEqual(first.events);
+  });
+});
+
+describe('红蓝同将：称号按原始武将 id 判定', () => {
+  const POS: General['position'][] = ['大营', '中军', '前锋'];
+  const team = (ids: string[]) => ids.map((id, i) => mk(id, id, POS[i]));
+  const SANZU = ['h16', 'h23', 'sunquan']; // 三足鼎立
+  const TAOYUAN = ['h16', 'h22', 'h26']; // 桃园结义
+
+  it.each([
+    ['只共用一名武将', ['h23', 'x1', 'x2'], 0],
+    ['两边都是完整三人组', SANZU, 3],
+  ])('%s：蓝队称号照常生效', (_name, red, redLines) => {
+    const report = runBattle({ myTeam: team(red), enemyTeam: team(SANZU), seed: 1, maxRounds: 1 });
+    const titled = (gs: General[]) => {
+      const ids = new Set(gs.map((g) => g.id));
+      return report.events.filter((e) => 'titleName' in e && e.titleName === '三足鼎立' && 'unitId' in e && ids.has(e.unitId as string));
+    };
+    expect(titled(report.enemyTeam)).toHaveLength(3);
+    expect(titled(report.myTeam)).toHaveLength(redLines);
+  });
+
+  it('加成落在改写后的单位 id 上，四维与未改写时一致', () => {
+    const { myTeam, enemyTeam } = ensureUniqueUnitIds(team(SANZU), team(SANZU));
+    const red = computeTroopBonuses(myTeam);
+    const blue = computeTroopBonuses(enemyTeam);
+    expect(blue.byUnit.get('h16#2')).toEqual(red.byUnit.get('h16'));
+  });
+
+  it('桃园结义恢复减伤：改写 id 的一方同样叠层', () => {
+    const { myTeam, enemyTeam } = ensureUniqueUnitIds(team(TAOYUAN), team(TAOYUAN));
+    const units = (gs: General[], side: 'my' | 'enemy') =>
+      gs.map((general) => ({ general, side, troops: 5000, alive: true, wounded: 1000, totalDead: 0, statuses: [] }) as unknown as UnitState);
+    const ctx = {
+      rng: new Rng(1), myTeam: units(myTeam, 'my'), enemyTeam: units(enemyTeam, 'enemy'),
+      events: [], skills: new Map(), lockedCommands: [], stackBuffs: [], currentRound: 1, actLayerCounters: new Map(),
+    } as unknown as CombatContext;
+    const target = ctx.enemyTeam[0];
+    expect(recoverTroops(ctx, target, 10)).toBe(10);
+    expect(target.statuses.some((s) => s.type === 'damage_reduce' && s.sourceSkillId === 'title:t293418')).toBe(true);
   });
 });

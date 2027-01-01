@@ -11863,7 +11863,7 @@ function triggerOnHeal(ctx: CombatContext, target: UnitState): void {
  */
 function applyTitleHealEffects(ctx: CombatContext, target: UnitState): void {
   const team = target.side === 'my' ? ctx.myTeam : ctx.enemyTeam;
-  const present = new Set(team.map((u) => u.general.id));
+  const present = new Set(team.map((u) => u.general.heroId ?? u.general.id));
   for (const title of TITLE_REGISTRY) {
     const cfg = title.onHealDamageReduce;
     if (!cfg) continue;

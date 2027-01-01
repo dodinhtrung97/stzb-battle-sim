@@ -322,3 +322,43 @@
 | 记入「我的账号」：以后按账号找阵容时用得上 | Ghi vào «Tài khoản của tôi»: sau này tìm đội hình theo tài khoản sẽ dùng đến | recorded in "My account": useful later for finding teams by account | 暂定（按钮悬停提示） |
 
 **待定**：「Tài khoản của tôi」这个存档名本身是我临时起的越南语名（界面上目前没有独立入口，只在提示文案里出现），正式命名待运营确认。
+
+## 称号名（`src/localization/titles.ts`，汉越音暂定）
+
+| 中文 | 当前越南语（暂定） | 状态 |
+|---|---|---|
+| 一门虎将 | Nhất Môn Hổ Tướng | 暂定 |
+| 三国智将 | Tam Quốc Trí Tướng | 暂定 |
+| 三足鼎立 | Tam Túc Đỉnh Lập | 暂定 |
+| 不忘初心 | Bất Vong Sơ Tâm | 暂定 |
+| 东吴大都督 | Đông Ngô Đại Đô Đốc | 暂定 |
+| 东吴老将 | Đông Ngô Lão Tướng | 暂定 |
+| 二乔 | Nhị Kiều | 暂定 |
+| 五子良将 | Ngũ Tử Lương Tướng | 暂定 |
+| 五虎上将 | Ngũ Hổ Thượng Tướng | 暂定 |
+| 偏安一隅 | Thiên An Nhất Ngung | 暂定 |
+| 南蛮王者 | Nam Man Vương Giả | 暂定 |
+| 叔侄阋墙 | Thúc Điệt Huých Tường | 暂定 |
+| 司马氏霸府 | Tư Mã Thị Bá Phủ | 暂定 |
+| 吴之智 | Ngô Chi Trí | 暂定 |
+| 孟德之子 | Mạnh Đức Chi Tử | 暂定 |
+| 少帝父子 | Thiếu Đế Phụ Tử | 暂定 |
+| 末路尽忠 | Mạt Lộ Tận Trung | 暂定 |
+| 枭雄父子 | Kiêu Hùng Phụ Tử | 暂定 |
+| 桃园结义 | Đào Viên Kết Nghĩa | 暂定 |
+| 母仪天下 | Mẫu Nghi Thiên Hạ | 暂定 |
+| 汉朝仕官 | Hán Triều Sĩ Quan | 暂定 |
+| 汉朝官军 | Hán Triều Quan Quân | 暂定 |
+| 汉朝皇族 | Hán Triều Hoàng Tộc | 暂定 |
+| 河北四庭柱 | Hà Bắc Tứ Đình Trụ | 暂定 |
+| 温侯无双 | Ôn Hầu Vô Song | 暂定 |
+| 献帝父子 | Hiến Đế Phụ Tử | 暂定 |
+| 纵横江海 | Tung Hoành Giang Hải | 暂定 |
+| 老当益壮 | Lão Đương Ích Tráng | 暂定 |
+| 苍天已死 | Thương Thiên Dĩ Tử | 暂定 |
+| 苦肉计 | Khổ Nhục Kế | 暂定 |
+| 蜀之智 | Thục Chi Trí | 暂定 |
+| 行刺太师 | Hành Thích Thái Sư | 暂定 |
+| 驰马西凉 | Trì Mã Tây Lương | 暂定 |
+| 魏之智 | Ngụy Chi Trí | 暂定 |
+| 魏武强将 | Ngụy Vũ Cường Tướng | 暂定 |

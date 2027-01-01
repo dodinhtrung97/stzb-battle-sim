@@ -84,7 +84,8 @@ export function computeTroopBonuses(generals: General[]): TroopBonusResult {
     byUnit.set(g.id, addBonus(byUnit.get(g.id) ?? ZERO_BONUS, line.bonuses));
   };
 
-  const present = new Set(sorted.map((x) => x.id));
+  // 称号按**原始武将 id** 判定：红蓝同将时后一份的单位 id 会被改写为 `原id#2`（见 ensureUniqueUnitIds）
+  const present = new Set(sorted.map((x) => x.heroId ?? x.id));
 
   for (const g of sorted) {
     const nFac = facCount.get(g.faction) ?? 0;
