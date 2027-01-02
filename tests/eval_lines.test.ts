@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ALLIANCE, CARD_PRICE, Credit, DISCOUNT, JUDGE_MIN, STAGES, advancing, breed, buildSlot, cardVariants, cardsOf, challenger, charged, discountVariants, emptyTally, fitCost, grade, judge, lineIdOf, owedLine, parseKey, pickLine, recordTry, remeasure, keepBuilds, score, statusOf,
   adapt, isCopyOf, standing, isClearlyWorth, learnSwaps, loadoutKeys, popularityOf, pairValues, startTeam, skillValues,
-  teamCost, teamKey, teamProblem, versusBar, type Swap, type SwapRecord, type Catalog, type Line, type ScoredBuild, type Tally, type Team,
+  addTally, compareRank, drawValue, knowsDraws, resultRate, teamCost, teamKey, teamProblem, versusBar, type Swap, type SwapRecord, type Catalog, type Line, type ScoredBuild, type Tally, type Team,
 } from '../scripts/eval_lines.mts';
 
 const RULES = { incubate: 30, patience: 60 };
@@ -46,11 +46,46 @@ describe('what counts as a discovery', () => {
     expect(isCopyOf([{ ...known[0], heroId: 'e' }, known[1], known[2]], known)).toBe(false);
   });
 
-  it('a team holds its own only when it clearly wins more than it loses', () => {
-    expect(standing(tally({ runs: 1000, victory: 450, defeat: 350 }))).toBe('holds');
-    expect(standing(tally({ runs: 100, victory: 45, defeat: 40 }))).toBe('unclear');
-    expect(standing(tally({ runs: 1000, victory: 350, defeat: 450 }))).toBe('falls short');
+  it('a team holds its own only when its result is clearly above even', () => {
+    expect(standing(tally({ runs: 1000, victory: 450, defeat: 350, edgeDraw: 200, drawPoints: 100 }))).toBe('holds');
+    expect(standing(tally({ runs: 100, victory: 45, defeat: 40, edgeDraw: 15, drawPoints: 7.5 }))).toBe('unclear');
+    expect(standing(tally({ runs: 1000, victory: 350, defeat: 450, edgeDraw: 200, drawPoints: 100 }))).toBe('falls short');
     expect(standing(emptyTally())).toBe('unclear');
+  });
+});
+
+describe('what a draw is worth', () => {
+  const fit = [0.6, 0.5, 0.7];
+  const nearly = [0.6, 0.2, 0.7];
+  const dead = [0.6, 0, 0.7];
+
+  it('depends on which side can still attack, and never reaches a win or a loss', () => {
+    const order = [drawValue(dead, fit), drawValue(nearly, fit), drawValue(fit, fit), drawValue(fit, nearly), drawValue(fit, dead)];
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(new Set(order).size).toBe(5);
+    expect(order[0]).toBeGreaterThan(0);
+    expect(order[4]).toBeLessThan(1);
+  });
+
+  it('is even when both sides are hurt alike', () => {
+    for (const s of [fit, nearly, dead]) expect(drawValue(s, s)).toBeCloseTo(0.5);
+  });
+
+  it('a tanky team that cripples the enemy holds its own, one that gets crippled does not', () => {
+    const draws = { runs: 1000, victory: 200, defeat: 200, edgeDraw: 600 };
+    expect(standing(tally({ ...draws, drawPoints: 540 }))).toBe('holds');
+    expect(standing(tally({ ...draws, drawPoints: 300 }))).toBe('unclear');
+    expect(standing(tally({ ...draws, drawPoints: 60 }))).toBe('falls short');
+    expect(compareRank(tally({ victory: 30, edgeDraw: 60, drawPoints: 54 }), tally({ victory: 50, defeat: 50 }))).toBeGreaterThan(0);
+  });
+
+  it('old records without the state after a draw use an average value and stay recognisable', () => {
+    const old: Tally = { runs: 100, victory: 20, edgeDraw: 10, deficitDraw: 10, defeat: 60, share: 40 };
+    expect(knowsDraws(old)).toBe(false);
+    expect(resultRate(old)).toBeGreaterThan(0.2);
+    const sum = addTally(old, tally({ victory: 20, defeat: 80 }));
+    expect(sum.crippling).toBeUndefined();
+    expect(resultRate(sum)).toBeCloseTo((resultRate(old) + 0.2) / 2);
   });
 });
 

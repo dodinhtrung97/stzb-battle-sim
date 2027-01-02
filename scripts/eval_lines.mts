@@ -36,9 +36,33 @@ export interface Tally {
   defeat: number;
   /** Sum over battles of the enemy's share of all permanent losses (0.5 = even trade) */
   share: number;
+  /** Sum of the values of the drawn battles (see drawValue). This and the two counts are missing in records from before 2027-01-02 */
+  drawPoints?: number;
+  /** Draws that left the enemy worse off, and draws that left us worse off */
+  crippling?: number;
+  crippled?: number;
 }
 
-export const emptyTally = (): Tally => ({ runs: 0, victory: 0, edgeDraw: 0, deficitDraw: 0, defeat: 0, share: 0 });
+/** A general with this share of its troops or less is nearly dead and unlikely to fight again */
+export const NEARLY_DEAD = 0.2;
+const SEVERITY = { dead: 1, nearly: 0.7, fit: 0 };
+/** How far a draw can move from an even 0.5: a win stays worth more than any draw, and a loss less */
+const DRAW_SWING = 0.4;
+/**
+ * Value of a drawn battle, 0.1–0.9, from the share of troops each general has left. A team with a dead general cannot
+ * attack again. Measured on 4,126 draws fought on with the troops that were left: we win 98% when only the enemy has a
+ * dead general, 90% when it has a nearly dead one, 47% when both have a dead one, and 6% when only we have.
+ */
+export function drawValue(mine: number[], enemy: number[]): number {
+  const severity = (left: number[]): number => (left.some((x) => x <= 0) ? SEVERITY.dead : left.some((x) => x <= NEARLY_DEAD) ? SEVERITY.nearly : SEVERITY.fit);
+  return 0.5 + DRAW_SWING * (severity(enemy) - severity(mine));
+}
+/** Average draw values, for records that only know which side had more troops left */
+const UNKNOWN_DRAW = { edge: 0.68, deficit: 0.26 };
+export const knowsDraws = (t: Tally): boolean => t.drawPoints !== undefined;
+const drawPointsOf = (t: Tally): number => t.drawPoints ?? UNKNOWN_DRAW.edge * t.edgeDraw + UNKNOWN_DRAW.deficit * t.deficitDraw;
+
+export const emptyTally = (): Tally => ({ runs: 0, victory: 0, edgeDraw: 0, deficitDraw: 0, defeat: 0, share: 0, drawPoints: 0, crippling: 0, crippled: 0 });
 export function addTally(a: Tally, b: Tally): Tally {
   return {
     runs: a.runs + b.runs,
@@ -47,18 +71,19 @@ export function addTally(a: Tally, b: Tally): Tally {
     deficitDraw: a.deficitDraw + b.deficitDraw,
     defeat: a.defeat + b.defeat,
     share: a.share + b.share,
+    ...(knowsDraws(a) && knowsDraws(b) ? { crippling: a.crippling! + b.crippling!, crippled: a.crippled! + b.crippled! } : {}),
+    drawPoints: drawPointsOf(a) + drawPointsOf(b),
   };
 }
 
 /**
  * Search score, 0–1. Unlike the win rate it still moves when a team loses every battle, so a losing
- * team can be improved step by step. Disadvantage draws earn nothing: they do not predict wins.
+ * team can be improved step by step.
  * Never used for the final ranking.
  */
 export function grade(t: Tally): number {
   if (t.runs === 0) return 0;
-  const points = (t.victory + 0.5 * t.edgeDraw) / t.runs;
-  return 0.5 * points + 0.5 * (t.share / t.runs);
+  return 0.5 * resultRate(t) + 0.5 * (t.share / t.runs);
 }
 
 /**
@@ -79,9 +104,9 @@ export const score = (t: Tally, team: Team): number => grade(t) - cardCharge(tea
 /** Result with the charge taken off the wins, for ranking and for the bar. The real win rate is always shown next to it. */
 export const charged = (t: Tally, team: Team): Tally => lessWins(t, cardCharge(team));
 
-/** Final ranking: win, advantage draw, disadvantage draw, then fewer losses. Positive when a is better. */
+/** Final ranking: result, then win rate, then fewer losses. Positive when a is better. */
 export function compareRank(a: Tally, b: Tally): number {
-  const v = (t: Tally): number[] => [t.victory, t.edgeDraw, t.deficitDraw, -t.defeat].map((x) => x / Math.max(1, t.runs));
+  const v = (t: Tally): number[] => [resultRate(t), winRate(t), -t.defeat / Math.max(1, t.runs)];
   const [x, y] = [v(a), v(b)];
   for (let i = 0; i < x.length; i += 1) if (Math.abs(x[i] - y[i]) > 1e-12) return x[i] - y[i];
   return 0;
@@ -95,23 +120,32 @@ export function winSE(t: Tally): number {
   return Math.sqrt((p * (1 - p)) / t.runs);
 }
 
+/** The result of a team, 0–1: a win counts 1, a loss 0 and a draw its value. Decides the ranking, the bar and the sharing plan. */
+export const resultRate = (t: Tally): number => (t.runs > 0 ? (t.victory + drawPointsOf(t)) / t.runs : 0);
+const BEST_DRAW = 0.5 + DRAW_SWING;
+export function resultSE(t: Tally): number {
+  if (t.runs === 0) return 1;
+  // No draw is worth more than BEST_DRAW, which bounds the variance from above
+  const variance = (t.victory + BEST_DRAW * drawPointsOf(t)) / t.runs - resultRate(t) ** 2;
+  return Math.sqrt(Math.max(variance, 1 / (t.runs + 2)) / t.runs);
+}
+
 export type BarVerdict = 'beats' | 'level' | 'below';
 /** A finding only beats the bar when the gap is more than two combined standard errors */
 export function versusBar(t: Tally, bar: Tally): BarVerdict {
-  const gap = winRate(t) - winRate(bar);
-  const se = Math.sqrt(winSE(t) ** 2 + winSE(bar) ** 2);
+  const gap = resultRate(t) - resultRate(bar);
+  const se = Math.sqrt(resultSE(t) ** 2 + resultSE(bar) ** 2);
   if (gap > 2 * se) return 'beats';
   return gap < -2 * se ? 'below' : 'level';
 }
 
 export type Standing = 'holds' | 'unclear' | 'falls short';
-/** Against the Team meta teams a team holds its own when it clearly wins more battles than it loses (two standard errors); draws count for neither */
+/** Against the Team meta teams a team holds its own when its result is clearly above an even 50% (two standard errors) */
 export function standing(t: Tally): Standing {
   if (t.runs === 0) return 'unclear';
-  const [win, loss] = [t.victory / t.runs, t.defeat / t.runs];
-  const se = Math.sqrt(Math.max(win + loss - (win - loss) ** 2, 1 / t.runs) / t.runs);
-  if (win - loss > 2 * se) return 'holds';
-  return win - loss < -2 * se ? 'falls short' : 'unclear';
+  const ahead = resultRate(t) - 0.5;
+  if (ahead > 2 * resultSE(t)) return 'holds';
+  return ahead < -2 * resultSE(t) ? 'falls short' : 'unclear';
 }
 
 // ─── Keys ───

@@ -8,7 +8,7 @@ import { generalsOf } from '../web/teamConfig';
 import { loadHotPresets } from '../web/hotPresets';
 import { presetToViewCfg } from '../web/opponentPool';
 import { simulateWinRate } from '../web/winRate';
-import { STATS, emptyTally, type Tally, type Team } from './eval_lines.mts';
+import { STATS, drawValue, emptyTally, type Tally, type Team } from './eval_lines.mts';
 
 export const REDNESS = 0;
 export const MORALE = 120;
@@ -63,7 +63,7 @@ export function buildTeam(team: Team, level: number): General[] {
 }
 
 export interface Job { id: number; team: Team; runs: number; seed: number }
-export interface JobResult { id: number; tally?: Tally; perOpponent?: number[]; error?: string }
+export interface JobResult { id: number; tally?: Tally; perOpponent?: number[]; /** Result points against each opponent */ results?: number[]; error?: string }
 
 if (parentPort) {
   const port = parentPort;
@@ -74,8 +74,21 @@ if (parentPort) {
       const mine = buildTeam(job.team, level);
       const tally = emptyTally();
       const perOpponent: number[] = [];
+      const results: number[] = [];
       for (const opp of opps) {
-        const s = simulateWinRate(mine, opp.general, { runs: job.runs, baseSeed: job.seed });
+        let drawn = 0;
+        const s = simulateWinRate(mine, opp.general, {
+          runs: job.runs,
+          baseSeed: job.seed,
+          onBattle: (b) => {
+            if (b.decapWin || b.decapLoss) return;
+            const value = drawValue(b.myLeft, b.enemyLeft);
+            drawn += value;
+            if (value > 0.5) tally.crippling! += 1;
+            if (value < 0.5) tally.crippled! += 1;
+          },
+        });
+        tally.drawPoints! += drawn;
         const lost = s.meanMyDead + s.meanEnemyDead;
         tally.runs += s.runs;
         tally.victory += s.victory;
@@ -84,8 +97,9 @@ if (parentPort) {
         tally.defeat += s.defeat;
         tally.share += (lost > 0 ? s.meanEnemyDead / lost : 0) * s.runs;
         perOpponent.push(s.victory);
+        results.push(s.victory + drawn);
       }
-      port.postMessage({ id: job.id, tally, perOpponent } satisfies JobResult);
+      port.postMessage({ id: job.id, tally, perOpponent, results } satisfies JobResult);
     } catch (e) {
       port.postMessage({ id: job.id, error: String(e) } satisfies JobResult);
     }

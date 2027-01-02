@@ -78,6 +78,8 @@ function play(over: Partial<PlayedBattle>): PlayedBattle {
     disadvDraw: false,
     evenDraw: false,
     myDead: 0,
+    myLeft: [1, 1, 1],
+    enemyLeft: [1, 1, 1],
     enemyDead: 0,
     myDamage: 0,
     first3: 0,

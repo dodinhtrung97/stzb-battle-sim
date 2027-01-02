@@ -93,6 +93,8 @@ export interface WinRateOptions {
   /** 每颗种子跑正/反两场（对调红蓝，消除先手/站位偏向；缺省 true） */
   swapSides?: boolean;
   onProgress?: (done: number, total: number) => void;
+  /** Called with every battle of `simulateWinRate` */
+  onBattle?: (played: PlayedBattle) => void;
   /** 异步版：每 N 场 `await` 一次（让出主线程） */
   yieldEvery?: number;
 }
@@ -165,6 +167,9 @@ export interface PlayedBattle {
   myDead: number;
   /** 敌方本场阵亡兵力（同上） */
   enemyDead: number;
+  /** Share of its troops each general has left (our side first perspective, sides already mapped back) */
+  myLeft: number[];
+  enemyLeft: number[];
   /** 我方本场八回合总伤害 */
   myDamage: number;
   /** 我方本场前三回合伤害 */
@@ -211,6 +216,8 @@ export function playOne(
     report.finalEnemyDead.reduce((a, b) => a + b, 0),
     swap
   );
+  const leftShare = report.finalMyTroops.map((n, i) => n / report.myTeam[i].maxTroops);
+  const rightShare = report.finalEnemyTroops.map((n, i) => n / report.enemyTeam[i].maxTroops);
   const result: 'win' | 'loss' | 'draw' = swap
     ? report.result === 'win'
       ? 'loss'
@@ -232,6 +239,8 @@ export function playOne(
     evenDraw: false,
     myDead: dead.my,
     enemyDead: dead.enemy,
+    myLeft: swap ? rightShare : leftShare,
+    enemyLeft: swap ? leftShare : rightShare,
     myDamage: raw.myDamage,
     first3,
     controlMine: raw.controlMine,
@@ -338,7 +347,9 @@ export function simulateWinRate(myTeam: General[], enemyTeam: General[], opts: W
   const t = emptyTally();
   const t0 = Date.now();
   for (let i = 0; i < runs; i += 1) {
-    absorbPlay(t, playOne(myTeam, enemyTeam, baseSeed + Math.floor(i / 2), maxRounds, swapSides && i % 2 === 1));
+    const played = playOne(myTeam, enemyTeam, baseSeed + Math.floor(i / 2), maxRounds, swapSides && i % 2 === 1);
+    absorbPlay(t, played);
+    opts.onBattle?.(played);
     opts.onProgress?.(i + 1, runs);
   }
   return finalize(t, baseSeed, Date.now() - t0);

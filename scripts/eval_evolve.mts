@@ -26,6 +26,8 @@
  * --recheck measures every champion again, saves the results that differ and stops.
  * --learn-only plays no battles and changes no record: it learns the strategem worth again, checks the hypotheses and
  * writes values.md.
+ * --restate [n] replays the verification battles of the last n builds (default all) from before draws were judged by the
+ * state they leave, checks that each one still ends as recorded, adds the new information to the ledger and stops.
  * All output is in English with Vietnamese game names.
  */
 import fs from 'node:fs';
@@ -48,9 +50,9 @@ import { displayHeroName, displaySkillName } from '../web/displayNames';
 import { TROOP_VI, traitVi } from '../src/localization/troops';
 import { featureLoadout, featureText, loadOpponents, matchedLevel, REDNESS, type Job, type JobResult } from './eval_worker.mts';
 import {
-  ALLIANCE, CARD_LIMIT, CARD_PRICE, STAGES, STATS, Credit, adapt, addTally, advancing, breed, buildSlot, cardsOf, challenger, charged, compareRank, cardVariants, discountVariants, emptyTally, fitCost, grade, heroWeight, judge, lineIdOf, lineScore, parseKey, isCopyOf, standing, remeasure, keepBuilds, weaponProblem, RESCORE_NOISE, VALUE_MIN,
+  NEARLY_DEAD, ALLIANCE, CARD_LIMIT, CARD_PRICE, STAGES, STATS, Credit, adapt, addTally, advancing, breed, buildSlot, cardsOf, challenger, charged, compareRank, cardVariants, discountVariants, emptyTally, fitCost, grade, heroWeight, judge, lineIdOf, lineScore, parseKey, isCopyOf, standing, remeasure, keepBuilds, weaponProblem, RESCORE_NOISE, VALUE_MIN,
   isClearlyWorth, isKnownValue, loadoutKeys, popularityOf, learnSwaps, pairValues, startTeam, skillValues,
-  owedLine, pickLine, recordTry, score, stageOf, statusOf, teamCost, teamKey, teamProblem, trioProblem, versusBar, winRate, winSE,
+  knowsDraws, resultRate, resultSE, owedLine, pickLine, recordTry, score, stageOf, statusOf, teamCost, teamKey, teamProblem, trioProblem, versusBar, winRate,
   type SwapRecord, type StartSlot, type Catalog, type Free, type Judgement, type Line, type LineOrigin, type LineRules, type Slot, type Tally, type Team,
 } from './eval_lines.mts';
 import { SQUAD_SIZE, fitsIn, leftFor, planAround, planSquad, resourcesOf, type SquadBuild } from './eval_squad.mts';
@@ -103,9 +105,18 @@ const INCUBATORS_SET = 20;
 const VERIFY_SHARE = 0.18;
 /** Share of tries that go to builds that can be fielded together; the rest develops strong teams on their own */
 const SQUAD_SHARE = 0.35;
-/** Win rate against a single Team meta team from which it counts as beaten */
+/**
+ * Share of line tries, and of bred lines, that only look at Mưu teams and compare them with each other. Without it the
+ * strongest Công lines take nearly all of them: by 2027-01-02 Công had 3.6 times the tries of Mưu, and the best Mưu team
+ * found was 13 points behind the best Mưu preset.
+ */
+const MUU_SHARE = 0.4;
+/** Best Mưu champions that are always verified: the verification list goes by score and was filled by Công lines, so the best Mưu line had no win rate */
+const MUU_VERIFIED = 3;
+/** Result against a single Team meta team from which it counts as beaten */
 const BEATEN = 0.5;
 const HARDEST_OUT = 3;
+const RESULT_NOTE = `The result counts a win as 100%, a loss as 0% and a draw as 10–90% by the state it leaves: 90% when only the enemy has a dead general, 10% when only we have, 50% when both are equally hurt. A general with ${NEARLY_DEAD * 100}% of its troops or less counts as nearly dead.`;
 /** Seconds between two plans of the set while the search runs */
 const REPLAN_S = 15;
 /** Chance that a try for the set goes to its weakest team, and to the next weakest; otherwise any team */
@@ -116,7 +127,7 @@ const SEAT_MOVES = { incumbent: 0.3, rival: 0.35, adapt: 0.25 };
 const RIVALS = 6;
 /** Strong lines that are adapted to what is free */
 const ADAPT_FROM = 40;
-/** Assumed gap between the confirmation and the verified win rate until enough builds have both */
+/** Assumed gap between the confirmation and the verified result until enough builds have both */
 const OPTIMISM = 0.06;
 const OPTIMISM_MIN_BUILDS = 20;
 /** The first few findings are verified to this many tranches: one tranche leaves about ±5 points, five about ±2.4 */
@@ -149,7 +160,7 @@ type Rec =
   /** A champion from an older engine was measured again. `was` and `from` are its old score (strategems not charged) and build; `win` its old verified win rate */
   | { k: 'rescore'; line: string; from: string; was: number; win: number | null; key: string; quick: Tally; confirm: Tally }
   /** `wins` per opponent; missing in records from before 2027-01-02 */
-  | { k: 'verify'; key: string; tranche: number; tally: Tally; wins?: number[] }
+  | { k: 'verify'; key: string; tranche: number; tally: Tally; wins?: number[]; /** Result points per opponent; missing in records from before draws were judged */ results?: number[] }
   /** A build tried for a place in the set, changed from `from`. It never counts as a try of its line */
   | { k: 'seat'; line: string; key: string; from?: string; features: string[]; delta: number; quick: Tally; confirm?: Tally }
   | { k: 'run'; ts: number; battles: number; seconds: number; tries: number; improved: number; founded: number; best: number | null; bar: number | null; topPeaks: number | null; cardPrice?: number;
@@ -158,7 +169,9 @@ type Rec =
     /** Keys of the set of teams, its mean verified win rate (an empty place counts as 0) and that of its weakest team */
     squad?: string[]; squadMean?: number; squadWorst?: number;
     /** Teams found that hold their own against Team meta. Runs without it could put presets in the set */
-    holding?: number };
+    holding?: number;
+    /** 2: a draw counts by the state it leaves, so best, bar and the set are results. Otherwise they are win rates */
+    scoring?: number };
 type Stamped = Rec & { s: number; e: string; p: string };
 
 /** Fingerprint of engine + data: any change makes old results incomparable */
@@ -173,7 +186,7 @@ function engineFingerprint(): string {
 
 // ─── Workers ───
 
-interface Played { tally: Tally; /** Wins against each opponent */ wins: number[] }
+interface Played { tally: Tally; /** Wins against each opponent */ wins: number[]; /** Result points against each opponent */ results: number[] }
 
 class Pool {
   battles = 0;
@@ -197,7 +210,7 @@ class Pool {
         if (!job) return;
         if (!m.tally) return job.reject(new Error(m.error));
         this.battles += m.tally.runs;
-        job.resolve({ tally: m.tally, wins: m.perOpponent ?? [] });
+        job.resolve({ tally: m.tally, wins: m.perOpponent ?? [], results: m.results ?? [] });
       });
     });
   }
@@ -360,9 +373,14 @@ function mainDamage(heroId: string): 'Công' | 'Mưu' | null {
   const muu = parts(/"kind":"strategy_damage"|"type":"(panic|burning|sorcery|curse|ignite)"|"strategyAdjacentBonus"/g);
   return cong + muu === 0 ? null : cong >= muu ? 'Công' : 'Mưu';
 }
+/** A team whose damage dealers are mostly Mưu, judged by their main strategems */
+function isMuuLine(lineId: string): boolean {
+  const kinds = lineId.split('+').map(mainDamage);
+  return kinds.filter((k) => k === 'Mưu').length > kinds.filter((k) => k === 'Công').length;
+}
 const comboText = (key: string): string => key.split('+').map(heroName).join(' + ');
 const pct = (n: number): string => `${(n * 100).toFixed(1)}%`;
-const pm = (t: Tally): string => `±${(2 * winSE(t) * 100).toFixed(1)}`;
+const resultText = (t: Tally): string => `${pct(resultRate(t))} ±${(2 * resultSE(t) * 100).toFixed(1)}`;
 
 // ─── Main ───
 
@@ -414,8 +432,8 @@ async function main(): Promise<void> {
   const searched = new Set<string>();
   const spent = new Map<string, number>();
   const verified = new Map<string, { tally: Tally; tranches: number }>();
-  /** Verified wins against each opponent, with the battles played against each */
-  const matchups = new Map<string, { wins: number[]; runs: number }>();
+  /** Verified result points against each opponent, with the battles played against each */
+  const matchups = new Map<string, { results: number[]; runs: number }>();
   /** Latest verification on an older engine, for comparison only */
   const verifiedBefore = new Map<string, { engine: string; tally: Tally }>();
   const runs: Array<Extract<Rec, { k: 'run' }> & { e: string }> = [];
@@ -463,10 +481,10 @@ async function main(): Promise<void> {
         const b = verifiedBefore.get(r.key);
         return void verifiedBefore.set(r.key, { engine, tally: b?.engine === engine ? addTally(b.tally, r.tally) : r.tally });
       }
-      if (r.wins?.length && !seenWins.has(`${r.key}#${r.tranche}`)) {
+      if (r.results?.length && !seenWins.has(`${r.key}#${r.tranche}`)) {
         seenWins.add(`${r.key}#${r.tranche}`);
         const m = matchups.get(r.key);
-        matchups.set(r.key, { wins: r.wins.map((w, i) => w + (m?.wins[i] ?? 0)), runs: (m?.runs ?? 0) + r.tally.runs / r.wins.length });
+        matchups.set(r.key, { results: r.results.map((w, i) => w + (m?.results[i] ?? 0)), runs: (m?.runs ?? 0) + r.tally.runs / r.results.length });
       }
       if (seenTranche.has(`${r.key}#${r.tranche}`)) return;
       seenTranche.add(`${r.key}#${r.tranche}`);
@@ -567,9 +585,43 @@ async function main(): Promise<void> {
     const room = Math.floor((CAP - (spent.get(key) ?? 0)) / (TRANCHE * opps.length));
     await Promise.all(Array.from({ length: Math.min(room, tranches) }, async (_, i) => {
       const tranche = first + i;
-      const { tally, wins } = await pool.playEach(parseKey(key), TRANCHE, VERIFY_SEED + tranche * 1000);
-      save({ k: 'verify', key, tranche, tally, wins });
+      const { tally, wins, results } = await pool.playEach(parseKey(key), TRANCHE, VERIFY_SEED + tranche * 1000);
+      save({ k: 'verify', key, tranche, tally, wins, results });
     }));
+  }
+
+  if (process.argv.includes('--restate')) {
+    const todo = rows.filter((r): r is Extract<Rec, { k: 'verify' }> & Stamped => r.k === 'verify' && r.e === stamp.e && !knowsDraws(r.tally));
+    const keys = [...new Set(todo.map((r) => r.key))].slice(-Number(arg('restate', 'Infinity')));
+    const filled = new Map<string, Played>();
+    let different = 0;
+    /** A record can hold several tranches in one row, numbered by the last of them */
+    const replay = async (r: { key: string; tranche: number; tally: Tally }): Promise<Played> => {
+      const parts = r.tally.runs / (TRANCHE * opps.length);
+      const played = await Promise.all(Array.from({ length: parts }, (_, i) => pool.playEach(parseKey(r.key), TRANCHE, VERIFY_SEED + (r.tranche - i) * 1000)));
+      const sum = (a: number[], b: number[]): number[] => a.map((x, i) => x + b[i]);
+      return played.reduce((a, b) => ({ tally: addTally(a.tally, b.tally), wins: sum(a.wins, b.wins), results: sum(a.results, b.results) }));
+    };
+    await Promise.all(todo.filter((r) => keys.includes(r.key)).map(async (r) => {
+      const now = await replay(r);
+      if ((['runs', 'victory', 'edgeDraw', 'deficitDraw', 'defeat'] as const).some((k) => now.tally[k] !== r.tally[k])) {
+        different += 1;
+        console.error(`Differs: ${r.key} tranche ${r.tranche}\n  recorded ${JSON.stringify(r.tally)}\n  replayed ${JSON.stringify(now.tally)}`);
+      }
+      filled.set(`${r.key}#${r.tranche}`, now);
+    }));
+    await pool.close();
+    if (different > 0) throw new Error(`${different} of ${filled.size} results differ from the record; the ledger was not changed`);
+    const text = fs.readFileSync(LEDGER, 'utf8').split('\n').map((row) => {
+      if (!row.includes('"k":"verify"') || !row.includes(stamp.e)) return row;
+      const r = JSON.parse(row) as Extract<Stamped, { k: 'verify' }>;
+      const now = filled.get(`${r.key}#${r.tranche}`);
+      return now && !knowsDraws(r.tally) ? JSON.stringify({ ...r, ...now }) : row;
+    }).join('\n');
+    fs.writeFileSync(`${LEDGER}.tmp`, text, 'utf8');
+    fs.renameSync(`${LEDGER}.tmp`, LEDGER);
+    console.log(`${keys.length} builds restated, ${filled.size} results, all as recorded. ${pool.battles} battles in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    return;
   }
 
   if (process.argv.includes('--recheck')) {
@@ -588,7 +640,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const outdated = (l: Line): boolean => measuredOn.get(l.id) !== stamp.e || teamProblem(l.champion, cat) !== null;
+  const outdated = (l: Line): boolean => measuredOn.get(l.id) !== stamp.e || !knowsDraws(l.confirm) || !knowsDraws(l.quick) || teamProblem(l.champion, cat) !== null;
   const byScore = (): Line[] => [...lines.values()].sort((a, b) => lineScore(b) - lineScore(a));
   /** Legal versions of a champion that broke a rule. Replacements are drawn at random, so one draw could throw away a good line. */
   function refits(team: Team): Team[] {
@@ -614,7 +666,7 @@ async function main(): Promise<void> {
         results.push(...(await Promise.all(others.map((k) => measure(parseKey(k))))));
       }
       const known = bestNow.get(l.id);
-      if (known && results.every((r) => r.score < known.score)) results.push(known);
+      if (known && knowsDraws(known.confirm) && knowsDraws(known.quick) && results.every((r) => r.score < known.score)) results.push(known);
       if (results.length === 0) return save({ k: 'repair', line: l.id });
       const top = results.reduce((a, b) => (b.score > a.score ? b : a));
       // Same engine: a rule moved the line, not the engine
@@ -627,7 +679,7 @@ async function main(): Promise<void> {
   /** Lines that moved to a better build they had already measured, found while trying it for the set */
   for (const l of byScore()) {
     const b = bestNow.get(l.id);
-    if (outdated(l) || !b || b.score < lineScore(l) + RESCORE_NOISE) continue;
+    if (outdated(l) || !b || !knowsDraws(b.confirm) || !knowsDraws(b.quick) || b.score < lineScore(l) + RESCORE_NOISE) continue;
     save({ k: 'repair', line: l.id, key: b.key, quick: b.quick, confirm: b.confirm, reused: true });
   }
   // 0. Older results: measure the best lines on this engine until the whole top is up to date
@@ -690,7 +742,7 @@ async function main(): Promise<void> {
   if (process.argv.includes('--bar-only')) {
     await pool.close();
     console.log(`${pool.battles} battles in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-    for (const k of rankKeys(barKeys)) console.log(`${bars.find((b) => teamKey(b.team) === k)?.name}: ${pct(winRate(tallyOf(k)))} ${pm(tallyOf(k))} (${tallyOf(k).runs}), ${pct(winRate(chargedOf(k)))} after charge`);
+    for (const k of rankKeys(barKeys)) console.log(`${bars.find((b) => teamKey(b.team) === k)?.name}: result ${resultText(tallyOf(k))}, win ${pct(winRate(tallyOf(k)))} (${tallyOf(k).runs}), ${pct(resultRate(chargedOf(k)))} after charge`);
     console.log(notes.join('\n'));
     return;
   }
@@ -715,7 +767,7 @@ async function main(): Promise<void> {
   }
   /** How much the confirmation battles flatter a build: they are the ones it was selected on */
   function optimism(): number {
-    const gaps = [...measured.values()].flatMap((m) => (verified.has(m.key) ? [winRate(m.confirm) - winRate(tallyOf(m.key))] : []));
+    const gaps = [...measured.values()].flatMap((m) => (verified.has(m.key) ? [resultRate(m.confirm) - resultRate(tallyOf(m.key))] : []));
     return gaps.length < OPTIMISM_MIN_BUILDS ? OPTIMISM : Math.max(0, gaps.reduce((a, b) => a + b, 0) / gaps.length);
   }
   /** The search's own builds to choose the set from. While searching, a promising build counts fully so that it gets verified; `final` only takes verified ones, less one standard error */
@@ -724,7 +776,7 @@ async function main(): Promise<void> {
     return [...measured.keys()].filter(isOwn).flatMap((key) => {
       const t = tallyOf(key);
       if (t.runs === 0 && final) return [];
-      const value = t.runs > 0 ? winRate(t) - (final ? winSE(t) : 0) : winRate(measured.get(key)!.confirm) - flattered;
+      const value = t.runs > 0 ? resultRate(t) - (final ? resultSE(t) : 0) : resultRate(measured.get(key)!.confirm) - flattered;
       return value > 0 ? [{ key, team: parseKey(key), value }] : [];
     });
   }
@@ -769,6 +821,7 @@ async function main(): Promise<void> {
   const given = new Map<string, number>();
   /** Tries by the stage the line was in: new lines, each stage, leaders */
   const byStage = STAGES.map(() => 0).concat(0);
+  let muuTries = 0;
   const reserved = new Set<string>(lines.keys());
   const pending = new Set<string>();
   /** Lines founded this run per hypothesis, so that one that cannot be filled does not block the queue */
@@ -794,6 +847,12 @@ async function main(): Promise<void> {
     return options.at(-1) ?? null;
   }
 
+  /** All lines, or only the Mưu ones for their reserved share */
+  function styleScope(all: Line[]): Line[] {
+    const muu = rng() < MUU_SHARE ? all.filter((l) => isMuuLine(l.id)) : [];
+    return muu.length > 0 ? muu : all;
+  }
+
   /** Start a new line. With `left` it is a new trio for a place in the set and only uses what is free there. */
   async function found(left?: Catalog): Promise<void> {
     const source = left ?? cat;
@@ -811,7 +870,7 @@ async function main(): Promise<void> {
         from = owed.id;
         if (owed.build) team = startTeam(rng, owed.build, cat, credit);
       } else if (!left && all.length >= 10 && rng() < 0.5) {
-        const parents = all.filter((l) => statusOf(l, RULES) !== 'incubating').sort((a, b) => lineScore(b) - lineScore(a)).slice(0, 12);
+        const parents = styleScope(all).filter((l) => statusOf(l, RULES) !== 'incubating').sort((a, b) => lineScore(b) - lineScore(a)).slice(0, 12);
         const parent = parents[Math.floor(rng() ** 1.5 * parents.length)];
         if (parent) {
           origin = 'bred';
@@ -921,6 +980,7 @@ async function main(): Promise<void> {
     }
     const key = teamKey(team);
     pending.add(key);
+    if (parent && !knowsDraws(parent.quick)) parent.quick = await pool.play(parseKey(parent.key), QUICK, QUICK_SEED);
     const quick = await pool.play(team, QUICK, QUICK_SEED);
     const promising = !parent || score(quick, team) >= score(parent.quick, parseKey(parent.key)) - QUICK_SLACK;
     const confirm = promising ? await pool.play(team, CONFIRM, CONFIRM_SEED) : undefined;
@@ -940,7 +1000,7 @@ async function main(): Promise<void> {
     // A hypothesis starts at once, however many new lines are waiting
     const unstarted = unstartedHypothesis(all) !== undefined;
     const owed = unstarted ? null : owedLine(all, hypIds, given, HYP_TRIES, RULES);
-    const line = owed ?? pickLine(rng, all, RULES);
+    const line = owed ?? pickLine(rng, styleScope(all), RULES);
     if (!line || unstarted || (!owed && incubating + founding < INCUBATORS)) {
       founding += 1;
       await found();
@@ -949,8 +1009,10 @@ async function main(): Promise<void> {
     }
     given.set(line.id, (given.get(line.id) ?? 0) + 1);
     const stage = stageOf(line) + 1;
-    if (await develop(line)) byStage[stage] += 1;
-    else given.set(line.id, (given.get(line.id) ?? 1) - 1);
+    if (await develop(line)) {
+      byStage[stage] += 1;
+      if (isMuuLine(line.id)) muuTries += 1;
+    } else given.set(line.id, (given.get(line.id) ?? 1) - 1);
   }
 
   async function developer(): Promise<void> {
@@ -981,8 +1043,10 @@ async function main(): Promise<void> {
     if (shallow.length === 0) break;
     await Promise.all(shallow.map((k) => verify(k, Math.min(2, LEADER_TRANCHES - tranchesOf(k)))));
   }
+  const isMuuKey = (k: string): boolean => isMuuLine(lineIdOf(parseKey(k)));
   const champKeys = (): string[] => byScore().filter((l) => !outdated(l)).map((l) => teamKey(l.champion));
-  await Promise.all(champKeys().slice(0, TEAMS_OUT * 2).filter((k) => !verified.has(k)).map((k) => verify(k)));
+  const toVerify = new Set([...champKeys().slice(0, TEAMS_OUT * 2), ...champKeys().filter((k) => isMuuKey(k) && isOwn(k)).slice(0, MUU_VERIFIED)]);
+  await Promise.all([...toVerify].filter((k) => !verified.has(k)).map((k) => verify(k)));
   // Best verified build per line, including former champions. Presets and copies of known teams are not findings.
   function findings(): string[] {
     const seenLines = new Set<string>();
@@ -1000,8 +1064,8 @@ async function main(): Promise<void> {
   // Results from before wins were kept per opponent say nothing about single matchups: play the first tranche again.
   // The same seeds give the same battles, so this adds no evidence and does not count towards the cap
   await Promise.all(findings().slice(0, TEAMS_OUT).filter((k) => !matchups.has(k)).map(async (key) => {
-    const { tally, wins } = await pool.playEach(parseKey(key), TRANCHE, VERIFY_SEED);
-    save({ k: 'verify', key, tranche: 0, tally, wins });
+    const { tally, wins, results } = await pool.playEach(parseKey(key), TRANCHE, VERIFY_SEED);
+    save({ k: 'verify', key, tranche: 0, tally, wins, results });
   }));
   // Beyond that, only a team that is not clearly below the bar earns more battles; the rest are better spent improving it
   const contender = (k: string): boolean => (bar === null || versusBar(chargedOf(k), bar) !== 'below') && hasRoom(k);
@@ -1025,14 +1089,18 @@ async function main(): Promise<void> {
   const best = top[0] ? chargedOf(top[0]) : null;
   const seconds = (Date.now() - t0) / 1000;
   const squadKeys = squad.map((b) => b.key);
-  /** Mean win rate over every place in the set; an empty place wins nothing */
-  const setMean = (ks: string[]): number => ks.reduce((a, k) => a + winRate(tallyOf(k)), 0) / SQUAD_SIZE;
-  const setWorst = (ks: string[]): number => (ks.length < SQUAD_SIZE ? 0 : Math.min(...ks.map((k) => winRate(tallyOf(k)))));
+  /** Mean result over every place in the set; an empty place wins nothing */
+  const setMean = (ks: string[]): number => ks.reduce((a, k) => a + resultRate(tallyOf(k)), 0) / SQUAD_SIZE;
+  const setWorst = (ks: string[]): number => (ks.length < SQUAD_SIZE ? 0 : Math.min(...ks.map((k) => resultRate(tallyOf(k)))));
   const holding = findings().filter((k) => standing(tallyOf(k)) === 'holds').length;
-  save({ k: 'run', ts: Date.now(), battles: pool.battles, seconds, tries: tries + seatTries, improved, founded, best: best ? winRate(best) : null, bar: bar ? winRate(bar) : null, topPeaks: topMean(lineScore), cardPrice: CARD_PRICE, squad: squadKeys, squadMean: setMean(squadKeys), squadWorst: setWorst(squadKeys), holding });
+  save({ k: 'run', ts: Date.now(), battles: pool.battles, seconds, tries: tries + seatTries, improved, founded, best: best ? resultRate(best) : null, bar: bar ? resultRate(bar) : null, topPeaks: topMean(lineScore), cardPrice: CARD_PRICE, squad: squadKeys, squadMean: setMean(squadKeys), squadWorst: setWorst(squadKeys), holding, scoring: 2 });
 
   const nameOfBar = (k: string): string => bars.find((b) => teamKey(b.team) === k)?.name ?? '?';
-  const rates = (t: Tally): string => `${pct(winRate(t))} ${pm(t)} | ${pct(t.edgeDraw / t.runs)} | ${pct(t.deficitDraw / t.runs)} | ${pct(t.defeat / t.runs)} | ${t.runs}`;
+  const rates = (t: Tally): string => {
+    const draws = t.edgeDraw + t.deficitDraw;
+    const parts = t.crippling === undefined ? ['?', '?', '?'] : [t.crippling, draws - t.crippling - t.crippled!, t.crippled!].map((n) => pct(n / t.runs));
+    return `${resultText(t)} | ${pct(winRate(t))} | ${parts.join(' | ')} | ${pct(t.defeat / t.runs)} | ${t.runs}`;
+  };
   const verdictText = (t: Tally, against = bar): string => (against ? { beats: '**beats the bar**', level: 'level with the bar', below: 'below the bar' }[versusBar(t, against)] : 'no bar');
   const points = (x: number): string => (x * 100).toFixed(1);
   const out: string[] = [];
@@ -1040,30 +1108,33 @@ async function main(): Promise<void> {
   out.push(`- Opponents: ${opps.length} Team meta teams, level ${level}. Our redness is fixed at ${REDNESS}. Engine \`${stamp.e}\`.`);
   out.push(`- Team cost limit: ${cat.costLimit}. Account: ${cat.heroes.length} heroes, ${cat.skills.length} strategems, ${owned.size} weapons.`);
   out.push(`- This run: ${pool.battles.toLocaleString('en-US')} battles in ${seconds.toFixed(0)} s. ${founded} new lines, ${tries} tries on lines with ${improved} improvements, ${seatTries} tries for builds that share strategems, ${seatConfirmed} of them good enough for a second look.`);
-  const headline = (k: string): string => `${pct(winRate(tallyOf(k)))} ${pm(tallyOf(k))} (${tallyOf(k).runs} battles, ${cardsOf(parseKey(k))} cards)`;
-  const setText = (ks: string[]): string => `mean win ${pct(setMean(ks))}, weakest ${pct(setWorst(ks))}, ${ks.length} of ${SQUAD_SIZE} teams`;
-  const lastRun = runs.filter((r) => r.holding !== undefined).at(-2);
-  out.push(`- **Teams worked out that hold their own against Team meta: ${holding}.** ${lastRun ? `Last run: ${lastRun.holding}.` : 'This is the first run that counts them.'} Holding its own means clearly more battles won than lost.`);
+  const headline = (k: string): string => `result ${resultText(tallyOf(k))}, win ${pct(winRate(tallyOf(k)))} (${tallyOf(k).runs} battles, ${cardsOf(parseKey(k))} cards)`;
+  const setText = (ks: string[]): string => `mean result ${pct(setMean(ks))}, weakest ${pct(setWorst(ks))}, ${ks.length} of ${SQUAD_SIZE} teams`;
+  const lastRun = runs.slice(0, -1).filter((r) => r.scoring === 2).at(-1);
+  out.push(`- **Teams worked out that hold their own against Team meta: ${holding}.** ${lastRun ? `Last run: ${lastRun.holding}.` : 'This is the first run that counts a draw by the state it leaves, so earlier counts are not comparable.'} Holding its own means a result clearly above 50%.`);
   out.push(`- Strongest of them: ${best ? `${comboText(lineIdOf(parseKey(top[0])))} at ${headline(top[0])}: ${verdictText(best)}` : 'none verified yet'}.`);
+  const bestMuu = findings().find(isMuuKey);
+  const muuBarKey = rankKeys(barKeys.filter((k) => verified.has(k) && isMuuKey(k)))[0];
+  out.push(`- Best Mưu team worked out: ${bestMuu ? `${comboText(lineIdOf(parseKey(bestMuu)))} at ${headline(bestMuu)}: ${teamText(parseKey(bestMuu))}` : 'none verified yet'}. Best Mưu preset: ${muuBarKey ? `${nameOfBar(muuBarKey)} at ${headline(muuBarKey)}` : 'none'}.`);
   out.push(`- Yardstick, never a result: your strongest preset (the bar), ${bar ? `${nameOfBar(barKey)} at ${headline(barKey)}` : 'none (no usable presets)'}.`);
-  out.push(`- Sharing check, five of these teams at once: ${setText(squadKeys)}.${lastRun ? ` Last run: mean win ${pct(lastRun.squadMean!)}, weakest ${pct(lastRun.squadWorst!)}.` : ''} An empty place counts as 0%.`);
+  out.push(`- Sharing check, five of these teams at once: ${setText(squadKeys)}.${lastRun ? ` Last run: mean result ${pct(lastRun.squadMean!)}, weakest ${pct(lastRun.squadWorst!)}.` : ''} An empty place counts as 0%.`);
   const nameOfTeam = (t: PopularTeam): string => t.map((s) => heroName(s.heroId)).join(' + ');
   const knownTrios = new Map(popular.map((t) => [t.map((s) => s.heroId).sort().join('+'), nameOfTeam(t)]));
   const STANDING = { holds: '**holds its own**', unclear: 'about even', 'falls short': 'not yet' };
   function matchupText(k: string): string {
     const m = matchups.get(k);
     if (!m) return '- | -';
-    const each = m.wins.map((w, i) => ({ rate: w / m.runs, label: opps[i].label })).sort((a, b) => a.rate - b.rate);
+    const each = m.results.map((w, i) => ({ rate: w / m.runs, label: opps[i].label })).sort((a, b) => a.rate - b.rate);
     return `${each.filter((x) => x.rate >= BEATEN).length} of ${each.length} | ${each.slice(0, HARDEST_OUT).map((x) => `${x.label} ${(x.rate * 100).toFixed(0)}%`).join('; ')} (${m.runs} battles each)`;
   }
-  out.push('', `## Teams the search worked out (top ${top.length})`, '', `Each team on its own merits, one build per hero trio, verified on seeds the search never used. Presets and copies of known teams (same heroes and at least 4 of the 6 strategems) are left out. ± is two standard errors. A Team meta team counts as beaten from a win rate of ${BEATEN * 100}%.`, '');
-  out.push('| # | Against Team meta | Win | Advantage draw | Disadvantage draw | Loss | Battles | Meta teams beaten | Hardest opponents (win rate) | Cards | Against the bar | Line | Cost | Team (hero: strategems; weapon; troop [traits]; free points; Trần Thọ effect) |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  out.push('', `## Teams the search worked out (top ${top.length})`, '', `Each team on its own merits, one build per hero trio, verified on seeds the search never used. Presets and copies of known teams (same heroes and at least 4 of the 6 strategems) are left out. ± is two standard errors. A Team meta team counts as beaten from a result of ${BEATEN * 100}%.`, '', RESULT_NOTE, '');
+  out.push('| # | Against Team meta | Result | Win | Draw, enemy crippled | Even draw | Draw, we are crippled | Loss | Battles | Meta teams beaten | Hardest opponents (result) | Cards | Against the bar | Line | Cost | Team (hero: strategems; weapon; troop [traits]; free points; Trần Thọ effect) |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   top.forEach((k, i) => {
     const l = lines.get(lineIdOf(parseKey(k)))!;
     out.push(`| ${i + 1} | ${STANDING[standing(tallyOf(k))]} | ${rates(tallyOf(k))} | ${matchupText(k)} | ${cardsOf(parseKey(k))} | ${verdictText(chargedOf(k))} | ${l.origin}, ${statusOf(l, RULES)}${knownTrios.has(l.id) ? ', known trio with its own strategems' : ''} | ${teamCost(parseKey(k), cat)} | ${teamText(parseKey(k))} |`);
   });
   const shareable = candidates(true);
-  out.push('', '## What each team leaves for the others', '', 'You field at least five teams, and a strategem or hero can only be in one. For each team: its best build on its own, the build that serves all five best, and how the five do when this team is one of them. A high win rate with a low five-team mean is a team that starves the rest. Only verified builds are considered, so the five-team means still rise as more sharing builds are developed.', '', '| Team | Win on its own | Win with the sharing build | Strategems the sharing build frees | Takes instead | Mean win of five teams with it | Sharing build |', '| --- | --- | --- | --- | --- | --- | --- |');
+  out.push('', '## What each team leaves for the others', '', 'You field at least five teams, and a strategem or hero can only be in one. For each team: its best build on its own, the build that serves all five best, and how the five do when this team is one of them. A high result with a low five-team mean is a team that starves the rest. Only verified builds are considered, so the five-team means still rise as more sharing builds are developed.', '', '| Team | Result on its own | Result with the sharing build | Strategems the sharing build frees | Takes instead | Mean result of five teams with it | Sharing build |', '| --- | --- | --- | --- | --- | --- | --- |');
   for (const k of top) {
     const trio = lineIdOf(parseKey(k));
     const around = planAround(trio, shareable).map((b) => b.key);
@@ -1071,9 +1142,9 @@ async function main(): Promise<void> {
     if (!build) continue;
     const [alone, shared] = [k, build].map((x) => parseKey(x).flatMap((s) => s.skillIds));
     const names = (ids: string[]): string => ids.map((id) => displaySkillName(id)).join(', ') || '-';
-    out.push(`| ${comboText(trio)} | ${pct(winRate(tallyOf(k)))} ${pm(tallyOf(k))} | ${pct(winRate(tallyOf(build)))} ${pm(tallyOf(build))} (${tallyOf(build).runs}) | ${names(alone.filter((id) => !shared.includes(id)))} | ${names(shared.filter((id) => !alone.includes(id)))} | ${pct(setMean(around))} | ${build === k ? 'same build' : teamText(parseKey(build))} |`);
+    out.push(`| ${comboText(trio)} | ${resultText(tallyOf(k))} | ${resultText(tallyOf(build))} (${tallyOf(build).runs}) | ${names(alone.filter((id) => !shared.includes(id)))} | ${names(shared.filter((id) => !alone.includes(id)))} | ${pct(setMean(around))} | ${build === k ? 'same build' : teamText(parseKey(build))} |`);
   }
-  out.push('', '## Five of them at once', '', `One way to field five discoveries together: no hero or strategem twice and at most ${CARD_LIMIT} Tung hoành cards in all; weapons may overlap. It shows how far the strategems stretch. It is not the goal of the search.`, '', '| # | Win | Advantage draw | Disadvantage draw | Loss | Battles | Cards | In the last plan | Cost | Team (hero: strategems; weapon; troop [traits]; free points; Trần Thọ effect) |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  out.push('', '## Five of them at once', '', `One way to field five discoveries together: no hero or strategem twice and at most ${CARD_LIMIT} Tung hoành cards in all; weapons may overlap. It shows how far the strategems stretch. It is not the goal of the search.`, '', '| # | Result | Win | Draw, enemy crippled | Even draw | Draw, we are crippled | Loss | Battles | Cards | In the last plan | Cost | Team (hero: strategems; weapon; troop [traits]; free points; Trần Thọ effect) |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   const earlier = new Map(lastSquad.map((k) => [lineIdOf(parseKey(k)), k]));
   squadKeys.forEach((k, i) => {
     const trio = lineIdOf(parseKey(k));
@@ -1097,10 +1168,10 @@ async function main(): Promise<void> {
   out.push('', '## Lines', '');
   out.push(`${all.length} lines: ${byStatus('incubating').length} incubating, ${byStatus('open').length} open, ${peaked.length} peaked. ${before.lines} lines and ${before.tries} tries came from earlier runs.`);
   const waiting = all.filter(outdated).length;
-  if (waiting > 0) out.push(`${waiting} lines still carry a score from an older engine; each is measured again before its next try.`);
+  if (waiting > 0) out.push(`${waiting} lines still carry a score from an older engine or from before draws were judged by the state they leave; each is measured again before its next try.`);
   out.push(`A line is peaked after ${RULES.patience} tries in a row without an improvement. Open lines have not reached their potential and are not judged.`, '');
   const stageNames = [`new (under ${STAGES[0]} tries)`, ...STAGES.slice(1).map((n, i) => `${STAGES[i]}–${n - 1} tries`), `leaders (${STAGES.at(-1)}+ tries)`];
-  out.push(`At ${STAGES.slice(0, -1).join(' and ')} tries the better half of the lines goes on; the others wait and are not judged. ${advancing(all, RULES).length} lines are going on now. Tries this run: ${stageNames.map((n, i) => `${n} ${byStage[i]}`).join(', ')}.`, '');
+  out.push(`At ${STAGES.slice(0, -1).join(' and ')} tries the better half of the lines goes on; the others wait and are not judged. ${advancing(all, RULES).length} lines are going on now. Tries this run: ${stageNames.map((n, i) => `${n} ${byStage[i]}`).join(', ')}. ${muuTries} of them went to Mưu teams.`, '');
   const row = (l: Line): string => `| ${comboText(l.id)} | ${l.origin} | ${statusOf(l, RULES)} | ${l.startGrade.toFixed(3)} → ${lineScore(l).toFixed(3)} | ${l.tries} | ${l.improvements} | ${l.sinceImproved} |`;
   const lineHead = ['| Heroes | Origin | Status | Score, start → now | Tries | Improvements | Tries since last improvement |', '| --- | --- | --- | --- | --- | --- | --- |'];
   out.push('### Most promising lines still improving', '', ...lineHead, ...byStatus('open').sort((a, b) => lineScore(b) - lineScore(a)).slice(0, 10).map(row), '');
@@ -1108,23 +1179,23 @@ async function main(): Promise<void> {
   out.push('## Hypotheses', '');
   if (hyps.length === 0) out.push('None supplied.');
   else {
-    out.push('| Hypothesis | Lines | Peaked | Tries | Best score | Best verified win |', '| --- | --- | --- | --- | --- | --- |');
+    out.push('| Hypothesis | Lines | Peaked | Tries | Best score | Best verified result |', '| --- | --- | --- | --- | --- | --- |');
     for (const h of hyps) {
       const ls = all.filter((l) => h.heroes.every((x) => l.id.split('+').includes(x)));
       const wins = rankKeys(ls.map((l) => teamKey(l.champion)));
-      out.push(`| ${h.label} | ${ls.length} | ${ls.filter((l) => statusOf(l, RULES) === 'peaked').length} | ${ls.reduce((a, l) => a + l.tries, 0)} | ${ls.length ? Math.max(...ls.map((l) => lineScore(l))).toFixed(3) : '-'} | ${wins[0] ? `${pct(winRate(tallyOf(wins[0])))} (${tallyOf(wins[0]).runs} battles, ${cardsOf(parseKey(wins[0]))} cards)` : 'not verified'} |`);
+      out.push(`| ${h.label} | ${ls.length} | ${ls.filter((l) => statusOf(l, RULES) === 'peaked').length} | ${ls.reduce((a, l) => a + l.tries, 0)} | ${ls.length ? Math.max(...ls.map((l) => lineScore(l))).toFixed(3) : '-'} | ${wins[0] ? headline(wins[0]) : 'not verified'} |`);
     }
   }
-  out.push('', '## Bar: your presets as saved (faulty ones fixed, see the input notes)', '', '| Preset | Win | Advantage draw | Disadvantage draw | Loss | Battles | Cards |', '| --- | --- | --- | --- | --- | --- | --- |');
+  out.push('', '## Bar: your presets as saved (faulty ones fixed, see the input notes)', '', '| Preset | Result | Win | Draw, enemy crippled | Even draw | Draw, we are crippled | Loss | Battles | Cards |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const k of rankKeys(barKeys)) out.push(`| ${nameOfBar(k)} | ${rates(tallyOf(k))} | ${cardsOf(parseKey(k))} |`);
   if (notes.length + hypNotes.length) out.push('', 'Input notes:', ...[...new Set([...notes, ...hypNotes])].map((n) => `- ${n}`));
 
   // ─── Learnings ───
   const learn: string[] = ['# Learnings · eval-meta', '', 'Generated from `evolve.jsonl` by `scripts/eval_evolve.mts`. Of the presets only the popular loadouts are used: they give strategems a small head start.', ''];
-  learn.push('## Runs', '', 'The goal is teams the search worked out itself that hold their own against Team meta. "Five at once" is the sharing check; runs before 2027-01-02 could fill it with presets, so they show "-". Scores and best wins are after the charge for Tung hoành cards. Best wins before 2027-01-02 may be copies of known teams.', '', '| When (UTC) | Battles | New lines | Tries | Improvements | Teams that hold their own | Best verified win | Mean score of the 10 best lines | Five at once: mean win | Five at once: weakest | Bar | Engine |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  learn.push('## Runs', '', 'The goal is teams the search worked out itself that hold their own against Team meta. "Five at once" is the sharing check; runs before 2027-01-02 could fill it with presets, so they show "-". Scores and best wins are after the charge for Tung hoành cards. Best wins before 2027-01-02 may be copies of known teams. Rows measured by "win" count wins only; rows measured by "result" also count draws by the state they leave. Do not compare the two kinds.', '', '| When (UTC) | Battles | New lines | Tries | Improvements | Teams that hold their own | Best verified | Mean score of the 10 best lines | Five at once: mean | Five at once: weakest | Bar | Measured by | Engine |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const r of runs.slice(-12)) {
     const five = (x: number | undefined): string => (r.holding === undefined || x === undefined ? '-' : pct(x));
-    learn.push(`| ${new Date(r.ts).toISOString().slice(0, 16)} | ${r.battles} | ${r.founded} | ${r.tries} | ${r.improved} | ${r.holding ?? '-'} | ${r.best == null ? '-' : pct(r.best)} | ${r.topPeaks?.toFixed(3) ?? '-'} | ${five(r.squadMean)} | ${five(r.squadWorst)} | ${r.bar == null ? '-' : pct(r.bar)} | ${r.e.slice(0, 6)} |`);
+    learn.push(`| ${new Date(r.ts).toISOString().slice(0, 16)} | ${r.battles} | ${r.founded} | ${r.tries} | ${r.improved} | ${r.holding ?? '-'} | ${r.best == null ? '-' : pct(r.best)} | ${r.topPeaks?.toFixed(3) ?? '-'} | ${five(r.squadMean)} | ${five(r.squadWorst)} | ${r.bar == null ? '-' : pct(r.bar)} | ${r.scoring === 2 ? 'result' : 'win'} | ${r.e.slice(0, 6)} |`);
   }
   if (moved.length > 0) {
     const biggest = [...moved].sort((a, b) => Math.abs(b.now - b.was) - Math.abs(a.now - a.was)).slice(0, 12);
